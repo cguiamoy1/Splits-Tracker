@@ -223,6 +223,7 @@ export class Tracker extends DurableObject {
     if (req.action === 'planReq') {
       // A friend asks for a payment plan; the organizer approves (and sets the months) or declines.
       if (!friend) throw new Error('This request could not be sent.');
+      if (!friend.allowPlan) throw new Error('Payment plans aren\'t available right now.');
       if (S.planReqs.some(r => r.from === friend.id && r.status === 'pending')) throw new Error('You already have a request waiting.');
       const scope = req.scope === 'trip' ? 'trip' : 'all', oid = scope === 'trip' ? String(req.outingId || '') : '';
       if (scope === 'trip' && !S.outings.some(o => o.id === oid && o.people.includes(friend.id))) throw new Error('Pick one of your trips.');

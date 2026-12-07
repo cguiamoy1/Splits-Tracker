@@ -134,7 +134,7 @@ function buildViews(){
     const outs=mine.map(o=>outingView(o,f.id,effAcc(o,f)==='all'));
     const owe={},owed={};for(const o of mine)for(const d of calc(o).debts){if(d.left<=0.004)continue;if(d.from===f.id)owe[o.currency]=(owe[o.currency]||0)+d.left;if(d.to===f.id)owed[o.currency]=(owed[o.currency]||0)+d.left}
     const plans=(S.plans||[]).filter(p=>p.friend===f.id).map(p=>planInfo(p)),rq=(S.planReqs||[]).filter(r=>r.from===f.id).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
-    views[f.token]={title:'Hi '+f.name,owner:ON,pay:!!S.hasPay,access:'own',outings:outs,totals:{owe:Object.entries(owe),owed:Object.entries(owed)},plans,planReq:rq?{status:rq.status,at:rq.at,scope:rq.scope}:null};
+    views[f.token]={title:'Hi '+f.name,owner:ON,pay:!!S.hasPay,access:'own',outings:outs,totals:{owe:Object.entries(owe),owed:Object.entries(owed)},plans,canAskPlan:!!f.allowPlan,planReq:rq?{status:rq.status,at:rq.at,scope:rq.scope}:null};
   }
   const pub=S.publicLevel==='totals'?{title:'Shared outings',owner:ON,pay:false,access:'public',outings:shared.map(o=>outingView(o,null,true)),totals:{owe:[],owed:[]}}:{title:'',access:'none',outings:[],totals:{owe:[],owed:[]}};
   return {views,pub};

@@ -220,6 +220,7 @@ tr.sumsub td:first-child{padding-left:28px}tr.sumsub td{font-size:12px}.sumlink{
 .hlog td:last-child{padding-inline-start:0}@media(max-width:600px){.hlog td:last-child{padding-top:8px!important}}.hlog .tag{display:inline-block;font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:4px;white-space:nowrap}.hlog tr.istrash td{background:color-mix(in srgb,var(--raise) 60%,transparent)}
 .fplan h2{font-size:20px;margin:0}.fplan.late{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}.fplsum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin:16px 0 8px;font-size:14px}.fplan .plsched{margin-top:12px}
 .askplan{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;font-size:14px;color:var(--mut)}.askplan .ghost{color:var(--ruby)}
+.frplan{margin-top:8px;font-size:13px}
 .plform{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}.plform h4{margin:0;font-size:15px}.plprev{font-size:14px;line-height:1.5}.plprev .mut{font-size:13px}
 .plbar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}.plbar i{display:block;height:100%;background:var(--ok);border-radius:inherit}
 .plsched{width:100%}.plsched td:nth-child(2){white-space:nowrap}.Up{color:var(--mut)}
@@ -620,9 +621,9 @@ function trashView(){
   ${BK===null?'<button data-act="loadBackups">Show backups</button>':BK.length?`<div class="logscroll"><table class="stack"><thead><tr><th>Backup</th><th></th></tr></thead><tbody>${BK.map(n=>`<tr><td>${esc(n.replace('Backup ',''))}</td><td><button data-act="restoreBk" data-id="${esc(n)}">${armed==='B'+n?'Confirm: replace everything':'Restore'}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">No backups yet. The first one is made the next time you save.</p>'}</div>`;
 }
 function friendsView(){
-  return `<div class="card"><h3>Your friends</h3><p class="sub">Set what each friend can see inside each trip, under “Who can see this outing”. Private trips are never shown.</p>
+  return `<div class="card"><h3>Your friends</h3><p class="sub">Set what each friend can see inside each trip, under “Who can see this outing”. Private trips are never shown. “Can ask for a payment plan” is off for everyone until you turn it on for someone.</p>
   ${S.friends.length?`<table class="stack"><thead><tr><th>Name</th><th>Private link</th><th></th></tr></thead><tbody>${S.friends.map(f=>{const used=S.outings.some(o=>o.people.includes(f.id));return `<tr>
-  <td><input data-fr="name" data-id="${f.id}" value="${esc(f.name)}"></td>
+  <td><input data-fr="name" data-id="${f.id}" value="${esc(f.name)}"><button type="button" class="sw frplan" role="switch" data-act="allowPlan" data-id="${f.id}" aria-checked="${!!f.allowPlan}"><span class="sw-track"><span class="sw-knob"></span></span>Can ask for a payment plan</button></td>
   <td>${0?'':`<input readonly class="lnk" value="${esc(linkFor(f))}"><div class="row" style="margin-top:6px"><button data-act="copy" data-id="${f.id}">Copy link</button><button class="ghost" data-act="newLink" data-id="${f.id}">${armed==='L'+f.id?'Confirm: old link stops working':'New link'}</button></div>`}</td>
   <td>${used?'<span class="mut" style="font-size:13px">In an outing</span>':`<button class="ghost danger" data-act="delFriend" data-id="${f.id}">${armed===f.id?'Confirm':'Remove'}</button>`}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">No friends added yet.</p>'}
   <form class="row" data-form="addFriend" style="margin-top:12px"><input name="n" placeholder="Friend's name" maxlength="40"><button class="pri">Add friend</button></form></div>
@@ -713,7 +714,7 @@ function friendPlansHTML(v){
   const owesOwner=(v.outings||[]).filter(o=>(o.debts||[]).some(d=>d.iOwe&&d.toId==='me'&&d.left>0.004));
   const rq=v.planReq;let ask='';
   if(rq&&rq.status==='pending')ask=`<div class="note">You asked ${esc(own)} for a payment plan on ${esc(fdate(String(rq.at).slice(0,10)))}. You’ll see the schedule here once it’s set up.</div>`;
-  else if(owesOwner.length&&!plans.some(p=>!p.done)&&v.access!=='public'&&!PREVIEW){
+  else if(v.canAskPlan&&owesOwner.length&&!plans.some(p=>!p.done)&&v.access!=='public'&&!PREVIEW){
     ask=VPR?`<div class="card"><form class="payform" data-vform="planReq"><h3>Ask for a payment plan</h3><p class="sub" style="margin:0">${esc(own)} decides the months and sends you the schedule.</p>
       <label class="pf">For<select id="prScope"><option value="all">Everything I owe ${esc(own)}</option>${owesOwner.map(o=>`<option value="trip:${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>
       <label class="pf">How many months would help? (optional)<select id="prMonths"><option value="0">Let ${esc(own)} decide</option>${[2,3,4,5,6,8,10,12].map(n=>`<option>${n}</option>`).join('')}</select></label>
@@ -832,6 +833,7 @@ document.addEventListener('click',e=>{
   if(a==='tab'){tab=id;if(id==='trash'){HISTORY=null;HERR=false}return render()}
   if(a==='rpKind'){RP.kind=id;RP.amt=($('#rpAmt')||{}).value||'';RP.date=($('#rpDate')||{}).value||RP.date;RP.note=($('#rpNote')||{}).value||'';RP.msg='';const keep=[...document.querySelectorAll('.rpa')].map(i=>[i.dataset.o,i.value,i.dataset.touched]);render();keep.forEach(([o,v,t])=>{const i=document.querySelector('.rpa[data-o="'+o+'"]');if(i){i.value=v;if(t)i.dataset.touched=t}});rpSum();return}
   if(a==='hx'){const k=b.dataset.k;HX.has(k)?HX.delete(k):HX.add(k);return render()}
+  if(a==='allowPlan'){const f=fr(id);if(f){if(f.allowPlan)delete f.allowPlan;else f.allowPlan=true}return commit()}
   if(a==='plNew'){const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:'',cover:'',months:3,start:ym(d),day:15,fee:''};return render()}
   if(a==='plApprove'){const r=(S.planReqs||[]).find(x=>x.id===id);if(!r)return;const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:r.from,cover:r.outingId?'trip:'+r.outingId:'',months:r.months||3,start:ym(d),day:15,fee:'',reqId:r.id};render();const el=document.querySelector('.plform');if(el)el.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(a==='plDecline'){if(armed!=='Q'+id){armed='Q'+id;return render()}armed=null;const r=(S.planReqs||[]).find(x=>x.id===id);if(r)r.status='declined';return commit()}
