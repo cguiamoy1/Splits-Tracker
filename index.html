@@ -323,6 +323,8 @@ body.noscroll{overflow:hidden}
 .plmarkf{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.plmarkf .pf{min-width:160px}.plmarkf button{min-height:44px;border-radius:999px}
 
 .plpays{display:grid;gap:4px;margin-top:12px}.plpay{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.plpay:last-child{border-bottom:0}.plpay small{display:block;font-size:12px;color:var(--mut)}.plpay b{font-weight:500}
+
+.plsched tr.plfee td{color:var(--mut)}.plsched tr.plfee td:first-child{font-weight:500}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -616,7 +618,7 @@ const planReqCount=()=>ROLE==='owner'?(S.planReqs||[]).filter(r=>r.status==='pen
 const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const splitMonths=(t,n)=>{const each=Math.floor(t/n*100)/100,a=Array(n).fill(each);a[n-1]=r2(t-each*(n-1));return a};
 // The plan fee is added to month 1, not spread across the months.
-const planAmounts=(bal,fee,n)=>{const a=splitMonths(r2(bal),n);a[0]=r2(a[0]+(+fee||0));return a};
+const planAmounts=(bal,fee,n)=>splitMonths(r2(bal),n); // the fee is a separate line (feeSep)
 // What a friend owes you (only debts to you), per trip.
 function owedToMe(fid){const out=[];for(const o of S.outings){if(o.fee)continue;const l=calc(o).debts.filter(d=>d.from===fid&&d.to===ME&&!d.refund).reduce((a,d)=>a+Math.max(0,d.left),0);if(l>0.004)out.push({o,left:r2(l)})}return out}
 function planForm(){
@@ -640,11 +642,11 @@ function planForm(){
   <label class="pf">Due on day<input id="plDay" type="number" min="1" max="31" step="1" value="${esc(f.day)}"></label>
   <label class="pf">Plan name (optional)<input id="plName" maxlength="60" value="${esc(f.name||'')}" placeholder="e.g. CGY > HKG tickets"></label>
   <label class="pf">Plan fee (optional)<input id="plFee" inputmode="decimal" placeholder="0.00" value="${esc(f.fee||'')}"></label></div>
-  <div class="plprev"><b>${esc(fmt(tot,pick.cur))}</b> over ${n} months: <b>${esc(fmt(am[n>1?1:0],pick.cur))}</b> a month${fee?`, first month ${esc(fmt(am[0],pick.cur))} <span class="mut">(includes the ${esc(fmt(fee,pick.cur))} plan fee)</span>`:''}${n>2&&am[n-1]!==am[1]?`, last month ${esc(fmt(am[n-1],pick.cur))}`:''}<div class="mut">Due ${am.map((_,i)=>fdate(planDue({...pv},i))).filter((d,i)=>i<3||i===n-1).join(', ').replace(/,([^,]*)$/,n>4?', …,$1':',$1')}</div></div>
+  <div class="plprev"><b>${esc(fmt(tot,pick.cur))}</b> over ${n} months: <b>${esc(fmt(am[0],pick.cur))}</b> a month${am[n-1]!==am[0]?`, last month ${esc(fmt(am[n-1],pick.cur))}`:''}${fee?` <span class="mut">+ a ${esc(fmt(fee,pick.cur))} plan fee, due with the first payment</span>`:''}<div class="mut">Due ${am.map((_,i)=>fdate(planDue({...pv},i))).filter((d,i)=>i<3||i===n-1).join(', ').replace(/,([^,]*)$/,n>4?', …,$1':',$1')}</div></div>
   <div class="pfact"><button class="pri" type="submit">Start plan</button><button type="button" class="ghost" data-act="plCancel">Cancel</button><span id="plMsg" class="warn"></span></div></form>`;
 }
 function planRowsHTML(info,pid){const first=pid&&!info.done?info.rows.find(r=>r.status!=='paid'):null;
-  return `<table class="vt plsched"><thead><tr><th>Month</th><th>Due</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>${info.rows.map(r=>`<tr><td>${r.i+1}</td><td>${esc(fdate(r.due))}</td><td class="num">${esc(fmt(r.amount,info.cur))}</td><td>${planPill(r,info.cur)}</td></tr>`).join('')}</tbody></table>${first?`<div class="plmarkrow"><span>Month ${first.i+1} · <b>${esc(fmt(r2(first.amount-first.paid),info.cur))}</b> ${first.status==='overdue'?'overdue':'due '+esc(fdate(first.due))}</span>${PMK===pid?`<span class="plmarkf"><label class="pf">Date paid<input type="date" class="pmDate" value="${today()}" max="${today()}"></label><button type="button" class="pri" data-act="plMark" data-id="${esc(pid)}">Save</button><button type="button" class="ghost" data-act="plMarkX">Cancel</button></span>`:`<button type="button" class="msoft" data-act="plMarkOpen" data-id="${esc(pid)}">Mark paid</button>`}</div>`:''}`}
+  return `<table class="vt plsched"><thead><tr><th>Month</th><th>Due</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>${info.rows.map(r=>`<tr${r.fee?' class="plfee"':''}><td>${r.fee?'Fee':r.i+1}</td><td>${esc(fdate(r.due))}</td><td class="num">${esc(fmt(r.amount,info.cur))}</td><td>${planPill(r,info.cur)}</td></tr>`).join('')}</tbody></table>${first?`<div class="plmarkrow"><span>${first.fee?'Plan fee':'Month '+(first.i+1)} \u00b7 <b>${esc(fmt(r2(first.amount-first.paid),info.cur))}</b> ${first.status==='overdue'?'overdue':'due '+esc(fdate(first.due))}</span>${PMK===pid?`<span class="plmarkf"><label class="pf">Date paid<input type="date" class="pmDate" value="${today()}" max="${today()}"></label><button type="button" class="pri" data-act="plMark" data-id="${esc(pid)}">Save</button><button type="button" class="ghost" data-act="plMarkX">Cancel</button></span>`:`<button type="button" class="msoft" data-act="plMarkOpen" data-id="${esc(pid)}">Mark paid</button>`}</div>`:''}`}
 // Payments that count toward a plan (made after it started), editable in place.
 function planPays(p){const base=new Set(p.base||[]),out=[];for(const id of p.outingIds||[]){const o=S.outings.find(x=>x.id===id);if(!o)continue;for(const x of o.payments)if(x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id))out.push({o,x})}return out.sort((a,b)=>String(b.x.date).localeCompare(String(a.x.date)))}
 function planPaysHTML(p,cur){const ps=planPays(p);if(!ps.length)return '';const multi=(p.outingIds||[]).length>1;
@@ -1030,10 +1032,10 @@ document.addEventListener('click',e=>{
   if(a==='plMarkOpen'){PMK=id;render();const el=document.querySelector('.pmDate');if(el)el.focus();return}
   if(a==='plMarkX'){PMK=null;return render()}
   if(a==='plMark'){const di=b.closest('.plmarkrow')?.querySelector('.pmDate'),pdt=di&&/^\d{4}-\d{2}-\d{2}$/.test(di.value)&&di.value<=today()?di.value:today();PMK=null;const p=(S.plans||[]).find(x=>x.id===id);if(!p)return;const info=planInfo(p),r=info.rows.find(x=>x.status!=='paid');if(!r)return render();
-    let need=r2(r.amount-r.paid);const outs=(p.outingIds||[]).map(i=>S.outings.find(o=>o.id===i)).filter(Boolean).sort((a,b)=>(!!a.fee)-(!!b.fee)||String(a.date).localeCompare(String(b.date))),parts=[];
+    let need=r2(r.amount-r.paid);const outs=(p.outingIds||[]).map(i=>S.outings.find(o=>o.id===i)).filter(Boolean).sort((a,b)=>(r.fee?(!!b.fee)-(!!a.fee):(!!a.fee)-(!!b.fee))||String(a.date).localeCompare(String(b.date))),parts=[];
     for(const o of outs){if(need<=0.004)break;const l=calc(o).debts.filter(d=>d.from===p.friend&&d.to===ME&&!d.refund).reduce((t,d)=>t+Math.max(0,d.left),0);const x=r2(Math.min(l,need));if(x>0.004){parts.push([o,x]);need=r2(need-x)}}
     if(!parts.length){setStatus('Nothing is owed on this plan anymore.');return render()}
-    const bt=parts.length>1?nid():'';for(const [o,x] of parts)o.payments.push(Object.assign({id:nid(),personId:p.friend,to:ME,amount:x,date:pdt,note:'Payment plan, month '+(r.i+1)},bt?{batch:bt}:{}));return commit()}
+    const bt=parts.length>1?nid():'';for(const [o,x] of parts)o.payments.push(Object.assign({id:nid(),personId:p.friend,to:ME,amount:x,date:pdt,note:r.fee?'Payment plan fee':'Payment plan, month '+(r.i+1)},bt?{batch:bt}:{}));return commit()}
   if(a==='plDecline'){if(armed!=='Q'+id){armed='Q'+id;return render()}armed=null;const r=(S.planReqs||[]).find(x=>x.id===id);if(r)r.status='declined';return commit()}
   if(a==='plCancel'){PLF=null;return render()}
   if(a==='plToggle'){PLX.has(id)?PLX.delete(id):PLX.add(id);return render()}
@@ -1045,7 +1047,7 @@ document.addEventListener('click',e=>{
     const td=today(),past=p.amounts.filter((_,i)=>planDue(tmp,i)<td).length;
     if(!(n>=1&&n<=36)){msg.textContent='Pick 1 to 36 months.';return}
     if(n!==p.amounts.length&&!(n>past)){msg.textContent='Keep at least '+(past+1)+' months (the past '+past+' stay as they are).';return}
-    if(n!==p.amounts.length){const keep=p.amounts.slice(0,past),tot=r2(p.amounts.reduce((x,y)=>x+y,0));p.amounts=past?keep.concat(splitMonths(r2(tot-keep.reduce((x,y)=>x+y,0)),n-past)):planAmounts(r2(tot-(+p.fee||0)),p.fee,n);p.feeFirst=true}
+    if(n!==p.amounts.length){const keep=p.amounts.slice(0,past),tot=r2(p.amounts.reduce((x,y)=>x+y,0));p.amounts=past?keep.concat(splitMonths(r2(tot-keep.reduce((x,y)=>x+y,0)),n-past)):splitMonths(tot,n)}
     const nmv=(box.querySelector('.pleName')||{}).value;if(nmv!==undefined){const t=nmv.trim().slice(0,60);if(t)p.name=t;else delete p.name}
     p.start=start;p.day=dy;PLE=null;return commit()}
   if(a==='plDelete'){if(armed!=='P'+id){armed='P'+id;return render()}armed=null;const p=(S.plans||[]).find(x=>x.id===id);if(!p)return;
@@ -1147,7 +1149,7 @@ document.addEventListener('submit',async e=>{
     const cur=outs[0].o.currency,bal=r2(outs.reduce((t,x)=>t+x.left,0)),pid=nid(),ids=outs.map(x=>x.o.id);let feeId='';
     if(fee>0){feeId=nid();S.outings.push({id:feeId,kind:'iou',fee:pid,dir:'lent',note:'Payment plan fee',name:'Payment plan fee',date:today(),currency:cur,shared:true,access:{[f.friend]:'own'},locked:false,stops:[],rev:0,people:[f.friend],expenses:[{id:nid(),name:'Payment plan fee',amount:fee,paidBy:ME,included:[f.friend]}],covers:[],payments:[]});ids.push(feeId)}
     const base=outs.flatMap(x=>x.o.payments.map(y=>y.id));
-    const pn=String(g('plName')||'').trim().slice(0,60);S.plans=S.plans||[];S.plans.push({id:pid,...(pn?{name:pn}:{}),friend:f.friend,scope:kind==='trip'?'trip':'all',outingIds:ids,cur,base,amounts:planAmounts(bal,fee,n),feeFirst:true,start:f.start,day:dy,fee,feeOuting:feeId,created:today()});
+    const pn=String(g('plName')||'').trim().slice(0,60);S.plans=S.plans||[];S.plans.push({id:pid,...(pn?{name:pn}:{}),friend:f.friend,scope:kind==='trip'?'trip':'all',outingIds:ids,cur,base,amounts:planAmounts(bal,fee,n),feeSep:true,start:f.start,day:dy,fee,feeOuting:feeId,created:today()});
     if(f.reqId){const r=(S.planReqs||[]).find(x=>x.id===f.reqId);if(r)r.status='approved'}
     PLF=null;PLX.add(pid);return commit()}
   if(e.target.dataset.form==='recPay'){const ded=RP.kind==='deduction',note=(($('#rpNote')||{}).value||'').trim().slice(0,200),a=num(($('#rpAmt')||{}).value||0),dt=($('#rpDate')||{}).value,ok=/^\d{4}-\d{2}-\d{2}$/.test(dt)?dt:today(),m=$('#rpMsg');
@@ -1174,8 +1176,8 @@ const CKEY=()=>'galaCache_'+(BOOT.admin?'owner':BOOT.editor?'e'+BOOT.editor.slic
 function begin(r){
   BASE=APP;
   if(r.mode==='owner'){ROLE=r.role||'owner';S=Object.assign(S,r.state||{});S.trash=S.trash||[];S.claims=S.claims||[];S.organizers=S.organizers||[];S.plans=S.plans||[];S.planReqs=S.planReqs||[];if(ROLE==='editor')ME_LABEL=S.ownerName||'Owner';saved=clone(S);if(ROLE==='owner')S.friends.forEach(f=>{if(!f.token)f.token=tok()});
-    // One-time: plan fees sit on month 1 instead of being spread across the months.
-    if(ROLE==='owner')for(const p of S.plans)if(+p.fee>0&&!p.feeFirst&&(p.amounts||[]).length){const tot=r2(p.amounts.reduce((x,y)=>x+y,0));p.amounts=planAmounts(r2(tot-p.fee),p.fee,p.amounts.length);p.feeFirst=true}
+    // One-time: a plan's fee becomes its own line (due with the first payment) instead of being folded into the months.
+    if(ROLE==='owner')for(const p of S.plans)if(+p.fee>0&&!p.feeSep&&(p.amounts||[]).length){const tot=r2(p.amounts.reduce((x,y)=>x+y,0));p.amounts=splitMonths(r2(tot-p.fee),p.amounts.length);p.feeSep=true;delete p.feeFirst}
     lastJ=J(S);mode='owner';viewsDirty=ROLE==='owner';
     try{const P=JSON.parse(localStorage.getItem(PKEY())||'null');if(P&&P.S&&P.saved&&J(P.S)!==J(P.saved))pendingOffer=P}catch(e){}
     if(!pendingOffer)setTimeout(flush,800)}
