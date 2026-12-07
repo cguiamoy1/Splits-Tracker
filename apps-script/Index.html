@@ -327,6 +327,7 @@ body.noscroll{overflow:hidden}
 .pltt{flex:1;min-width:0;font-size:15px}.pltt small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
 .pltog .chev{margin-top:0}.plitem.open .chev::before{transform:translateY(2px) rotate(225deg)}.plbody{display:grid;gap:4px}.plact{margin-top:8px}
 @media(max-width:600px){.pltog{flex-wrap:wrap}.pltog .pstat{order:-1;flex-basis:auto}.pltog .pltt{flex-basis:calc(100% - 44px)}}
+.fpltot{margin-top:12px}.fpltot dd{font-variant-numeric:tabular-nums}.fplsum:empty{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -875,9 +876,10 @@ function planNudge(v){if(!hasPlanTab(v))return '';const p=(v.plans||[]).find(x=>
 function friendPlansHTML(v){
   const own=v.owner||'Charlie',plans=(v.plans||[]).filter(p=>p.rows&&p.rows.length);
   const cards=plans.map(p=>`<div class="card fplan${p.overdue&&!p.done?' late':''}"><div class="claimtop"><div><h2>${esc(p.label)}</h2><dl class="pldl"><dt>Payment plan</dt><dd>${p.months} months, due on day ${p.day}</dd>${p.fee?`<dt>Fee</dt><dd>${esc(fmt(p.fee,p.cur))}, due with the first payment</dd>`:''}</dl></div><span class="pstat ${p.done?'confirmed':p.overdue?'rejected':'pending'}">${p.done?'Completed':p.overdue?esc(fmt(p.overdue,p.cur))+' overdue':'On track'}</span></div>
-    <div class="fplsum"><span><b>${esc(fmt(p.paid,p.cur))}</b> of ${esc(fmt(p.total,p.cur))} paid</span>${!p.done&&p.next?`<span>Next: <b>${esc(fmt(r2(p.next.amount-p.next.paid),p.cur))}</b> ${p.next.status==='overdue'?'was due':'due'} ${esc(fdate(p.next.due))}</span>`:''}</div>
+    <dl class="pldl fpltot"><dt>Total plan amount</dt><dd>${esc(fmt(p.total,p.cur))}</dd><dt>Total paid</dt><dd>${esc(fmt(p.paid,p.cur))}</dd><dt>Plan balance</dt><dd><b>${esc(fmt(r2(Math.max(0,p.total-p.paid)),p.cur))}</b></dd></dl><div class="fplsum">${!p.done&&p.next?`<span>Next: <b>${esc(fmt(r2(p.next.amount-p.next.paid),p.cur))}</b> ${p.next.status==='overdue'?'was due':'due'} ${esc(fdate(p.next.due))}</span>`:''}</div>
     <div class="plbar" aria-hidden="true"><i style="width:${p.total?Math.min(100,p.paid/p.total*100).toFixed(1):0}%"></i></div>
-    <div class="tw">${planRowsHTML(p)}</div></div>`).join('');
+    <div class="tw">${planRowsHTML(p)}</div>
+    ${(p.pays||[]).length?`<div class="plpays"><div class="pflab">Your payments</div>${p.pays.map(x=>`<div class="plpay"><span>${esc(fdate(x.date))}</span><b>${esc(fmt(x.amount,p.cur))}</b></div>`).join('')}</div>`:''}</div>`).join('');
   const owesOwner=(v.outings||[]).filter(o=>(o.debts||[]).some(d=>d.iOwe&&d.toId==='me'&&d.left>0.004));
   const rq=v.planReq;let ask='';
   if(rq&&rq.status==='pending')ask=`<div class="note">You asked ${esc(own)} for a payment plan on ${esc(fdate(String(rq.at).slice(0,10)))}. You’ll see the schedule here once it’s set up.</div>`;

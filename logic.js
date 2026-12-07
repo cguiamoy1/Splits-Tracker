@@ -123,7 +123,10 @@ function planInfo(p,td){
   let cum=0,nextSet=false;const rows=sched.map(r=>{const a=r.amount,before=cum;cum=r2(cum+a);const got=r2(Math.max(0,Math.min(a,paid-before)));let st=got>=a-0.004?'paid':r.due&&r.due<td?'overdue':nextSet?'upcoming':'due';if(st==='due')nextSet=true;return {i:r.i,fee:!!r.fee,due:r.due,amount:a,paid:got,status:st}});
   const overdue=r2(rows.filter(r=>r.status==='overdue').reduce((t,r)=>t+r.amount-r.paid,0)),next=rows.find(r=>r.status==='due'||r.status==='overdue')||null;
   const main=outs.find(o=>!o.fee)||{},label=String(p.name||'').trim()||(p.scope==='trip'?(main.kind==='iou'?(main.note||'IOU'):(main.name||'Trip')):'Whole balance');
-  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left};
+  // Payments made toward the plan (one line per batch), newest first, for the friend's view.
+  const pm={};for(const o of outs)for(const x of o.payments)if(x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)){const k=x.batch||x.id;pm[k]=pm[k]||{date:x.date||'',amount:0};pm[k].amount=r2(pm[k].amount+(+x.amount||0))}
+  const pays=Object.values(pm).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,pays,day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left};
 }
 function buildViews(){
   const shared=S.outings.filter(o=>o.shared).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
