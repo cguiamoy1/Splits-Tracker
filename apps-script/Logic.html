@@ -105,7 +105,7 @@ function outingView(o,meId,full){
     if(cv.personId===meId&&pb!==meId)covFor.push({by:vn(p),payer:vn(pb),amount:v});else if(p===meId&&pb!==meId)covBy.push({who:vn(cv.personId),payer:vn(pb),amount:v})}}
   const iou=o.kind==='iou',fv=iou?vn(o.people[0]):'',pln=!o.fee&&!!meId&&(S.plans||[]).find(p=>p.friend===meId&&(p.outingIds||[]).includes(o.id)),oname=o.fee?'Payment plan fee':pln?(String(pln.name||'').trim()||o.note||o.name||'Payment plan'):iou?(o.dir==='borrowed'?ON+' borrowed from '+(fv==='You'?'you':fv):fv+' borrowed from '+ON)+(o.note?' \u00b7 '+o.note:''):o.name;
   return {id:o.id,name:oname,kind:iou?'iou':'',fee:!!o.fee,plan:!!o.fee||(!!meId&&(S.plans||[]).some(p=>p.friend===meId&&(p.outingIds||[]).includes(o.id)&&o.people.length===1&&o.people[0]===meId)),note:o.note||'',date:o.date,cur:o.currency,total:r2(o.expenses.reduce((a,e)=>a+amt(e,o),0)),people:c.people.length,full:!!full,claims,pays,covFor,covBy,
-    debts:c.debts.filter(d=>full||d.from===meId||d.to===meId).map(d=>({label:owes(d,vn,meId),amount:d.amount,paid:d.paid,left:d.left,status:d.status,you:!!meId&&(d.from===meId||d.to===meId),fromMe:!!meId&&d.from===meId&&!d.refund,toId:d.to,iOwe:!!meId&&d.from===meId,owedMe:!!meId&&d.to===meId,other:meId?vn(d.from===meId?d.to:d.from):''})),
+    debts:c.debts.filter(d=>(full||d.from===meId||d.to===meId)&&!(meId&&d.refund&&d.to===meId&&d.from===ME)).map(d=>({label:owes(d,vn,meId),amount:d.amount,paid:d.paid,left:d.left,status:d.status,you:!!meId&&(d.from===meId||d.to===meId),fromMe:!!meId&&d.from===meId&&!d.refund,toId:d.to,iOwe:!!meId&&d.from===meId,owedMe:!!meId&&d.to===meId,other:meId?vn(d.from===meId?d.to:d.from):''})),
     expenses:exps,covers};
 }
 /* ---------- payment plans ----------
@@ -138,7 +138,7 @@ function buildViews(){
     const outs=mine.map(o=>outingView(o,f.id,effAcc(o,f)==='all'));
     const owe={},owed={};for(const o of mine)for(const d of calc(o).debts){if(d.left<=0.004)continue;if(d.from===f.id)owe[o.currency]=(owe[o.currency]||0)+d.left;if(d.to===f.id)owed[o.currency]=(owed[o.currency]||0)+d.left}
     const plans=(S.plans||[]).filter(p=>p.friend===f.id).map(p=>planInfo(p)),rq=(S.planReqs||[]).filter(r=>r.from===f.id).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
-    views[f.token]={title:'Hi '+f.name,owner:ON,pay:!!S.hasPay,access:'own',outings:outs,totals:{owe:Object.entries(owe),owed:Object.entries(owed)},plans,credit:Object.entries(f.credit||{}).filter(([c,x])=>+x>0.004),canAskPlan:!!f.allowPlan,planReq:rq?{status:rq.status,at:rq.at,scope:rq.scope}:null};
+    views[f.token]={title:'Hi '+f.name,owner:ON,pay:!!S.hasPay,access:'own',outings:outs,totals:{owe:Object.entries(owe),owed:Object.entries(owed)},plans,credit:(()=>{const cr={...(f.credit||{})};for(const o of mine)for(const d of calc(o).debts)if(d.refund&&d.from===ME&&d.to===f.id&&d.left>0.004)cr[o.currency]=r2((+cr[o.currency]||0)+d.left);return Object.entries(cr).filter(([c,x])=>+x>0.004)})(),canAskPlan:!!f.allowPlan,planReq:rq?{status:rq.status,at:rq.at,scope:rq.scope}:null};
   }
   const pub=S.publicLevel==='totals'?{title:'Shared outings',owner:ON,pay:false,access:'public',outings:shared.map(o=>outingView(o,null,true)),totals:{owe:[],owed:[]}}:{title:'',access:'none',outings:[],totals:{owe:[],owed:[]}};
   return {views,pub};
