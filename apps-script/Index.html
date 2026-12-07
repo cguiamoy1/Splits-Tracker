@@ -993,9 +993,15 @@ function balanceCard(v){setTimeout(bxMarquee,0);
   const brow=(key,label,amt,body,due)=>{const op=BX.has(key);return `<li class="bxi${op?' open':''}"><button type="button" class="bxb" data-vact="bx" data-id="${esc(key)}" aria-expanded="${op}"><span class="bxlab"><span class="bxn"><span class="bxt">${esc(label)}</span></span>${due?`<small class="bdue${due.od?' od':''}">${due.od?'Overdue since '+esc(shortD(due.date)):'Due '+esc(shortD(due.date))}</small>`:''}</span><i aria-hidden="true"></i><b>${amt}</b><span class="chev" aria-hidden="true"></span></button>${op?`<div class="bxd">${body}</div>`:''}</li>`};
   const tripsOf=name=>{const out=[];for(const o of v.outings||[]){if(o.plan||o.fee)continue;for(const d of o.debts||[])if(d.iOwe&&d.left>0.004&&d.other===name)out.push(`<div class="bxl"><span>${esc(o.name||'Outing')}<small>${esc(fdate(o.date))}</small></span><span>${esc(fmt(d.left,o.cur))}</span></div>`)}return out.join('')};
   const tdue=tripsDue(v),tripRows=people.length?`<div class="tlabel bsec">Trips and splits${tdue?` <span class="bdue${tdue.od?' od':''}">\u00b7 ${tdue.od?'Overdue since '+esc(shortD(tdue.date)):'Due '+esc(shortD(tdue.date))}</span>`:''}</div><ul class="plist bxl-list">${people.map(p=>brow('t:'+p.name,p.name,amts(p.amt),tripsOf(p.name))).join('')}</ul>`:'';
-  const planRows=plans.length?`<div class="tlabel bsec">Payment plans</div><ul class="plist bxl-list">${plans.map(({p,od,nx,nd,due})=>brow('p:'+p.id,p.label,esc(fmt(due,p.cur)),
-    (od>0.004?`<div class="bxl"><span class="bover">Overdue</span><span class="bover">${esc(fmt(od,p.cur))}</span></div>`:'')+(nx&&nd>0.004?`<div class="bxl"><span>Next payment<small>Due ${esc(fdate(nx.due))}</small></span><span>${esc(fmt(nd,p.cur))}</span></div>`:'')
-    +((p.pays||[]).length?`<div class="bxl"><span>Last payment<small>${esc(fdate(p.pays[0].date))}</small></span><span>${esc(fmt(p.pays[0].amount,p.cur))}</span></div>`:''),(()=>{const r=p.rows.find(z=>z.status==='overdue');return r?{date:r.due,od:true}:nx?{date:nx.due,od:false}:null})())).join('')}</ul>`:'';
+  const planRows=plans.length?`<div class="tlabel bsec">Payment plans</div><ul class="plist bxl-list">${plans.flatMap(({p})=>{
+      // One line per payment still open (overdue months and the next one), each with its own due date.
+      const open=p.rows.filter(z=>(z.status==='overdue'||z.status==='due')&&z.amount-z.paid>0.004).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+      return open.map(z=>{const left=r2(z.amount-z.paid);return brow('p:'+p.id+':'+z.i,p.label,esc(fmt(left,p.cur)),
+        `<div class="bxl"><span>${z.fee?'Plan fee':'Payment '+(z.i+1)+' of '+p.months}<small>Due ${esc(fdate(z.due))}</small></span><span>${esc(fmt(z.amount,p.cur))}</span></div>`
+        +(z.paid>0.004?`<div class="bxl"><span>Already paid</span><span>${esc(fmt(z.paid,p.cur))}</span></div>`:'')
+        +`<div class="bxl"><span class="${z.status==='overdue'?'bover':''}">${z.status==='overdue'?'Still overdue':'Left to pay'}</span><span class="${z.status==='overdue'?'bover':''}">${esc(fmt(left,p.cur))}</span></div>`
+        +((p.pays||[]).length?`<div class="bxl"><span>Last payment<small>${esc(fdate(p.pays[0].date))}</small></span><span>${esc(fmt(p.pays[0].amount,p.cur))}</span></div>`:''),
+        {date:z.due,od:z.status==='overdue'})})}).join('')}</ul>`:'';
   const ptot={};for(const x of plans)ptot[x.p.cur]=r2((ptot[x.p.cur]||0)+x.due);
   const ttot={};for(const p of people)for(const c in p.amt)ttot[c]=r2((ttot[c]||0)+p.amt[c]);
   const sumRow=(l,m)=>`<li><span>${l}</span><i aria-hidden="true"></i><b>${amts(m)}</b></li>`;
