@@ -383,6 +383,9 @@ body.noscroll{overflow:hidden}
 .pill.mqp{max-width:100%;min-width:0}.mqp>.bxn{display:block;min-width:0;overflow:hidden;white-space:nowrap}.mqp>.bxn:not(.mq){text-overflow:ellipsis}
 .mqp>.bxn.mq{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 12px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 12px),transparent)}
 .plsched td:last-child{width:40%;max-width:0}
+.tot>.totbar{background:#2f5d9e;border-bottom-color:transparent}.tot>.totbar,.tot>.totbar *{color:#fff}
+[data-theme=dark] .tot>.totbar{background:#2c4670}[data-theme=dark] .tot>.totbar,[data-theme=dark] .tot>.totbar *{color:#e3ecfa}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tot>.totbar{background:#2c4670}:root:not([data-theme=light]) .tot>.totbar,:root:not([data-theme=light]) .tot>.totbar *{color:#e3ecfa}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -988,6 +991,14 @@ function tripBodyHTML(o){return `<div class="tripbody">  <h3 class="vh">${o.kind
 /* ---------- payment plans (friend) ---------- */
 // Friends see a Payment plans tab only when there's something there: a plan, a request, or permission to ask.
 function hasPlanTab(v){const pl=(v.plans||[]).filter(p=>p.rows&&p.rows.length);return pl.length>0||(v.planReq&&v.planReq.status==='pending')||(v.canAskPlan&&(v.outings||[]).some(o=>(o.debts||[]).some(d=>d.iOwe&&d.toId==='me'&&d.left>0.004)))}
+// Switching between Trips and splits and Payment plans slides the content sideways: to plans it comes in from the right, back to trips from the left.
+function switchVTab(to){if(!to||to===VTAB)return;const dir=to==='plans'?1:-1;VTAB=to;try{localStorage.setItem('galaVT',VTAB)}catch(err){}
+  const y=window.scrollY,tabs=document.querySelector('.vtabs');renderViewer();if(tabs&&y>tabs.offsetTop)window.scrollTo({top:Math.max(0,document.querySelector('.vtabs').offsetTop-16)});
+  if(noMotion())return;const t=document.querySelector('.vmain .vtabs');if(!t)return;let el=t.nextElementSibling;const els=[];while(el){els.push(el);el=el.nextElementSibling}
+  for(const e of els)e.animate([{transform:`translateX(${dir*48}px)`,opacity:0},{transform:'translateX(0)',opacity:1}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}
+// Swipe left/right on the page content to switch tabs (phones).
+(()=>{let x0=null,y0=0,t0=0;document.addEventListener('touchstart',e=>{const m=e.target.closest&&e.target.closest('.vmain');if(!m||!document.querySelector('.vtabs')||e.target.closest('.tw,.modal,input,select,textarea,.flipwrap')){x0=null;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
+  document.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Date.now()-t0>600||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6)return;switchVTab(dx<0?'plans':'splits')},{passive:true})})();
 function vtabsHTML(v){if(!hasPlanTab(v))return '';if(VTAB===null){try{VTAB=localStorage.getItem('galaVT')||'splits'}catch(e){VTAB='splits'}}
   const soon=new Date(Date.now()+5*864e5),lim=soon.getFullYear()+'-'+String(soon.getMonth()+1).padStart(2,'0')+'-'+String(soon.getDate()).padStart(2,'0');
   const late=(v.plans||[]).some(p=>!p.done&&(p.overdue>0.004||p.next&&p.next.due&&p.next.due<=lim));
@@ -1092,7 +1103,7 @@ function renderViewer(){
 /* ---------- events ---------- */
 const num=v=>r2(String(v).replace(/[^0-9.\-]/g,''));
 document.addEventListener('click',e=>{
-  const bxv=e.target.closest('[data-vact=bx]');if(bxv){const va=bxv,sb=document.querySelector('.fback>.totbody'),st=sb?sb.scrollTop:0,keep=()=>{const n=document.querySelector('.fback>.totbody');if(n)n.scrollTop=st};{const id=va.dataset.id,li=va.closest('.bxi');if(BX.has(id)){const d=li&&li.querySelector('.bxd');foldClose(d,()=>{BX.delete(id);render();keep()})}else{BX.add(id);render();keep();const d=[...document.querySelectorAll('.bxb')].find(b=>b.dataset.id===id)?.closest('.bxi')?.querySelector('.bxd');foldOpen(d)}return}}const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='flip'){flipBal(va);return}if(k==='fillOldest'){let left=num(($('#clAmt')||{}).value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)});return updAlloc()}if(k==='vtab'){VTAB=va.dataset.k;try{localStorage.setItem('galaVT',VTAB)}catch(err){}window.scrollTo({top:0});return renderViewer()}
+  const bxv=e.target.closest('[data-vact=bx]');if(bxv){const va=bxv,sb=document.querySelector('.fback>.totbody'),st=sb?sb.scrollTop:0,keep=()=>{const n=document.querySelector('.fback>.totbody');if(n)n.scrollTop=st};{const id=va.dataset.id,li=va.closest('.bxi');if(BX.has(id)){const d=li&&li.querySelector('.bxd');foldClose(d,()=>{BX.delete(id);render();keep()})}else{BX.add(id);render();keep();const d=[...document.querySelectorAll('.bxb')].find(b=>b.dataset.id===id)?.closest('.bxi')?.querySelector('.bxd');foldOpen(d)}return}}const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='flip'){flipBal(va);return}if(k==='fillOldest'){let left=num(($('#clAmt')||{}).value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)});return updAlloc()}if(k==='vtab'){return switchVTab(va.dataset.k)}
   if(k==='prOpen'){VPR=true;return renderViewer()}
   if(k==='prCancel'){VPR=false;return renderViewer()}
   if(k==='hx'){HSH=va.dataset.k;HSHIN=true;renderViewer();HSHIN=false;return}
