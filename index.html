@@ -67,7 +67,10 @@ button:disabled{opacity:.5;cursor:default}
 .tabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ruby)}
 .themebtn{line-height:1}
 .inst{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:50;background:#1f2a37;color:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.22);display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.4}.inst p{margin:0;flex:1}.inst button{min-height:36px;border-radius:999px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:ease-in-out}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1);mix-blend-mode:normal}
+:root[data-swipe=right]::view-transition-old(root){animation-name:swOutR}:root[data-swipe=right]::view-transition-new(root){animation-name:swInL}
+:root[data-swipe=left]::view-transition-old(root){animation-name:swOutL}:root[data-swipe=left]::view-transition-new(root){animation-name:swInR}
+@keyframes swOutR{to{transform:translateX(100%)}}@keyframes swInL{from{transform:translateX(-100%)}}@keyframes swOutL{to{transform:translateX(-100%)}}@keyframes swInR{from{transform:translateX(100%)}}
 [data-theme=dark] .tot{box-shadow:0 0 0 1px var(--line)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tot{box-shadow:0 0 0 1px var(--line)}}
 @media(max-width:600px){.hero{padding-top:calc(20px + env(safe-area-inset-top))}.hero .in{grid-template-columns:1fr}.tot{min-width:0}}
 </style>
@@ -250,7 +253,8 @@ function setTheme(t,from){
   const go=()=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('galaTheme',t)}catch(e){}document.querySelectorAll('[data-theme-toggle]').forEach(b=>b.setAttribute('aria-checked',String(t==='dark')));syncThemeMeta()};
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!document.startViewTransition||still)return go();
-  document.startViewTransition(go);
+  const root=document.documentElement;root.dataset.swipe=t==='dark'?'right':'left';
+  const vt=document.startViewTransition(go);vt.finished.finally(()=>delete root.dataset.swipe);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-theme-toggle]');if(b){e.stopPropagation();setTheme(isDark()?'light':'dark',b)}},true);
 syncThemeMeta();
