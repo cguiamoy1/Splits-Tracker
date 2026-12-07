@@ -402,6 +402,7 @@ body.noscroll{overflow:hidden}
 .hbsw .sw-track{transform:scale(.78);transform-origin:center;margin:0 -5px}
 .hbal.hb2{display:block;text-align:right}@media(min-width:601px){.card.hist:not(.nobal) .hcols,.card.hist:not(.nobal) .hrow{grid-template-columns:96px minmax(0,1fr) 112px 168px}}
 .hparts small{font-size:12px;color:var(--mut)}
+.hshamt .hshbal b{color:var(--ink);font-weight:600;font-size:inherit}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -1069,7 +1070,7 @@ function histSheet(e,g,ob,multi,bt,bl){
     :ob?tripBodyHTML({...ob,mineOnly:!ob.full,myDebts:(ob.debts||[]).filter(x=>x.you)}):'';
   return `<div class="modal msh hsh${HSHIN?' enter':''}"><div class="scrim" data-vact="hxX"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(String(e.title).replace(/<[^>]+>/g,''))}"><button type="button" class="ibtn dlgx" data-vact="hxX" aria-label="Close">\u00d7</button>
     <div class="hshtop"><time>${esc(fdate(e.date))}</time><h3 class="mshh">${e.title}</h3><p class="mut">${e.parts&&e.parts.length>1&&!e.cover?'Split across '+e.parts.length+' trips':esc(e.trip)}${e.note?' \u00b7 \u201c'+esc(e.note)+'\u201d':''}</p>
-    <div class="hshamt"><b class="h-${e.kind}">${amt}</b><span class="mut">Balance after: ${bt(e.bal,g.who,g.cur)} ${bl(e.bal)}</span></div></div>
+    <div class="hshamt"><b class="h-${e.kind}">${amt}</b><span class="mut hshbal">${Math.abs(e.bal)<0.005?'All settled after this':`After this, ${e.bal>0?'you owe':'you\u2019re owed'} <b>${esc(fmt(r2(Math.abs(e.bal)),g.cur))}</b>`}</span></div></div>
     <div class="hshbody">${body}</div></div></div>`}
 function historyHTML(v,as){const PH1=true;if(!as)HSHEET='';
   // as: a friend's name when the organizer reads someone else's history (third person, rows don't open).
