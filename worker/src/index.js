@@ -1,0 +1,284 @@
+// Splits Tracker data server.
+// One Durable Object ("main") holds everything: the tracker state as JSON, payment
+// screenshots, the payment QR, the change history and daily backups.
+// The phone app (GitHub Pages) calls POST /api with the same actions the Apps Script used.
+import { DurableObject } from 'cloudflare:workers';
+import * as L from './logic.js';
+
+// The old Apps Script server, used once to copy the data over (and as a pass-through until then).
+const GAS = 'https://script.google.com/macros/s/AKfycbwjMBqCTAtLjWUUSfLYJNEyB77OpB7l3Olbfw6jm7tBQC_hpBIxxb3eWs5wn4vYdRQ/exec';
+const ORIGINS = ['https://cguiamoy1.github.io', 'http://localhost:8765'];
+const KEEP_BACKUPS = 14, MAX_TRASH = 100, MAX_IMG = 400000, TZ = 'Asia/Manila';
+
+const cors = req => {
+  const o = req.headers.get('Origin') || '';
+  return { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+};
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+    if (url.pathname === '/api' && req.method === 'POST') {
+      let body;
+      try { body = JSON.parse(await req.text() || '{}'); } catch (e) { body = null; }
+      const out = body ? await env.TRACKER.get(env.TRACKER.idFromName('main')).api(body) : JSON.stringify({ error: 'Bad request.' });
+      return new Response(out, { headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors(req) } });
+    }
+    return new Response('Splits Tracker data server is running.', { headers: { 'Content-Type': 'text/plain' } });
+  }
+};
+
+const clone = x => JSON.parse(JSON.stringify(x));
+const r2 = x => Math.round((Number(x) || 0) * 100) / 100;
+const uid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 8);
+const isImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s) && s.length < MAX_IMG;
+const parts = d => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(p => [p.type, p.value]));
+const now = () => { const p = parts(new Date()); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; };
+const today = () => now().slice(0, 10);
+
+export class Tracker extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, what TEXT)');
+  }
+  get(k) { const r = this.sql.exec('SELECT v FROM kv WHERE k = ?', k).toArray(); return r.length ? r[0].v : null; }
+  put(k, v) { this.sql.exec('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', k, v); }
+  del(k) { this.sql.exec('DELETE FROM kv WHERE k = ?', k); }
+  keys(prefix) { return this.sql.exec('SELECT k FROM kv WHERE k LIKE ? ORDER BY k DESC', prefix + '%').toArray().map(r => r.k); }
+
+  load() {
+    const S = JSON.parse(this.get('state') || 'null');
+    if (!S) return null;
+    S.trash = S.trash || []; S.claims = S.claims || []; S.organizers = S.organizers || [];
+    S.hasPay = this.get('pay:has') === '1'; S.iou = true;
+    return S;
+  }
+  save(S) {
+    const keep = clone(S); delete keep.hasPay; delete keep.iou;
+    this.put('state', JSON.stringify(keep));
+  }
+  log(who, lines) { const t = now(); for (const l of lines || []) this.sql.exec('INSERT INTO log (at, who, what) VALUES (?, ?, ?)', t, who, l); }
+  backup() {
+    const k = 'backup:' + today();
+    if (this.get(k) || !this.get('state')) return;
+    this.put(k, this.get('state'));
+    this.keys('backup:').filter(n => /^backup:\d{4}-\d\d-\d\d$/.test(n)).slice(KEEP_BACKUPS).forEach(n => this.del(n));
+  }
+  view(S, token) {
+    L.setS(clone(S));
+    const r = L.buildViews();
+    return (token && r.views[token]) || r.pub;
+  }
+
+  /* ---------- one-time copy from the old Apps Script server ---------- */
+  async gas(req) {
+    const res = await fetch((this.env && this.env.GAS_URL) || GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req), redirect: 'follow' });
+    const j = await res.json();
+    if (j && j.error) throw new Error(j.error);
+    return j;
+  }
+  async importFromGas(admin) {
+    const r = await this.gas({ action: 'load', admin });
+    if (!r || r.mode !== 'owner' || r.role !== 'owner') return false;
+    const S = r.state; delete S.hasPay; delete S.iou;
+    const pay = await this.gas({ action: 'payinfo', admin }).catch(() => ({}));
+    if (pay.text) this.put('pay:text', String(pay.text).slice(0, 500));
+    if (isImg(pay.image)) this.put('pay:qr', pay.image);
+    this.put('pay:has', pay.text || isImg(pay.image) ? '1' : '0');
+    for (const c of (S.claims || []).filter(c => c.proof)) {
+      const p = await this.gas({ action: 'proof', admin, id: c.id }).catch(() => ({}));
+      if (isImg(p.image)) this.put('proof:' + c.id, p.image);
+    }
+    const h = await this.gas({ action: 'history', admin }).catch(() => ({ rows: [] }));
+    for (const row of (h.rows || []).slice().reverse()) this.sql.exec('INSERT INTO log (at, who, what) VALUES (?, ?, ?)', String(row[0]), String(row[1]), String(row[2]));
+    this.save(S);
+    this.put('admin', admin);
+    this.put('importedAt', now());
+    this.log('System', ['Moved the tracker from Google Apps Script to Cloudflare']);
+    return true;
+  }
+
+  /* ---------- roles ---------- */
+  role(req, S) {
+    const admin = this.get('admin');
+    if (admin && req.admin && req.admin === admin) return { kind: 'owner', who: 'Owner' };
+    if (req.editor) { const g = S.organizers.find(x => x.token && x.token === req.editor); if (g) return { kind: 'editor', org: g, who: g.name + ' (co-organizer)' }; }
+    return { kind: 'viewer' };
+  }
+  forRole(S, role) {
+    if (role.kind === 'owner') return S;
+    const trips = role.org.trips || [];
+    return {
+      role: 'editor', me: role.org.name, ownerName: S.ownerName, publicLevel: S.publicLevel, hasPay: S.hasPay, iou: true,
+      friends: S.friends.map(f => ({ id: f.id, name: f.name, access: f.access, rev: f.rev })),
+      outings: S.outings.filter(o => trips.includes(o.id)),
+      trash: S.trash.filter(t => trips.includes(t.outingId)),
+      claims: S.claims.filter(c => trips.includes(c.outingId)),
+      organizers: []
+    };
+  }
+  limitForEditor(S, ch, org) {
+    const trips = org.trips || [], out = { outings: {}, friends: {}, trash: {} }, blocked = [];
+    for (const id in ch.outings || {}) {
+      const c = ch.outings[id], cur = S.outings.find(o => o.id === id);
+      if (!cur || !trips.includes(id) || !c.data || cur.locked) { blocked.push(id); continue; }
+      c.data.shared = cur.shared; c.data.access = cur.access; c.data.locked = cur.locked;
+      out.outings[id] = c;
+    }
+    for (const id in ch.friends || {}) {
+      const c = ch.friends[id];
+      if (c.data && !S.friends.some(f => f.id === id)) { c.data.token = ''; c.data.access = 'own'; out.friends[id] = c; }
+    }
+    for (const id in ch.trash || {}) {
+      const v = ch.trash[id], cur = S.trash.find(t => t.id === id), oid = v ? v.outingId : (cur && cur.outingId);
+      if (oid && trips.includes(oid)) out.trash[id] = v;
+    }
+    return { ch: out, blocked };
+  }
+  applyChanges(list, map, conflicts) {
+    for (const id in map) {
+      const ch = map[id], i = list.findIndex(x => x.id === id), curRev = i >= 0 ? (list[i].rev || 0) : 0;
+      if (i < 0 && ch.base > 0 && ch.data) { conflicts.push(id); continue; }
+      if (i >= 0 && curRev !== ch.base) { conflicts.push(id); continue; }
+      if (!ch.data) { if (i >= 0) list.splice(i, 1); continue; }
+      ch.data.rev = curRev + 1;
+      if (i >= 0) list[i] = ch.data; else list.push(ch.data);
+    }
+  }
+  summarize(before, ch) {
+    const out = [], bo = id => before.outings.find(o => o.id === id);
+    for (const id in ch.outings || {}) {
+      const b = bo(id), d = ch.outings[id].data;
+      if (!d) { out.push('Deleted trip ' + (b ? b.name : '')); continue; }
+      if (!b) { out.push('Added ' + (d.kind === 'iou' ? 'IOU ' : 'trip ') + d.name); continue; }
+      const p = [];
+      if (b.name !== d.name) p.push('renamed from ' + b.name);
+      for (const k of ['people', 'expenses', 'covers', 'payments']) { const n1 = (b[k] || []).length, n2 = (d[k] || []).length; if (n1 !== n2) p.push(k + ' ' + n1 + ' to ' + n2); }
+      if (JSON.stringify(b.expenses) !== JSON.stringify(d.expenses) && !p.some(x => x.startsWith('expenses'))) p.push('expenses edited');
+      if (!!b.locked !== !!d.locked) p.push(d.locked ? 'locked' : 'unlocked');
+      if (!!b.shared !== !!d.shared) p.push(d.shared ? 'shared' : 'made private');
+      out.push('Edited ' + (d.kind === 'iou' ? 'IOU ' : 'trip ') + d.name + (p.length ? ' (' + p.join(', ') + ')' : ''));
+    }
+    for (const id in ch.friends || {}) { const b = before.friends.find(f => f.id === id), d = ch.friends[id].data; out.push(!d ? 'Removed friend ' + (b ? b.name : '') : !b ? 'Added friend ' + d.name : 'Edited friend ' + d.name); }
+    for (const id in ch.organizers || {}) { const b = before.organizers.find(f => f.id === id), d = ch.organizers[id].data; out.push(!d ? 'Removed co-organizer ' + (b ? b.name : '') : !b ? 'Added co-organizer ' + d.name : 'Changed co-organizer ' + d.name); }
+    return out;
+  }
+
+  /* ---------- live exchange rates ---------- */
+  async rates(from, to) {
+    const code = c => { c = String(c || '').toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 3) throw new Error('Use 3-letter currency codes, like PHP or USD.'); return c; };
+    to = code(to); from = [].concat(from || []).map(code);
+    let tab = JSON.parse(this.get('fx:' + to) || 'null');
+    if (!tab || Date.now() - tab.t > 30 * 60 * 1000) {
+      try {
+        const j = await (await fetch('https://open.er-api.com/v6/latest/' + to)).json();
+        if (j && j.result === 'success' && j.rates) { tab = { t: Date.now(), rates: j.rates }; this.put('fx:' + to, JSON.stringify(tab)); }
+      } catch (e) { /* fall through to the saved table, if any */ }
+    }
+    const out = {}, miss = [];
+    for (const f of from) { if (f === to) out[f] = 1; else if (tab && tab.rates[f] > 0) out[f] = Math.round(1e6 / tab.rates[f]) / 1e6; else miss.push(f); }
+    if (miss.length) throw new Error('Could not get a live rate for ' + miss.join(', ') + ' to ' + to + '. Type the rate in yourself.');
+    return out;
+  }
+
+  /* ---------- API ---------- */
+  async api(req) {
+    try { return JSON.stringify(await this.handle(req || {})); }
+    catch (e) { return JSON.stringify({ error: String((e && e.message) || e) }); }
+  }
+  async handle(req) {
+    let S = this.load();
+    if (!S) {
+      // Not moved yet: the owner's first visit copies everything from Apps Script; until then, pass requests through.
+      if (req.admin && await this.importFromGas(req.admin)) S = this.load();
+      else return await this.gas(req);
+    }
+    const role = this.role(req, S);
+    if (req.action === 'load') {
+      if (role.kind === 'viewer') return { mode: 'viewer', view: this.view(S, req.token) };
+      return { mode: 'owner', role: role.kind, state: this.forRole(S, role), url: '' };
+    }
+    const friend = req.token ? S.friends.find(f => f.token && f.token === req.token) : null;
+    if (req.action === 'payinfo') {
+      if (!friend && role.kind === 'viewer') throw new Error('Not allowed.');
+      return { text: this.get('pay:text') || '', image: this.get('pay:qr') || '' };
+    }
+    if (req.action === 'claim') {
+      const o = S.outings.find(x => x.id === req.outingId);
+      if (!friend || !o || !o.shared || !o.people.includes(friend.id)) throw new Error('This payment could not be recorded.');
+      const amount = r2(req.amount);
+      if (!(amount > 0)) throw new Error('Enter the amount you paid.');
+      const c = { id: uid(), outingId: o.id, from: friend.id, to: String(req.to || 'me'), amount, method: String(req.method || '').slice(0, 30), note: String(req.note || '').slice(0, 200), at: now(), status: 'pending', proof: false };
+      if (isImg(req.image)) { this.put('proof:' + c.id, req.image); c.proof = true; }
+      S.claims.push(c); this.save(S);
+      this.log(friend.name + ' (friend)', ['Said they paid ' + amount + ' for ' + o.name]);
+      return { ok: true, view: this.view(S, req.token) };
+    }
+    if (role.kind === 'viewer') throw new Error('Only the owner or a co-organizer can make changes.');
+    const allowed = id => role.kind === 'owner' || (role.org.trips || []).includes(id);
+    if (req.action === 'save') {
+      const before = clone(S), conflicts = [];
+      let ch = JSON.parse(req.changes || '{}');
+      if (role.kind === 'editor') { const lim = this.limitForEditor(S, ch, role.org); ch = lim.ch; conflicts.push(...lim.blocked); }
+      this.applyChanges(S.outings, ch.outings || {}, conflicts);
+      this.applyChanges(S.friends, ch.friends || {}, conflicts);
+      if (role.kind === 'owner') this.applyChanges(S.organizers, ch.organizers || {}, conflicts);
+      for (const id in ch.trash || {}) {
+        const i = S.trash.findIndex(t => t.id === id), v = ch.trash[id];
+        if (v === null) { if (i >= 0) S.trash.splice(i, 1); } else if (i >= 0) S.trash[i] = v; else S.trash.push(v);
+      }
+      S.trash.sort((a, b) => (b.at || 0) - (a.at || 0)); S.trash = S.trash.slice(0, MAX_TRASH);
+      if (role.kind === 'owner' && ch.settings) { S.publicLevel = ch.settings.publicLevel || 'none'; S.ownerName = ch.settings.ownerName || 'Charlie'; }
+      this.backup(); this.save(S);
+      this.log(role.who, this.summarize(before, ch));
+      return { state: this.forRole(S, role), conflicts };
+    }
+    if (req.action === 'views') return { ok: true };
+    if (req.action === 'rate') return { rates: await this.rates(req.from, req.to), at: now() };
+    if (req.action === 'resolve') {
+      const c = S.claims.find(x => x.id === req.id);
+      if (!c || !allowed(c.outingId)) throw new Error('Payment claim not found.');
+      const o = S.outings.find(x => x.id === c.outingId);
+      if (req.ok && c.status !== 'confirmed') {
+        if (!o) throw new Error('That trip no longer exists.');
+        o.payments.push({ id: 'p' + c.id, personId: c.from, to: c.to, amount: c.amount, date: String(c.at).slice(0, 10), claimId: c.id });
+        o.rev = (o.rev || 0) + 1; c.status = 'confirmed';
+      } else if (!req.ok) c.status = 'rejected';
+      c.resolvedAt = now(); c.resolvedBy = role.who;
+      this.save(S);
+      this.log(role.who, [(req.ok ? 'Confirmed' : 'Rejected') + ' a payment of ' + c.amount + (o ? ' for ' + o.name : '')]);
+      return { state: this.forRole(S, role) };
+    }
+    if (req.action === 'proof') {
+      const c = S.claims.find(x => x.id === req.id);
+      if (!c || !allowed(c.outingId)) throw new Error('Not found.');
+      return { image: this.get('proof:' + c.id) || '' };
+    }
+    if (role.kind !== 'owner') throw new Error('Only the owner can do that.');
+    if (req.action === 'setPayinfo') {
+      const text = String(req.text || '').slice(0, 500);
+      this.put('pay:text', text);
+      if (req.image === '') this.del('pay:qr'); else if (isImg(req.image)) this.put('pay:qr', req.image);
+      const has = !!(text || this.get('pay:qr'));
+      this.put('pay:has', has ? '1' : '0');
+      return { ok: true, hasPay: has };
+    }
+    if (req.action === 'history') {
+      const rows = this.sql.exec('SELECT at, who, what FROM log ORDER BY id DESC LIMIT 150').toArray();
+      return { rows: rows.map(r => [r.at, r.who, r.what]) };
+    }
+    if (req.action === 'backups') return { backups: this.keys('backup:').map(k => 'Backup ' + k.slice(7)) };
+    if (req.action === 'restore') {
+      const name = String(req.name || ''), k = 'backup:' + name.replace(/^Backup /, ''), data = name.startsWith('Backup ') && this.get(k);
+      if (!data) throw new Error('Backup not found.');
+      this.put('backup:before restore ' + now().replace(':', '-'), this.get('state'));
+      this.put('state', data);
+      this.log('Owner', ['Restored ' + name]);
+      return { state: this.load() };
+    }
+    throw new Error('Unknown action');
+  }
+}

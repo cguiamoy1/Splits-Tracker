@@ -159,7 +159,7 @@ function storePending(){try{localStorage.setItem(PKEY(),JSON.stringify({S:clone(
 function clearPending(){if(pendingOffer)return;try{localStorage.removeItem(PKEY())}catch(e){}}
 function commit(){
   const j=J(S);if(j!==lastJ){hist.push(lastJ);if(hist.length>30)hist.shift();lastJ=j}
-  render();if(mode!=='owner')return;storePending();setStatus('Saving to sheet…');clearTimeout(saveT);saveT=setTimeout(flush,900);
+  render();if(mode!=='owner')return;storePending();setStatus('Saving…');clearTimeout(saveT);saveT=setTimeout(flush,900);
 }
 function diff(){
   const ch={outings:{},friends:{},trash:{},settings:{publicLevel:S.publicLevel||'none',ownerName:S.ownerName||'Charlie'}};
@@ -199,7 +199,7 @@ async function flush(){
     if(ch.n){delete ch.n;viewsDirty=false;const r=await gs({action:'save',admin:BOOT.admin,editor:BOOT.editor,changes:JSON.stringify(ch)});mergeServer(r.state,sent,r.conflicts||[])}
     else if(viewsDirty&&ROLE==='owner')await gs({action:'views',admin:BOOT.admin,editor:BOOT.editor});
     viewsDirty=false;
-    pendingSync=false;clearPending();setStatus('Saved to the Data tab');
+    pendingSync=false;clearPending();setStatus('All changes saved');
   }catch(e){const m=String(e&&e.message||e);
     if(/only the owner|unknown action|backup not found/i.test(m))setStatus('Could not save: '+m);
     else{pendingSync=true;storePending();setStatus('Not synced yet: no connection. Your changes are kept on this device and will sync automatically.');clearTimeout(retryT);retryT=setTimeout(flush,15000)}}
@@ -398,7 +398,7 @@ function trashView(){
   ${tr.length?`<table class="stack"><thead><tr><th>Item</th><th>Deleted</th><th></th></tr></thead><tbody>${tr.map(t=>`<tr><td>${esc(lab(t))}</td><td>${esc(new Date(t.at||0).toLocaleDateString())}</td><td><div class="row"><button data-act="restore" data-id="${t.id}">Restore</button><button class="ghost danger" data-act="purge" data-id="${t.id}">${armed===t.id?'Confirm: delete forever':'Delete forever'}</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="mut">The trash is empty.</p>'}</div>
   <div class="card"><h3>Change history</h3><p class="sub">Who changed what, newest first (the last 150 changes).</p>
   ${HISTORY===null?'<button data-act="loadHist">Show change history</button>':HISTORY.length?`<table class="stack"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${HISTORY.map(r=>`<tr><td style="white-space:nowrap">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">No changes recorded yet.</p>'}</div>
-  <div class="card"><h3>Daily backups</h3><p class="sub">A copy of all your data is saved once a day (the last 14 days) as hidden tabs in your sheet. Restoring replaces everything with that day's copy, and your current data is backed up first.</p>
+  <div class="card"><h3>Daily backups</h3><p class="sub">A copy of all your data is saved once a day (the last 14 days) on the server. Restoring replaces everything with that day's copy, and your current data is backed up first.</p>
   ${BK===null?'<button data-act="loadBackups">Show backups</button>':BK.length?`<table class="stack"><thead><tr><th>Backup</th><th></th></tr></thead><tbody>${BK.map(n=>`<tr><td>${esc(n.replace('Backup ',''))}</td><td><button data-act="restoreBk" data-id="${esc(n)}">${armed==='B'+n?'Confirm: replace everything':'Restore'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">No backups yet. The first one is made the next time you save.</p>'}</div>`;
 }
 function friendsView(){
@@ -421,7 +421,7 @@ function friendsView(){
   <div class="card"><h3>Your name</h3><p class="sub">Friends see this name wherever you appear: who paid, and who owes whom.</p><input data-g="ownerName" value="${esc(S.ownerName||'Charlie')}" maxlength="40" style="max-width:320px"></div>
   <div class="card"><h3>Everyone else</h3><p class="sub">What people see if they open the plain app link, without a friend's private link.</p>
   <select data-g="publicLevel" style="max-width:420px"><option value="none">Nothing</option><option value="totals"${S.publicLevel==='totals'?' selected':''}>Shared outings with everyone's balances</option></select></div>
-  <div class="card"><h3>How friends get access</h3><p class="sub" style="margin:0">1. Set a trip to “Shared with friends”. 2. Under “Who can see this tally”, pick what each person sees. 3. Copy their private link and send it to them. Links are view-only. If a link gets passed around, tap “New link” and the old one stops working. Everything is stored in the Data tab of your Travel/Gala Splits sheet.</p></div>`;
+  <div class="card"><h3>How friends get access</h3><p class="sub" style="margin:0">1. Set a trip to “Shared with friends”. 2. Under “Who can see this tally”, pick what each person sees. 3. Copy their private link and send it to them. Links are view-only. If a link gets passed around, tap “New link” and the old one stops working. Your data is stored privately on your own Cloudflare account.</p></div>`;
 }
 function resolveNames(){}
 

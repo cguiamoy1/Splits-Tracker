@@ -1,0 +1,16 @@
+# Splits Tracker data server (Cloudflare Worker + Durable Object with SQLite storage).
+# Deployed automatically by Cloudflare Workers Builds on every push to main (root directory: worker).
+name = "splits-tracker"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[[durable_objects.bindings]]
+name = "TRACKER"
+class_name = "Tracker"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Tracker"]
+
+[observability]
+enabled = true
