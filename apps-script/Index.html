@@ -312,7 +312,7 @@ body.noscroll{overflow:hidden}
 
 .oplan .warn{font-size:inherit}
 
-.vdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-left:8px;vertical-align:2px}
+.vdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-left:1px;vertical-align:top;position:relative;top:.15em}
 
 .plmarkrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0 4px;font-size:14px}.plmarkrow button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px}.plmarkrow .armed{background:var(--ruby);color:var(--on-ruby);border-color:var(--ruby)}
 @media(max-width:600px){.plmarkrow button{min-height:44px}}
@@ -997,10 +997,11 @@ function switchVTab(to){const cur=document.querySelector('.vtab.on')?.dataset.k|
 // Swipe left/right on the page content to switch tabs (phones).
 (()=>{let x0=null,y0=0,t0=0;document.addEventListener('touchstart',e=>{const m=e.target.closest&&e.target.closest('.vmain');if(!m||!document.querySelector('.vtabs')||e.target.closest('.tw,.modal,input,select,textarea,.flipwrap')){x0=null;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
   document.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Date.now()-t0>600||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6)return;{const order=[...document.querySelectorAll('.vtab')].map(b=>b.dataset.k),i=order.indexOf(document.querySelector('.vtab.on')?.dataset.k),n=order[i+(dx<0?1:-1)];if(n)switchVTab(n)}},{passive:true})})();
+const unpaidSplits=v=>(v.outings||[]).some(o=>!o.plan&&!o.fee&&(o.debts||[]).some(d=>d.iOwe&&d.left>0.004));
 function vtabsHTML(v,TAB){
   const soon=new Date(Date.now()+5*864e5),lim=soon.getFullYear()+'-'+String(soon.getMonth()+1).padStart(2,'0')+'-'+String(soon.getDate()).padStart(2,'0');
   const late=(v.plans||[]).some(p=>!p.done&&(p.overdue>0.004||p.next&&p.next.due&&p.next.due<=lim));
-  return `<div class="vtabs" role="tablist" aria-label="Show">${[['splits','Splits'],...(hasPlanTab(v)?[['plans','Plans']]:[]),['history','History']].map(([k,l])=>`<button type="button" role="tab" class="vtab${TAB===k?' on':''}" data-vact="vtab" data-k="${k}" aria-selected="${TAB===k}">${l}${k==='plans'&&late?'<span class="vdot" aria-label="Payment due soon"></span>':''}</button>`).join('')}</div>`}
+  return `<div class="vtabs" role="tablist" aria-label="Show">${[['splits','Splits'],...(hasPlanTab(v)?[['plans','Plans']]:[]),['history','History']].map(([k,l])=>`<button type="button" role="tab" class="vtab${TAB===k?' on':''}" data-vact="vtab" data-k="${k}" aria-selected="${TAB===k}">${l}${k==='plans'&&late||k==='splits'&&unpaidSplits(v)?`<span class="vdot" aria-label="${k==='plans'?'Payment due soon':'Unpaid splits'}"></span>`:''}</button>`).join('')}</div>`}
 function planNudge(v){if(!hasPlanTab(v))return '';const p=(v.plans||[]).find(x=>!x.done&&x.next);if(!p)return '';const late=p.overdue>0.004;
   return `<button type="button" class="pnudge${late?' late':''}" data-vact="vtab" data-k="plans"><span>${late?'Payment plan: <b>'+esc(fmt(p.overdue,p.cur))+' overdue</b>':'Payment plan: next <b>'+esc(fmt(r2(p.next.amount-p.next.paid),p.cur))+'</b> due '+esc(fdate(p.next.due))}</span><i class="mchev" aria-hidden="true"></i></button>`}
 function friendPlansHTML(v){
@@ -1087,7 +1088,7 @@ function renderViewer(){
   if(VS===null){try{VS=localStorage.getItem('galaScope')||'all';VP=localStorage.getItem('galaPay')||'all'}catch(e){VS='all';VP='all'}}
   const anyFull=v.outings.some(o=>o.full);
   const outs=v.outings.filter(o=>!o.plan&&!o.fee).map(o=>{let d=o.debts||[],ex=o.expenses||[];if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:!o.full,myDebts:(o.debts||[]).filter(x=>x.you)}}).filter(o=>{if(VP==='all'||VP==='history')return true;const m=o.myDebts||[];return VP==='unpaid'?m.some(x=>x.left>0.004):m.length>0&&m.every(x=>x.left<=0.004)||!m.length&&(o.covFor||[]).length>0});
-  const ctl=`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
+  const ctl=`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}${k==='unpaid'&&unpaidSplits(v)?'<span class="vdot" aria-label="You have unpaid splits"></span>':''}</button>`).join('')}</div>`;
   const who=String(v.title||'').replace(/^Hi /,''),pub=v.access==='public';
   const sub=pub?'Shared outings':'Your trips, splits and payments';
   if(v.pay&&PAYV===null){PAYV={};gs({action:'payinfo',token:BOOT.token}).then(r=>{PAYV={text:r.text||'',image:okImg(r.image)?r.image:''};renderViewer()}).catch(()=>{})}
