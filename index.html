@@ -250,6 +250,26 @@ body.noscroll{overflow:hidden}
 @media(max-width:600px){.exps td{padding-inline-start:0!important}.exps td::before{float:none!important;display:block;width:auto!important;margin:0 0 6px!important;font-size:13px}.exps td.num{display:flex!important;flex-wrap:wrap;gap:8px;align-items:center}.exps td.num::before{flex-basis:100%;margin:0!important}.exps td.num input{margin-top:0!important}.exps td.num .amtin{flex:1 1 140px;max-width:none!important}.exps td:last-child{padding-top:8px!important}}
 .delpill.sm{min-height:36px;padding:0 14px;font-size:13px}
 @media(max-width:600px){.delpill.sm{min-height:44px}}
+
+/* Phone outing screen */
+.mout .card{margin-bottom:12px}.msum{display:grid;gap:12px}.msumtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.msum h2{margin:0;font-size:22px}.msum .sub{margin:4px 0 0}
+.msmall{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;flex:none}
+.mstats{display:flex;gap:24px;font-size:13px;color:var(--mut)}.mstats b{display:block;font-size:18px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.mlist{padding-top:4px;padding-bottom:4px}.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0 4px}.mhead h3{margin:0;font-size:16px}.mhead span{font-size:13px;color:var(--mut)}
+.mgrp{font-size:12px;color:var(--mut);padding:10px 0 0}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 0;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;text-align:left;font:inherit}.mrow:last-child{border-bottom:0}.mrow:hover:not(:disabled){border-color:var(--line);background:none}.mrow:active:not(:disabled){transform:none;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.mmain{flex:1;min-width:0;font-size:15px}.mmain small{display:block;font-size:13px;color:var(--mut);margin-top:2px}.mrow b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mdot{width:8px;height:8px;border-radius:50%;flex:none}.mchev{width:7px;height:7px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(-45deg);flex:none;margin-right:4px}
+.madd{border-style:dashed;color:var(--ruby);background:var(--blush);border-color:var(--acc-line)}
+.mhelp{border:0;background:none;color:var(--ruby);font-size:14px;padding:4px;min-height:44px}
+.mbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:8px;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent)}.mbar button{flex:1;min-height:48px;border-radius:999px;font-size:15px;font-weight:500}
+.msoft{background:var(--blush);border-color:var(--acc-line);color:var(--ink)}
+.msh .dlg{display:grid;gap:16px}.mshh{margin:0;padding-right:48px;font-size:18px}.mshb{display:grid;gap:16px}.mform{display:grid;gap:16px}.m2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mbig{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}.mbig span{font-size:14px;font-weight:400;color:var(--mut)}
+.mlock{width:100%;justify-content:flex-start;text-align:left;padding-top:12px;border-top:1px solid var(--line);border-radius:0}.mlock small{display:block;font-size:13px;color:var(--mut)}
+.mdone{min-height:48px;border-radius:999px}.mpays .pay{padding:8px 0;border-bottom:1px solid var(--line)}
+.mppl .chip[hidden]{display:none}
+.msheetexp{margin:0}.msheetexp tr{border-bottom:0!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -268,7 +288,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -360,13 +380,14 @@ function render(){
   if(tab==='friends'&&PAY===null&&!payLoading)loadPay();
   $('#app').innerHTML=heroHTML('KKB Club',(n?`${[[S.outings.filter(o=>o.kind!=='iou').length,'outing'],[S.outings.filter(o=>o.kind==='iou').length,'IOU']].filter(([k])=>k).map(([k,w])=>k+' '+w+(k>1?'s':'')).join(' · ')} · ${S.friends.length} friend${S.friends.length===1?'':'s'}`:'Track who came, what it cost and who has paid whom back')+(yo.length?' · You owe '+yo.map(([c,v])=>fmt(v,c)).join(' + '):''),outstanding('in'),'Still owed to you')+
     `<main>${pendingOffer?`<div class="note"><b>You have changes from ${esc(new Date(pendingOffer.at).toLocaleString())} that never synced.</b><div class="row" style="margin-top:8px"><button class="pri" data-act="syncPending">Sync them now</button><button data-act="dropPending">Discard them</button></div></div>`:''}${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${tab==='outings'?outingsView():tab==='payments'?paymentsView():tab==='summary'?summaryView():tab==='trash'?trashView():friendsView()}</main>`;
-  resolveNames();tabFade();logClamp();
+  resolveNames();tabFade();logClamp();MSIN=false;document.body.classList.toggle('noscroll',!!(SH&&PHONE()&&tab==='outings'));
 }
 // Logs: each list shows its newest 5 rows; the rest scroll inside the card.
 function logClamp(){document.querySelectorAll('.logscroll').forEach(w=>{const rows=w.querySelectorAll('tbody tr');w.style.maxHeight='';w.classList.toggle('more',rows.length>5);if(rows.length>5){w.style.maxHeight=Math.ceil(Math.min(rows[5].getBoundingClientRect().top-w.getBoundingClientRect().top,innerHeight*0.6))+'px';w.scrollTop=0}w.classList.remove('end');w.onscroll=()=>w.classList.toggle('end',w.scrollTop+w.clientHeight>=w.scrollHeight-2)})}
 // Fade the tab bar's right edge while more tabs are off-screen.
 function tabFade(){const t=document.querySelector('.tabs');if(!t)return;const f=()=>t.classList.toggle('more',t.scrollWidth-t.clientWidth-t.scrollLeft>4);f();t.onscroll=f}
-addEventListener('resize',()=>{tabFade();logClamp()});
+let wasPhone=PHONE();addEventListener('resize',()=>{tabFade();logClamp();if(mode==='owner'&&PHONE()!==wasPhone){wasPhone=PHONE();if(!wasPhone)SH=null;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='owner'&&SH)closeSheet()});
 function outingsView(){
   if(OS===null){try{OS=localStorage.getItem('galaOS')||'new'}catch(e){OS='new'}}
   const all=S.outings.slice().sort((a,b)=>OS==='old'?(a.date||'').localeCompare(b.date||''):(b.date||'').localeCompare(a.date||''));
@@ -379,8 +400,62 @@ function outingsView(){
   if(!all.length)return claimsCard()+(ROLE==='editor'?`<div class="card empty"><h2>No trips yet</h2><p class="mut">No trips have been shared with you for editing yet.</p></div>`:`<div class="card empty"><h2>No outings yet</h2><p class="mut">Add your first gala or trip, pick who went, then log what you paid for.</p><div class="newrow" style="justify-content:center"><button class="pri" data-act="newOuting">+ New outing</button>${S.iou?'<button data-act="newIou">+ New IOU</button>':''}</div></div>`);
   return claimsCard()+`<div class="split"><aside class="olist">${ROLE==='editor'?'':`<div class="newrow"><button class="pri" data-act="newOuting">+ New outing</button>${S.iou?'<button data-act="newIou">+ New IOU</button>':''}</div>`}${filt}${list.length?`<label class="opick">Outing<select id="oPick">${list.map(o=>{const l=calc(o).debts.reduce((a,d)=>a+Math.max(0,d.left),0);return `<option value="${esc(o.id)}"${o.id===sel?' selected':''}>${esc(o.fee?'Plan fee \u00b7 '+nm(o.people[0]||''):o.kind==='iou'?'Borrow \u00b7 '+(o.people[0]?nm(o.people[0]):''):o.name||'Untitled outing')} \u00b7 ${esc(fdate(o.date))}${l>0.004?' \u00b7 '+esc(fmt(l,o.currency))+' left':' \u00b7 settled'}</option>`}).join('')}</select></label>`:`<p class="mut" style="font-size:14px;margin:8px 4px">No ${OF} outings.</p>`}${list.map(o=>{
     const c=calc(o),left=c.debts.reduce((a,d)=>a+Math.max(0,d.left),0);
-    return `<button class="oitem" data-act="pick" data-id="${o.id}" aria-current="${o.id===sel}"><b>${o.fee?'Plan fee':o.kind==='iou'?'Borrow':esc(o.name||'Untitled outing')}${o.kind==='iou'?'<span class="badge">IOU</span>':''}${c.debts.length?(left>0.004?'<span class="badge">Open</span>':'<span class="badge closed">Closed</span>'):''}</b><span>${o.kind==='iou'?esc((o.people[0]?(o.dir==='borrowed'?'You owe '+nm(o.people[0]):nm(o.people[0])+' owes you'):'Pick a friend')+(o.note?' \u00b7 '+o.note:''))+' · ':''}${esc(fdate(o.date))}${left>0.004?' · '+esc(fmt(left,o.currency))+' left':''}</span></button>`}).join('')}</aside><section>${cur()?detail(cur()):''}</section></div>`;
+    return `<button class="oitem" data-act="pick" data-id="${o.id}" aria-current="${o.id===sel}"><b>${o.fee?'Plan fee':o.kind==='iou'?'Borrow':esc(o.name||'Untitled outing')}${o.kind==='iou'?'<span class="badge">IOU</span>':''}${c.debts.length?(left>0.004?'<span class="badge">Open</span>':'<span class="badge closed">Closed</span>'):''}</b><span>${o.kind==='iou'?esc((o.people[0]?(o.dir==='borrowed'?'You owe '+nm(o.people[0]):nm(o.people[0])+' owes you'):'Pick a friend')+(o.note?' \u00b7 '+o.note:''))+' · ':''}${esc(fdate(o.date))}${left>0.004?' · '+esc(fmt(left,o.currency))+' left':''}</span></button>`}).join('')}</aside><section>${cur()?(PHONE()&&cur().kind!=='iou'?mDetail(cur()):detail(cur())):''}</section></div>`;
 }
+/* ---------- phone outing screen: read first, edit in sheets ---------- */
+function PHONE(){return matchMedia('(max-width:600px)').matches}
+const dotC={Paid:'var(--ok)',Partial:'var(--part)',Unpaid:'var(--warn)'};
+function expSummary(o,c,e){const md=e.mode||'equal',n=sharers(e,c.people).length;return 'Paid by '+(payer(e,c.people)===ME?(ROLE==='editor'?nm(ME):'you'):nm(payer(e,c.people)))+' · '+(md==='items'?'by item':md==='shares'?'by shares':n===1?'for '+(sharers(e,c.people)[0]===ME?'you':nm(sharers(e,c.people)[0])):'split '+n+' ways')+(o.covers.some(cv=>cv.expenseId===e.id)?' · covered share':'')}
+function mDetail(o){
+  if(pendFor!==o.id){pend=[];pendFor=o.id}
+  const c=calc(o),C=o.currency,total=o.expenses.reduce((a,e)=>a+amt(e,o),0),left=c.debts.reduce((a,d)=>a+Math.max(0,d.left),0);
+  if(SH&&(SH.oid!==o.id||SH.k==='exp'&&!o.expenses.some(e=>e.id===SH.id)))SH=null;
+  const row=(act,id,main,sub,right,dot)=>`<button type="button" class="mrow" data-act="${act}" data-id="${esc(id)}">${dot?`<span class="mdot" style="background:${dot}"></span>`:''}<span class="mmain">${main}${sub?`<small>${sub}</small>`:''}</span>${right!=null?`<b>${right}</b>`:''}<i class="mchev" aria-hidden="true"></i></button>`;
+  const exps=stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length)return '';return `${(o.stops||[]).length?`<div class="mgrp">${esc(g.name)} · ${esc(fmt(ge.reduce((a,e)=>a+amt(e,o),0),C))}</div>`:''}`+ge.map(e=>row('msh','exp:'+e.id,esc(e.name||'Expense'),esc(expSummary(o,c,e)),esc(fmt(amt(e,o),C)))).join('')}).join('');
+  const debts=c.debts.map(d=>row('msh','pay:'+d.from+'>'+d.to,esc(owes(d,nm,MEV())),d.left>0.004?(d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):''):'Paid',d.left>0.004?esc(fmt(d.left,C)):'<span class="mut">'+esc(fmt(0,C))+'</span>',dotC[d.status])).join('');
+  return `<div class="mout">
+  <div class="card msum"><div class="msumtop"><div><h2>${esc(o.name||'Untitled outing')}</h2><p class="sub">${esc(fdate(o.date))} · ${c.people.length} ${c.people.length===1?'person':'people'} · ${o.shared?'Shared':'Private'}${o.locked?' · <b>Locked</b>':''}</p></div><button type="button" class="msmall" data-act="msh" data-id="details">Edit</button></div>
+  <div class="mstats"><div>Spent<b>${esc(fmt(total,C))}</b></div><div>Still owed<b>${esc(fmt(left,C))}</b></div></div></div>
+  <div class="card mlist"><div class="mhead"><h3>Expenses</h3><span>${o.expenses.length}</span></div>${exps||'<p class="mut" style="margin:4px 0 12px">No expenses yet. Tap + Expense to add the first one.</p>'}</div>
+  <div class="card mlist"><div class="mhead"><h3>Who went</h3><span>${c.people.length}</span></div><div class="chips" style="padding:4px 0 12px"><span class="chip on me">You</span>${o.people.filter(fr).map(p=>`<span class="chip on me">${esc(nm(p))}</span>`).join('')}${o.locked?'':`<button type="button" class="chip madd" data-act="msh" data-id="people">+ Add people</button>`}</div>
+  ${row('msh','covers','Covered shares',o.covers.length?o.covers.length+' set up':'Someone treating someone',null)}</div>
+  <div class="card mlist"><div class="mhead"><h3>Who owes whom</h3><span>${c.debts.length?'Tap to record a payment':''}</span></div>${debts||'<p class="mut" style="margin:4px 0 12px">No one owes anyone yet.</p>'}</div>
+  <button type="button" class="mhelp" data-act="msh" data-id="help">How splitting works</button>
+  <div style="height:88px"></div>
+  ${o.locked?'':`<div class="mbar"><button type="button" class="pri" data-act="msh" data-id="add">+ Expense</button><button type="button" class="msoft" data-act="msh" data-id="pick"${c.debts.some(d=>d.left>0.004)?'':' disabled'}>Record payment</button></div>`}
+  ${SH?mSheet(o,c):''}</div>`;
+}
+function mSheet(o,c){
+  const C=o.currency,friends=c.people.filter(p=>p!==ME),k=SH.k,lk=o.locked?' disabled':'';let title='',body='';
+  if(k==='details'){title='Outing details';body=`<fieldset class="lockfs"${lk}><div class="mform">
+    <label class="pf">Name<input data-f="name" value="${esc(o.name)}"></label>
+    <div class="m2"><label class="pf">Date<input type="date" data-f="date" value="${esc(o.date)}"></label><label class="pf">Currency<input data-f="currency" list="curs" maxlength="3" value="${esc(C)}"></label></div>
+    ${ROLE==='editor'?'':`<label class="pf">Who can see it<select data-f="shared"><option value="0"${o.shared?'':' selected'}>Private, only you</option><option value="1"${o.shared?' selected':''}>Shared with friends</option></select></label>
+    ${o.shared&&friends.length?`<div class="pf">What each person sees${friends.map(p=>{const f=fr(p);return `<label class="accrow"><span>${esc(f.name)}</span><select data-oa="${p}">${Object.entries(ACCESS).map(([kk,l])=>`<option value="${kk}"${effAcc(o,f)===kk?' selected':''}>${l}</option>`).join('')}</select></label>`}).join('')}</div>`:''}`}
+    <div class="pf">Stops (optional), e.g. C7, 7/11<div class="chips">${(o.stops||[]).map(st=>`<span class="stopchip"><input data-st="${st.id}" value="${esc(st.name)}" aria-label="Stop name"><button type="button" class="rm" data-act="delStop" data-id="${st.id}">${armed===st.id?'Confirm':'Remove'}</button></span>`).join('')}</div>
+    <form class="row" data-form="addStop"><input name="n" placeholder="Add a stop" maxlength="40" style="flex:1 1 160px"><button>Add stop</button></form></div></div></fieldset>
+    ${ROLE==='editor'?'':`<button type="button" class="sw mlock" role="switch" data-act="lock" aria-checked="${!!o.locked}"><span class="sw-track"><span class="sw-knob"></span></span><span>Lock this outing<small>Stops accidental edits once it’s settled</small></span></button>
+    <div class="delrow" style="margin-top:4px"><button class="delpill${armed===o.id?' armed':''}" data-act="delOuting" data-id="${o.id}">${armed===o.id?'Confirm: move to trash':'Delete outing'}</button></div>`}`}
+  else if(k==='exp'){const e=o.expenses.find(x=>x.id===SH.id);title='Edit expense';body=`<fieldset class="lockfs"${lk}><table class="stack exps msheetexp"><thead><tr><th>Expense</th><th class="num">Amount</th><th>Split among</th><th></th></tr></thead><tbody>${expRow(o,c,e)}</tbody></table></fieldset><button type="button" class="pri mdone" data-act="mshX">Done</button>`}
+  else if(k==='add'){title='Add expense';body=`<form data-form="addExp" class="addexp mform"><label class="pf">What for<input name="n" placeholder="e.g. Gala tickets" maxlength="60"></label>
+    <div class="m2"><label class="pf">Amount<input name="a" inputmode="decimal" placeholder="0.00"></label><label class="pf">Currency<input name="c" list="curs" maxlength="3" value="${esc(pendCur&&pendCur!==C?pendCur:C)}"></label></div>
+    <div class="m2"><label class="pf">Paid by<select name="pb">${c.people.map(p=>`<option value="${p}"${(c.people.includes(pendPayer)?pendPayer:ME)===p?' selected':''}>${esc(nm(p))}</option>`).join('')}</select></label>${(o.stops||[]).length?`<label class="pf">Stop<select name="s"><option value="">No stop</option>${o.stops.map(st=>`<option value="${st.id}"${pendStop===st.id?' selected':''}>${esc(st.name)}</option>`).join('')}</select></label>`:''}</div>
+    <div class="pf">Split equally among<div class="chips">${c.people.map(p=>`<button type="button" class="chip${pend.includes(p)?' on':''}" data-act="pendShare" data-p="${p}">${esc(nm(p))}</button>`).join('')}<button type="button" class="chip ghost" data-act="pendAll">Select all</button></div></div>
+    <p class="mut" style="font-size:13px;margin:0">To split by shares or by item, add it, then tap it in the list.</p>
+    <div class="pfact"><button class="pri">Add expense</button><span id="pendMsg" class="warn"></span></div></form>`}
+  else if(k==='people'){title='Who went';body=`<label class="pf">Search<input id="mpSearch" placeholder="Search friends" autocomplete="off"></label><div class="chips mppl">${S.friends.map(f=>`<button class="chip${o.people.includes(f.id)?' on':''}" data-act="togglePerson" data-id="${f.id}" data-n="${esc(f.name.toLowerCase())}">${esc(f.name)}</button>`).join('')}</div>
+    <form class="row" data-form="quickFriend"><input name="n" placeholder="New friend’s name" maxlength="40" style="flex:1 1 160px"><button>Add to outing</button></form><button type="button" class="pri mdone" data-act="mshX">Done · ${c.people.length} ${c.people.length===1?'person':'people'}</button>`}
+  else if(k==='covers'){title='Covered shares';body=`<p class="sub" style="margin:0">When friends cover someone (a birthday treat, say), that person’s share moves to the people covering them.</p><fieldset class="lockfs"${lk}>${o.covers.map(cv=>coverHTML(o,c,cv)).join('')||'<p class="mut">No one is being covered.</p>'}<button data-act="addCover"${friends.length?'':' disabled'}>+ Cover someone’s share</button></fieldset>`}
+  else if(k==='pick'){title='Record a payment';body=`<p class="sub" style="margin:0">Who paid?</p>`+c.debts.filter(d=>d.left>0.004).map(d=>`<button type="button" class="mrow" data-act="msh" data-id="pay:${esc(d.from+'>'+d.to)}"><span class="mdot" style="background:${dotC[d.status]}"></span><span class="mmain">${esc(owes(d,nm,MEV()))}</span><b>${esc(fmt(d.left,C))}</b><i class="mchev" aria-hidden="true"></i></button>`).join('')}
+  else if(k==='pay'){const [fp,tp]=SH.id.split('>'),d=c.debts.find(x=>x.from===fp&&x.to===tp)||c.debts.find(x=>x.from===tp&&x.to===fp);
+    if(!d){title='Payments';body='<p class="mut">Nothing owed here anymore.</p>'}else{const pays=o.payments.filter(x=>(x.personId===d.from&&payTo(x)===d.to)||(x.personId===d.to&&payTo(x)===d.from));title=owes(d,nm,MEV());
+    body=`<p class="sub" style="margin:0">Owed ${esc(fmt(d.amount,C))} · paid ${esc(fmt(d.paid,C))}</p><div class="mbig">${esc(fmt(d.left,C))} <span>left</span></div>
+    ${d.left>0.004&&!o.locked?`<form class="mform" data-form="pay" data-p="${d.from}" data-to="${d.to}"><div class="m2"><label class="pf">Amount paid<input name="a" inputmode="decimal" placeholder="0.00"></label><label class="pf">Date paid<input name="d" type="date" value="${today()}" max="${today()}"></label></div><label class="pf">Note (optional)<input name="nt" maxlength="200" placeholder="e.g. GCash ref 1234"></label><div class="pfact"><button class="pri">Record payment</button><button type="button" class="msoft" data-act="payFull" data-p="${d.from}" data-to="${d.to}">Paid in full</button></div></form>`:''}
+    ${pays.length?`<div class="pf">Payments so far<div class="pays mpays">${pays.map(x=>EP===x.id?`<div class="payedit"><label>Amount<input class="epAmt" inputmode="decimal" value="${esc(x.amount)}"></label><label>Date paid<input class="epDate" type="date" value="${esc(x.date||today())}" max="${today()}"></label><label class="epn">Note<input class="epNote" maxlength="200" value="${esc(x.note||'')}" placeholder="Optional"></label><span class="row"><button class="pri" data-act="epSave" data-id="${x.id}">Save</button><button class="ghost" data-act="epCancel">Cancel</button><span class="warn epMsg"></span></span></div>`:`<span class="pay">${x.kind==='deduction'?'Deduction ':''}${esc(fmt(x.amount,C))} · ${esc(fdate(x.date))}${x.personId!==d.from?' (reverse)':''}${x.note?' · “'+esc(x.note)+'”':''}${o.locked?'':` <button class="rm" data-act="editPay" data-id="${x.id}">Edit</button><button class="rm" data-act="delPay" data-id="${x.id}">${armed===x.id?'Confirm remove':'Remove'}</button>`}</span>`).join('')}</div></div>`:''}`}}
+  else if(k==='help'){title='How splitting works';body=`<div class="mform" style="font-size:15px;line-height:1.55"><p style="margin:0">Pick who paid for each expense and who shares it. Split it equally, by shares (say, 2 for someone who had double), or item by item from the receipt.</p><p style="margin:0">An expense can be in another currency; it’s converted into ${esc(C)} at the rate shown.</p><p style="margin:0">Stops (like C7 or 7/11) group expenses on longer trips. Covered shares move someone’s share to the friends treating them.</p><p style="margin:0">Payments you record, or that friends send with Pay now, count toward what each person owes.</p></div>`}
+  return `<div class="modal msh${MSIN?' enter':''}"><div class="scrim" data-act="mshX"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><button type="button" class="ibtn dlgx" data-act="mshX" aria-label="Close">×</button><h3 class="mshh">${esc(title)}</h3><div class="mshb">${body}</div></div></div>`;
+}
+function closeSheet(){const m=document.querySelector('.modal.msh'),done=()=>{SH=null;EP=null;render()};if(!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return done();m.classList.add('closing');setTimeout(done,260)}
 /* ---------- IOUs: a loan between you and one friend, outside any outing ---------- */
 const iouTitle=o=>{const e=o.expenses[0]||{},n=o.people[0]?nm(o.people[0]):'Pick a friend',you=ROLE==='editor'?nm(ME):'you';return ((o.dir==='borrowed'?(ROLE==='editor'?nm(ME):'You')+' borrowed from '+n:n+' borrowed from '+you))+(o.note?' \u00b7 '+o.note:'')};
 function syncIou(o){
@@ -836,10 +911,12 @@ document.addEventListener('click',e=>{
   if(a==='orgLink'){if(armed!=='K'+id){armed='K'+id;return render()}armed=null;const g=S.organizers.find(x=>x.id===id);if(g)g.token=tok();return commit()}
   if(a==='delOrg'){if(armed!=='O'+id){armed='O'+id;return render()}armed=null;S.organizers=S.organizers.filter(x=>x.id!==id);return commit()}
   if(!['delExp','delOuting','delFriend','delPay','delStop','purge','delLog','plDecline','plDelete','restoreBk','claimNo','orgLink','delOrg'].includes(a))armed=null;
-  if(a==='tab'){tab=id;if(id==='trash'){HISTORY=null;HERR=false}return render()}
+  if(a==='tab'){SH=null;tab=id;if(id==='trash'){HISTORY=null;HERR=false}return render()}
   if(a==='rpKind'){RP.kind=id;RP.amt=($('#rpAmt')||{}).value||'';RP.date=($('#rpDate')||{}).value||RP.date;RP.note=($('#rpNote')||{}).value||'';RP.msg='';const keep=[...document.querySelectorAll('.rpa')].map(i=>[i.dataset.o,i.value,i.dataset.touched]);render();keep.forEach(([o,v,t])=>{const i=document.querySelector('.rpa[data-o="'+o+'"]');if(i){i.value=v;if(t)i.dataset.touched=t}});rpSum();return}
   if(a==='hx'){const k=b.dataset.k;HX.has(k)?HX.delete(k):HX.add(k);return render()}
   if(a==='allowPlan'){const f=fr(id);if(f){if(f.allowPlan)delete f.allowPlan;else f.allowPlan=true}return commit()}
+  if(a==='msh'){const [kk,...rest]=String(id).split(':');SH={k:kk,id:rest.join(':'),oid:sel};MSIN=true;armed=null;EP=null;return render()}
+  if(a==='mshX')return closeSheet();
   if(a==='plNew'){const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:'',cover:'',months:3,start:ym(d),day:15,fee:''};return render()}
   if(a==='plApprove'){const r=(S.planReqs||[]).find(x=>x.id===id);if(!r)return;const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:r.from,cover:r.outingId?'trip:'+r.outingId:'',months:r.months||3,start:ym(d),day:15,fee:'',reqId:r.id};render();const el=document.querySelector('.plform');if(el)el.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(a==='plDecline'){if(armed!=='Q'+id){armed='Q'+id;return render()}armed=null;const r=(S.planReqs||[]).find(x=>x.id===id);if(r)r.status='declined';return commit()}
@@ -863,7 +940,7 @@ document.addEventListener('click',e=>{
   if(a==='sumx'){SX.has(id)?SX.delete(id):SX.add(id);return render()}
   if(a==='hideSettled'){HS=!HS;try{localStorage.setItem('galaHideSettled',HS?'1':'0')}catch(err){}return render()}
   if(a==='oflt'){OF=id;try{localStorage.setItem('galaOF',OF)}catch(err){}return render()}
-  if(a==='pick'){sel=id;render();if(matchMedia('(max-width:860px)').matches){const sec=document.querySelector('.split>section');if(sec)sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}return}
+  if(a==='pick'){SH=null;sel=id;render();if(matchMedia('(max-width:860px)').matches){const sec=document.querySelector('.split>section');if(sec)sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}return}
   if(a==='newOuting'){const n={id:nid(),name:'New outing',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
   if(a==='newIou'){const n={id:nid(),kind:'iou',dir:'lent',note:'',name:'',date:today(),currency:S.outings[0]?.currency||'PHP',shared:true,access:{},people:[],expenses:[],covers:[],payments:[]};syncIou(n);S.outings.push(n);sel=n.id;tab='outings';return commit()}
   if(a==='togglePerson'){const i=o.people.indexOf(id);i<0?o.people.push(id):o.people.splice(i,1);return commit()}
@@ -888,7 +965,7 @@ document.addEventListener('click',e=>{
     x.amount=am;x.date=dt;if(nt)x.note=nt;else delete x.note;EP=null;return commit()}
   if(a==='delPay'){if(armed!==id){armed=id;return render()}armed=null;const x=o.payments.find(z=>z.id===id);if(x)toTrash('payment',x,o.id);o.payments=o.payments.filter(z=>z.id!==id);return commit()}
 });
-document.addEventListener('input',e=>{const t=e.target;const pe=t.closest&&t.closest('.payedit');if(pe){const m=pe.querySelector('.epMsg');if(m)m.textContent='';return}if(t.id==='rpAmt'){RP.amt=t.value;if(![...document.querySelectorAll('.rpa')].some(i=>i.dataset.touched))rpFill();else rpSum();return}if(t.classList&&t.classList.contains('rpa')){t.dataset.touched='1';return rpSum()}if(t.dataset&&t.dataset.ca){const g=t.dataset.grp,el=document.getElementById('ct-'+g);if(el){const c=(S.claims||[]).find(x=>x.id===g),o=c&&S.outings.find(y=>y.id===c.outingId);const tot=[...document.querySelectorAll('[data-grp="'+g+'"]')].reduce((a,i)=>a+(parseFloat(i.value)||0),0);el.textContent='Total '+fmt(r2(tot),o?o.currency:'PHP')}return}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='mpSearch'){const q=t.value.trim().toLowerCase();document.querySelectorAll('.mppl .chip').forEach(c=>{c.hidden=!!q&&!c.dataset.n.includes(q)});return}const pe=t.closest&&t.closest('.payedit');if(pe){const m=pe.querySelector('.epMsg');if(m)m.textContent='';return}if(t.id==='rpAmt'){RP.amt=t.value;if(![...document.querySelectorAll('.rpa')].some(i=>i.dataset.touched))rpFill();else rpSum();return}if(t.classList&&t.classList.contains('rpa')){t.dataset.touched='1';return rpSum()}if(t.dataset&&t.dataset.ca){const g=t.dataset.grp,el=document.getElementById('ct-'+g);if(el){const c=(S.claims||[]).find(x=>x.id===g),o=c&&S.outings.find(y=>y.id===c.outingId);const tot=[...document.querySelectorAll('[data-grp="'+g+'"]')].reduce((a,i)=>a+(parseFloat(i.value)||0),0);el.textContent='Total '+fmt(r2(tot),o?o.currency:'PHP')}return}});
 document.addEventListener('input',e=>{const t=e.target;if(mode!=='viewer')return;if(t.classList.contains('alc'))t.dataset.touched='1';if(t.id==='clAmt'&&![...document.querySelectorAll('.alc')].some(i=>i.dataset.touched)){let left=num(t.value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)})}if(t.id==='clAmt'||t.classList.contains('alc'))updAlloc()});
 document.addEventListener('focusin',e=>{if(e.target.type==='date'||e.target.type==='month')e.target._in=true});
 document.addEventListener('focusout',e=>{if(e.target.type==='date'||e.target.type==='month')e.target._in=false},true);
@@ -904,7 +981,7 @@ document.addEventListener('change',e=>{
   if(PLF&&['plFriend','plCover','plMonths','plStart','plDay','plFee'].includes(t.id)){const g=x=>($('#'+x)||{}).value;if(t.id==='plFriend'){PLF.friend=t.value;PLF.cover=''}else PLF.cover=g('plCover');PLF.months=g('plMonths');PLF.start=g('plStart')||PLF.start;PLF.day=g('plDay');PLF.fee=g('plFee');return render()}
   if(t.id==='rpDate'){RP.date=t.value;return}
   if(t.id==='phSel'){PH=t.value;return render()}
-  if(t.id==='oPick'){sel=t.value;return render()}
+  if(t.id==='oPick'){SH=null;sel=t.value;return render()}
   if(t.id==='pvSel'){PVF=t.value;return render()}
   if(t.id==='sumCur'){SUMC=t.value;SUMR=null;return render()}
   if(t.id==='vs'){VS=t.value;try{localStorage.setItem('galaScope',VS)}catch(err){}return renderViewer()}
@@ -959,12 +1036,12 @@ document.addEventListener('submit',async e=>{
     const by=RP.from,k=RP.kind;RP={from:by,to:'',cur:'',amt:'',date:today(),kind:k,msg:ded?'Saved: deducted '+fmt(a,RP.cur)+' from '+nm(by)+'’s balance.':'Saved: '+nm(by)+' paid '+fmt(a,RP.cur)+' on '+fdate(ok)+'.',ok:true};return commit()}
   const f=e.target,o=cur(),v=n=>(f.elements[n]?.value||'').trim();
   if(f.dataset.form==='addFriend'||f.dataset.form==='quickFriend'){const n=v('n');if(!n)return;const x={id:nid(),name:n,access:'own',token:tok()};S.friends.push(x);if(f.dataset.form==='quickFriend')o.people.push(x.id);return commit()}
-  if(f.dataset.form==='addExp'){const a=num(v('a'));if(!a)return f.elements.a.focus();const ppl=calc(o).people,inc=pend.filter(p=>ppl.includes(p));if(!inc.length){const w=document.getElementById('pendMsg');if(w)w.textContent='Pick who shares this expense.';return}pendStop=v('s');pendPayer=v('pb')||ME;const ec=(v('c').toUpperCase().replace(/[^A-Z]/g,'')||o.currency).slice(0,3);pendCur=ec;const x={id:nid(),name:v('n')||'Expense',amount:a,included:inc,stop:pendStop,paidBy:pendPayer};if(ec!==o.currency)x.cur=ec;o.expenses.push(x);pend=[];commit();if(ec!==o.currency)fetchRate(o.id,x.id);return}
+  if(f.dataset.form==='addExp'){const a=num(v('a'));if(!a)return f.elements.a.focus();const ppl=calc(o).people,inc=pend.filter(p=>ppl.includes(p));if(!inc.length){const w=document.getElementById('pendMsg');if(w)w.textContent='Pick who shares this expense.';return}pendStop=v('s');pendPayer=v('pb')||ME;const ec=(v('c').toUpperCase().replace(/[^A-Z]/g,'')||o.currency).slice(0,3);pendCur=ec;const x={id:nid(),name:v('n')||'Expense',amount:a,included:inc,stop:pendStop,paidBy:pendPayer};if(ec!==o.currency)x.cur=ec;o.expenses.push(x);pend=[];if(SH&&SH.k==='add')SH=null;commit();if(ec!==o.currency)fetchRate(o.id,x.id);return}
   if(f.dataset.form==='addItem'){const x=o.expenses.find(z=>z.id===f.dataset.id),a=num(v('a'));if(!x||!a)return f.elements.a.focus();x.items=x.items||[];x.items.push({id:nid(),name:v('n')||'Item',amount:a,who:[]});return commit()}
   if(f.dataset.form==='iouFriend'){const n=v('n');if(!n)return;const x={id:nid(),name:n,access:'own',token:tok()};S.friends.push(x);o.people=[x.id];syncIou(o);return commit()}
   if(f.dataset.form==='addOrg'){const n=v('n');if(!n)return;S.organizers=S.organizers||[];S.organizers.push({id:nid(),name:n,token:tok(),trips:[]});return commit()}
   if(f.dataset.form==='addStop'){const n=v('n');if(!n)return;o.stops=o.stops||[];const s={id:nid(),name:n};o.stops.push(s);pendStop=s.id;return commit()}
-  if(f.dataset.form==='pay'){const a=num(v('a'));if(!a)return;const dt=/^\d{4}-\d{2}-\d{2}$/.test(v('d'))?v('d'):today();o.payments.push({id:nid(),personId:f.dataset.p,to:f.dataset.to||ME,amount:a,date:dt});return commit()}
+  if(f.dataset.form==='pay'){const a=num(v('a'));if(!a)return;const dt=/^\d{4}-\d{2}-\d{2}$/.test(v('d'))?v('d'):today();const nt=v('nt');o.payments.push(Object.assign({id:nid(),personId:f.dataset.p,to:f.dataset.to||ME,amount:a,date:dt},nt?{note:nt.slice(0,200)}:{}));return commit()}
 });
 /* ---------- start ---------- */
 const CKEY=()=>'galaCache_'+(BOOT.admin?'owner':BOOT.editor?'e'+BOOT.editor.slice(0,8):'v'+String(BOOT.token).slice(0,8));
