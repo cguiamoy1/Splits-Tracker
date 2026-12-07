@@ -248,7 +248,24 @@ export class Tracker extends DurableObject {
       const first = S.claims.find(x => x.id === req.id);
       if (!first || !allowed(first.outingId)) throw new Error('Payment claim not found.');
       const list = first.group ? S.claims.filter(x => x.group === first.group && allowed(x.outingId) && x.status === 'pending') : [first], lines = [];
+      // The organizer may correct what the friend typed before confirming.
+      const fix = {};
+      if (req.ok && req.amounts && typeof req.amounts === 'object') {
+        for (const c of list) {
+          if (req.amounts[c.id] === undefined || req.amounts[c.id] === '') continue;
+          const n = Math.round(Number(req.amounts[c.id]) * 100) / 100;
+          if (!Number.isFinite(n) || n < 0 || n > 1e9) throw new Error('Enter a valid amount.');
+          fix[c.id] = n;
+        }
+        if (list.reduce((t, c) => t + (c.id in fix ? fix[c.id] : c.amount), 0) <= 0) throw new Error('The amount received must be more than zero.');
+      }
       for (const c of list) {
+        if (c.id in fix && fix[c.id] !== c.amount) {
+          lines.push('Changed a payment from ' + c.amount + ' to ' + fix[c.id]);
+          if (c.origAmount === undefined) c.origAmount = c.amount;
+          c.amount = fix[c.id];
+        }
+        if (req.ok && c.status !== 'confirmed' && c.amount <= 0) { c.status = 'confirmed'; c.resolvedAt = now(); c.resolvedBy = role.who; continue; }
         const o = S.outings.find(x => x.id === c.outingId);
         if (req.ok && c.status !== 'confirmed') {
           if (!o) continue;

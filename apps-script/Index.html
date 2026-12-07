@@ -162,6 +162,7 @@ tr.sumsub td:first-child{padding-left:28px}tr.sumsub td{font-size:12px}.sumlink{
 .pendbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:14px}
 .tabn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:8px;border-radius:999px;background:var(--warn);color:#fff;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;vertical-align:1px}
 .paylist{display:grid;gap:12px;margin-top:16px}.paylist .claim{display:grid;gap:12px;margin:0;padding:16px;border:1px solid var(--line);border-radius:12px}
+.camts{display:grid;gap:8px}.camt{display:grid;grid-template-columns:minmax(0,1fr) 140px;align-items:center;gap:12px;font-size:14px;color:var(--ink)}.camt input{text-align:right;font-variant-numeric:tabular-nums}.camtot{text-align:right;font-size:13px}
 .claimtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.cnote{margin:0;font-size:14px;color:var(--mut)}.grow{flex:1}@media(max-width:600px){.paylist .claim .row>button{flex:1 1 0}.paylist .claim .row>[data-act=proof]{flex:1 1 100%}.paylist .grow{display:none}}
 .pstat{flex:none;font-size:12px;font-weight:500;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--mut)}
 .pstat.pending{color:var(--ink);border-color:color-mix(in srgb,var(--ruby) 45%,transparent);background:color-mix(in srgb,var(--ruby) 8%,transparent)}
@@ -182,11 +183,15 @@ tr.sumsub td:first-child{padding-left:28px}tr.sumsub td{font-size:12px}.sumlink{
 .sw{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-size:14px}.sw:hover:not(:disabled){border-color:transparent}.sw:active:not(:disabled){transform:none}
 .sw-track{position:relative;width:44px;height:26px;border-radius:999px;background:var(--line);transition:background-color .2s var(--ease);flex:none}.sw-knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);transition:transform .2s var(--ease)}
 .sw[aria-checked=true] .sw-track{background:var(--ruby)}.sw[aria-checked=true] .sw-knob{transform:translateX(18px)}
-.hist h2{font-size:20px;margin:0}.hist .sub{margin:4px 0 0}
-.hlist{list-style:none;margin:16px 0 0;padding:0}.hlist li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
-.hlist time{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;padding-top:2px}.hmain{display:grid;gap:2px}.hmain b{font-weight:500}.hmain small{font-size:13px;color:var(--mut)}
-.hamt{display:grid;justify-items:end;gap:4px;font-variant-numeric:tabular-nums}.hamt .pill{font-size:12px}.strike{text-decoration:line-through;color:var(--mut)}
-@media(max-width:600px){.hlist li{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.hlist time{grid-column:1/-1;padding:0;font-size:12px}}
+.hist h2{font-size:20px;margin:0}.hcur{font-size:14px;font-weight:600;margin:20px 0 0}.hcur span{font-weight:400;color:var(--mut);margin-left:6px}.hcur span b{color:var(--ink);font-weight:500}.hist .sub{margin:4px 0 0}
+.hcols,.hlist li{display:grid;grid-template-columns:96px minmax(0,1fr) 112px 120px;gap:12px}
+.hcols{margin-top:16px;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut)}.hcols span:nth-child(n+3){text-align:right}
+.hlist{list-style:none;margin:0;padding:0}.hlist li{align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}.hlist li:last-child{border-bottom:0}
+.hlist time{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;padding-top:1px}.hmain{display:grid;gap:2px}.hmain b{font-weight:500}.hmain small{font-size:13px;color:var(--mut)}.hmain .pill{font-size:12px;gap:6px}.hmain .pill::before{width:6px;height:6px}
+.hamt,.hbal{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.hbal{display:grid}.hbal small{font-size:12px;color:var(--mut)}.hbal b{font-weight:600}
+.hlist li.pay.ok .hamt{color:color-mix(in srgb,var(--ok) 65%,var(--ink))}.hlist li.rej .hamt span{text-decoration:line-through}
+@media(max-width:600px){.hcols{display:none}.hlist li{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;column-gap:12px}.hlist time{grid-column:1/-1;font-size:12px}
+.hmain{grid-row:2/4}.hamt{grid-column:2}.hbal{grid-column:2;display:block}.hbal b{font-weight:500;font-size:13px;color:var(--mut)}.hbal small::before{content:" "}.hbal b::before{content:"Bal. "}}
 .paynow-fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;min-height:48px;padding:0 32px;border-radius:999px;font-size:16px;box-shadow:var(--shadow-card)}.paynow-fab:active:not(:disabled){transform:translateX(-50%) scale(.98)}
 .modal{position:fixed;inset:0;z-index:60;display:grid;align-items:end;justify-items:center}.scrim{position:absolute;inset:0;background:rgba(10,8,6,.45)}
 .dlg{position:relative;width:min(100%,560px);max-height:calc(100dvh - 64px);overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.2)}
@@ -435,7 +440,9 @@ function paymentsView(){
       <div class="mut" style="font-size:13px;margin-top:2px">${c.parts?'Split across '+c.parts.length+' trips':esc(o?o.name:'Deleted trip')} · ${esc(fdate(String(c.at).slice(0,10)))}</div></div>
       <span class="pstat ${c.status}">${pend?'To confirm':c.status==='confirmed'?'Confirmed':'Rejected'}</span></div>
       ${c.note?`<p class="cnote">“${esc(c.note)}”</p>`:''}
-      ${c.parts?`<ul class="plist claimparts">${c.parts.map(x=>{const xo=S.outings.find(y=>y.id===x.outingId);return `<li><span>${esc(xo?xo.name:'Deleted trip')}</span><i aria-hidden="true"></i><b>${esc(fmt(x.amount,xo?xo.currency:'PHP'))}</b></li>`}).join('')}</ul>`:''}
+      ${pend?`<div class="camts"><div class="pflab">${c.parts?'Amount received for each trip':'Amount received'} <span class="mut">(change it if they typed it wrong)</span></div>${(c.parts||[c]).map(x=>{const xo=S.outings.find(y=>y.id===x.outingId);return `<label class="camt"><span>${esc(xo?xo.name:'Deleted trip')}</span><input data-ca="${esc(x.id)}" data-grp="${esc(c.id)}" data-orig="${x.amount}" inputmode="decimal" value="${x.amount}" aria-label="Amount received for ${esc(xo?xo.name:'trip')}"></label>`}).join('')}${c.parts?`<div class="camtot mut" id="ct-${esc(c.id)}">Total ${esc(fmt(c.amount,cur(c)))}</div>`:''}</div>`:
+      c.parts?`<ul class="plist claimparts">${c.parts.map(x=>{const xo=S.outings.find(y=>y.id===x.outingId);return `<li><span>${esc(xo?xo.name:'Deleted trip')}</span><i aria-hidden="true"></i><b>${esc(fmt(x.amount,xo?xo.currency:'PHP'))}</b></li>`}).join('')}</ul>`:''}
+      ${!pend&&(c.parts||[c]).some(x=>x.origAmount!==undefined)?`<p class="cnote">You changed the amount. They entered ${esc(fmt((c.parts||[c]).reduce((t,x)=>t+(x.origAmount!==undefined?x.origAmount:x.amount),0),cur(c)))}.</p>`:''}
       ${PROOF[c.id]?`<img class="proof" src="${PROOF[c.id]}" alt="Payment proof from ${esc(nm(c.from))}">`:''}
       <div class="row">${c.proof?(PROOF[c.id]?'':`<button data-act="proof" data-id="${c.id}">View screenshot</button>`):'<span class="mut" style="font-size:13px">No screenshot</span>'}
       ${pend?`<span class="grow"></span><button class="ghost delpill${armed==='R'+c.id?' armed':''}" data-act="claimNo" data-id="${c.id}">${armed==='R'+c.id?'Confirm reject':'Reject'}</button><button class="pri" data-act="claimOk" data-id="${c.id}">Confirm</button>`:`<span class="mut" style="font-size:13px">${c.status==='confirmed'?'Confirmed':'Rejected'}${c.resolvedBy?' by '+esc(c.resolvedBy):''}${c.resolvedAt?' · '+esc(fdate(String(c.resolvedAt).slice(0,10))):''}</span>`}</div></div>`}).join('')}</div>`:`<p class="mut" style="margin:16px 0 0">${empty}</p>`}</div>`;
@@ -443,9 +450,9 @@ function paymentsView(){
 const okImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
 function shrink(file,max,q){return new Promise((ok,no)=>{const fr2=new FileReader();fr2.onerror=()=>no(new Error('Could not read the image.'));fr2.onload=()=>{const im=new Image();im.onerror=()=>no(new Error('That file is not an image we can read.'));im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',q))};im.src=fr2.result};fr2.readAsDataURL(file)})}
 function loadPay(){payLoading=true;gs({action:'payinfo',admin:BOOT.admin,editor:BOOT.editor}).then(r=>{PAY={text:r.text||'',image:okImg(r.image)?r.image:''};payLoading=false;if(tab==='friends')render()}).catch(()=>{PAY={text:'',image:''};payLoading=false})}
-async function resolveClaim(id,ok){
+async function resolveClaim(id,ok,amounts){
   clearTimeout(saveT);await flush();setStatus(ok?'Confirming payment…':'Rejecting…');
-  try{const r=await gs({action:'resolve',admin:BOOT.admin,editor:BOOT.editor,id,ok});S=Object.assign({trash:[],claims:[],organizers:[]},r.state);saved=clone(S);lastJ=J(S);delete PROOF[id];setStatus(ok?'Payment confirmed and added to the trip.':'Payment rejected.');render()}
+  try{const r=await gs({action:'resolve',admin:BOOT.admin,editor:BOOT.editor,id,ok,amounts:amounts&&Object.keys(amounts).length?amounts:undefined});S=Object.assign({trash:[],claims:[],organizers:[]},r.state);saved=clone(S);lastJ=J(S);delete PROOF[id];setStatus(ok?'Payment confirmed and added to the trip.':'Payment rejected.');render()}
   catch(e){setStatus('Could not update the payment: '+(e&&e.message||e))}
 }
 function stopTally(o,c){
@@ -585,18 +592,30 @@ function balanceCard(v){
   return `<div class="tot vcard"><div class="totbar"><span>Your balance</span>${owe.people.length?`<span>${owe.people.length} ${owe.people.length>1?'people':'person'}</span>`:''}</div><div class="totbody">${head}${owed.people.length?`<div class="osec"><div class="tlabel">Owed to you</div>${rows(owed)}</div>`:''}</div></div>`;
 }
 function historyHTML(v){
-  const rows=[];
-  for(const o of v.outings){const trip=o.name||'Outing';
-    for(const x of o.pays||[])rows.push({date:String(x.date||''),trip,cur:o.cur,amount:x.amount,mine:x.mine,who:x.mine?x.to:x.from,st:'ok'});
-    for(const x of o.claims||[])rows.push({date:String(x.at||'').slice(0,10),trip,cur:o.cur,amount:x.amount,mine:true,who:x.to,st:x.status==='rejected'?'rej':'wait'})}
-  rows.sort((a,b)=>b.date.localeCompare(a.date));
-  if(!rows.length)return '<div class="card empty"><h2>No payments yet</h2><p class="mut">Payments you send with Pay now, and payments made to you, show up here with their dates.</p></div>';
-  const tot={};for(const r of rows)if(r.mine&&r.st==='ok')tot[r.cur]=r2((tot[r.cur]||0)+r.amount);
-  const tl=Object.entries(tot).map(([c,n])=>fmt(n,c)).join(' + ');
-  const lab={ok:['Confirmed','Paid'],wait:['Waiting','Partial'],rej:['Not accepted','Unpaid']};
-  return `<div class="card hist"><h2>Payment history</h2><p class="sub">${tl?'You’ve paid <b>'+esc(tl)+'</b> so far (confirmed).':'Nothing confirmed yet.'}</p>
-  <ul class="hlist">${rows.map(r=>`<li><time>${esc(fdate(r.date))}</time><span class="hmain"><b>${r.mine?'You paid '+esc(r.who==='You'?'':r.who):esc(r.who)+' paid you'}</b><small>${esc(r.trip)}</small></span><span class="hamt"><b${r.st==='rej'?' class="strike"':''}>${r.mine?'':'+'}${esc(fmt(r.amount,r.cur))}</b><span class="pill ${lab[r.st][1]}">${lab[r.st][0]}</span></span></li>`).join('')}</ul></div>`;
+  // One ledger per person (and currency). bal>0: you owe them; bal<0: they owe you.
+  const G={},grp=(who,cur)=>{const k=who+'|'+cur;return G[k]=G[k]||{who,cur,ev:[]}};
+  for(const o of v.outings){const trip=o.name||'Outing',iou=o.kind==='iou';
+    for(const d of o.debts||[]){if(!d.you||d.refund||!(d.amount>0.004))continue;
+      grp(d.other,o.cur).ev.push({date:String(o.date||''),ord:0,trip,amount:d.amount,delta:d.iOwe?d.amount:-d.amount,
+        title:iou?(d.iOwe?'You borrowed':esc(d.other)+' borrowed'):(d.iOwe?'Your share':esc(d.other)+'’s share'),kind:'add'})}
+    for(const x of o.pays||[]){const who=x.mine?x.to:x.from;
+      grp(who,o.cur).ev.push({date:String(x.date||''),ord:1,trip,amount:x.amount,delta:x.mine?-x.amount:x.amount,title:x.mine?'You paid':esc(who)+' paid you',kind:'pay',st:'ok',orig:x.orig})}
+    for(const x of o.claims||[])grp(x.to,o.cur).ev.push({date:String(x.at||'').slice(0,10),ord:2,trip,amount:x.amount,delta:0,title:'You paid',kind:'pay',st:x.status==='rejected'?'rej':'wait'})}
+  const gs=Object.values(G).filter(g=>g.ev.length);
+  if(!gs.length)return '<div class="card empty"><h2>No history yet</h2><p class="mut">Trips you join and payments you make show up here with their dates.</p></div>';
+  const bt=(b,who,cur)=>Math.abs(b)<0.005?'<span class="mut">Settled</span>':b>0?esc(fmt(r2(b),cur)):esc(fmt(r2(-b),cur));
+  const bl=(b,who)=>Math.abs(b)<0.005?'':b>0?'you owe':'owed to you';
+  const st={ok:['Confirmed','Paid'],wait:['Waiting for confirmation','Partial'],rej:['Not accepted','Unpaid']};
+  for(const g of gs){g.ev.sort((a,b)=>a.date.localeCompare(b.date)||a.ord-b.ord);let b=0;for(const e of g.ev){b=r2(b+e.delta);e.bal=b}g.bal=b;g.ev.reverse();
+    const big=g.ev.filter(e=>e.kind==='add').sort((x,y)=>Math.abs(y.delta)-Math.abs(x.delta))[0];g.dir=Math.abs(b)>=0.005?Math.sign(b):big?Math.sign(big.delta):1}
+  const P={};for(const g of gs)(P[g.who]=P[g.who]||[]).push(g);
+  const people=Object.entries(P).sort((a,b)=>{const o=x=>x.some(g=>Math.abs(g.bal)>=0.005)?0:1;return o(a[1])-o(b[1])||a[0].localeCompare(b[0])});
+  const sum=g=>Math.abs(g.bal)<0.005?'All settled':g.bal>0?'You owe '+esc(g.who)+' <b>'+esc(fmt(r2(g.bal),g.cur))+'</b>':esc(g.who)+' owes you <b>'+esc(fmt(r2(-g.bal),g.cur))+'</b>';
+  const led=g=>`<div class="hcols" aria-hidden="true"><span>Date</span><span>Activity</span><span>Amount</span><span>Balance</span></div>
+  <ul class="hlist">${g.ev.map(e=>`<li class="${e.kind}${e.st?' '+e.st:''}"><time>${esc(fdate(e.date))}</time><span class="hmain"><b>${e.title}</b><small>${esc(e.trip)}${e.orig!=null&&e.orig!==e.amount?` · ${e.kind==='pay'&&e.title==='You paid'?'you entered':'entered as'} ${esc(fmt(e.orig,g.cur))}`:''}${e.st&&e.st!=='ok'?` · <span class="pill ${st[e.st][1]}">${st[e.st][0]}</span>`:''}</small></span><span class="hamt">${e.kind==='pay'&&e.st!=='ok'?`<span class="mut">${esc(fmt(e.amount,g.cur))}</span>`:(e.delta*g.dir>0?'+':'−')+esc(fmt(e.amount,g.cur))}</span><span class="hbal"><b>${bt(e.bal,g.who,g.cur)}</b><small>${bl(e.bal)}</small></span></li>`).join('')}</ul>`;
+  return people.map(([who,list])=>`<div class="card hist"><h2>${esc(who)}</h2>${list.length===1?`<p class="sub">${sum(list[0])}</p>${led(list[0])}`:list.map(g=>`<h3 class="hcur">${esc(g.cur)} <span>${sum(g)}</span></h3>${led(g)}`).join('')}</div>`).join('');
 }
+
 function renderViewer(){
   const v=V;
   if(!v||v.access==='none'||!v.outings.length){$('#app').innerHTML=heroHTML('KKB Club','Nothing has been shared with you yet.',[],'')+'<main><div class="card empty"><h2>Nothing to show yet</h2><p class="mut">Once an outing is shared with you, your balance will appear here.</p></div></main>';return}
@@ -650,7 +669,10 @@ document.addEventListener('click',e=>{
   if(a==='purge'){if(armed!==id){armed=id;return render()}armed=null;S.trash=S.trash.filter(x=>x.id!==id);return commit()}
   if(a==='lock'){if(ROLE==='editor')return;o.locked=!o.locked;return commit()}
   if(a==='proof'){b.textContent='Loading…';gs({action:'proof',admin:BOOT.admin,editor:BOOT.editor,id}).then(r=>{if(okImg(r.image))PROOF[id]=r.image;else b.textContent='No proof found';render()}).catch(()=>{b.textContent='Could not load proof'});return}
-  if(a==='claimOk')return resolveClaim(id,true);
+  if(a==='claimOk'){const ins=[...document.querySelectorAll('[data-grp="'+id+'"]')],am={};let bad=false,tot=0;
+    for(const i of ins){const n=Math.round(parseFloat(String(i.value).replace(/[^0-9.]/g,''))*100)/100;if(!(n>=0)){bad=true;i.focus();break}tot+=n;if(n!==+i.dataset.orig)am[i.dataset.ca]=n}
+    if(bad||(ins.length&&tot<=0)){setStatus('Enter the amount you actually received.');return}
+    return resolveClaim(id,true,am)}
   if(a==='claimNo'){if(armed!=='R'+id){armed='R'+id;return render()}armed=null;return resolveClaim(id,false)}
   if(a==='loadHist'){b.textContent='Loading…';gs({action:'history',admin:BOOT.admin,editor:BOOT.editor}).then(r=>{HISTORY=r.rows||[];render()}).catch(()=>{b.textContent='Could not load history. Try again.'});return}
   if(a==='savePay'||a==='clearQr'){const text=($('#payText')||{}).value||'';const fl=a==='savePay'&&$('#payQr')&&$('#payQr').files[0];b.disabled=true;setStatus('Saving payment details…');
@@ -690,6 +712,7 @@ document.addEventListener('click',e=>{
   if(a==='payFull'){const to=b.dataset.to||ME,d=calc(o).debts.find(z=>z.from===p&&z.to===to);if(d&&d.left>0)o.payments.push({id:nid(),personId:p,to,amount:d.left,date:today()});return commit()}
   if(a==='delPay'){if(armed!==id){armed=id;return render()}armed=null;const x=o.payments.find(z=>z.id===id);if(x)toTrash('payment',x,o.id);o.payments=o.payments.filter(z=>z.id!==id);return commit()}
 });
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.ca){const g=t.dataset.grp,el=document.getElementById('ct-'+g);if(el){const c=(S.claims||[]).find(x=>x.id===g),o=c&&S.outings.find(y=>y.id===c.outingId);const tot=[...document.querySelectorAll('[data-grp="'+g+'"]')].reduce((a,i)=>a+(parseFloat(i.value)||0),0);el.textContent='Total '+fmt(r2(tot),o?o.currency:'PHP')}return}});
 document.addEventListener('input',e=>{const t=e.target;if(mode!=='viewer')return;if(t.classList.contains('alc'))t.dataset.touched='1';if(t.id==='clAmt'&&![...document.querySelectorAll('.alc')].some(i=>i.dataset.touched)){let left=num(t.value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)})}if(t.id==='clAmt'||t.classList.contains('alc'))updAlloc()});
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,o=cur();
