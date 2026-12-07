@@ -443,9 +443,11 @@ function logClamp(){document.querySelectorAll('.logscroll').forEach(w=>{const ro
 function tabFade(){const t=document.querySelector('.tabs');if(!t)return;const f=()=>t.classList.toggle('more',t.scrollWidth-t.clientWidth-t.scrollLeft>4);f();t.onscroll=f}
 let wasPhone=PHONE();addEventListener('resize',()=>{tabFade();logClamp();if(mode==='owner'&&PHONE()!==wasPhone){wasPhone=PHONE();if(!wasPhone)SH=null;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='owner'&&SH)closeSheet()});
+// Plan-only outings (a plan's fee, or a trip/IOU that's just you and the plan's friend) live on the Payments tab, not here.
+function planOnly(o){return !!o.fee||(S.plans||[]).some(p=>(p.outingIds||[]).includes(o.id)&&(o.people||[]).length===1&&o.people[0]===p.friend)}
 function outingsView(){
   if(OS===null){try{OS=localStorage.getItem('galaOS')||'new'}catch(e){OS='new'}}
-  const all=S.outings.filter(o=>!o.fee).slice().sort((a,b)=>OS==='old'?(a.date||'').localeCompare(b.date||''):(b.date||'').localeCompare(a.date||''));
+  const all=S.outings.filter(o=>!planOnly(o)).slice().sort((a,b)=>OS==='old'?(a.date||'').localeCompare(b.date||''):(b.date||'').localeCompare(a.date||''));
   if(OF===null){try{OF=localStorage.getItem('galaOF')||'all'}catch(e){OF='all'}}
   const isClosed=o=>{const d=calc(o).debts;return d.length>0&&d.every(x=>x.left<=0.004)};
   const nOpen=all.filter(o=>!isClosed(o)).length,nClosed=all.length-nOpen;
