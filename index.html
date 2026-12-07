@@ -37,6 +37,11 @@ button:disabled{opacity:.5;cursor:default}
 .ghost{background:none;border-color:transparent;color:var(--mut)}
 .ghost:hover:not(:disabled){border-color:transparent;color:var(--ink)}
 .danger{color:var(--mut)}.danger:hover:not(:disabled){color:var(--warn)}
+.delrow{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.delpill{border-radius:999px;min-height:40px;padding:0 18px;font-size:14px;font-weight:500;color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+.delpill:hover:not(:disabled){background:color-mix(in srgb,var(--warn) 15%,transparent);filter:none}
+.delpill.armed{background:var(--warn);border-color:var(--warn);color:#fff}.delpill.armed:hover:not(:disabled){background:var(--warn);filter:brightness(1.08)}
+.delpill:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 .mut{color:var(--mut)}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 </style></head><body>
@@ -366,7 +371,7 @@ function detail(o){
   ${c.debts.length?`<table class="stack"><thead><tr><th>Who</th><th class="num">Owes</th><th class="num">Paid</th><th class="num">Left</th><th>Status</th><th>Record payment</th></tr></thead><tbody>${c.debts.map(d=>{const pays=o.payments.filter(x=>(x.personId===d.from&&payTo(x)===d.to)||(x.personId===d.to&&payTo(x)===d.from));return `<tr><td><b>${esc(owes(d,nm,MEV()))}</b>${pays.length?`<div class="pays">${pays.map(x=>`<span class="pay">${esc(fmt(x.amount,C))} · ${esc(fdate(x.date))}${x.personId!==d.from?' (reverse)':''} <button class="rm" data-act="delPay" data-id="${x.id}">${armed===x.id?'Confirm remove':'Remove'}</button></span>`).join('')}</div>`:''}</td>
   <td class="num">${esc(fmt(d.amount,C))}</td><td class="num">${esc(fmt(d.paid,C))}</td><td class="num"><b>${esc(fmt(d.left,C))}</b></td><td><span class="pill ${d.status}">${d.status}</span></td>
   <td>${d.left>0.004?`<form class="row" data-form="pay" data-p="${d.from}" data-to="${d.to}"><input name="a" inputmode="decimal" placeholder="Amount" style="flex:1 1 90px"><button>Log</button><button type="button" class="pri" data-act="payFull" data-p="${d.from}" data-to="${d.to}">Paid in full</button></form>`:'<span class="mut">Settled</span>'}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">No one owes anyone yet.</p>'}</div>
-  ${ROLE==='editor'?'':`<button class="ghost danger" data-act="delOuting" data-id="${o.id}">${armed===o.id?'Confirm: move to trash':o.kind==='iou'?'Delete IOU':'Delete outing'}</button>`}</fieldset>`;
+  ${ROLE==='editor'?'':`<div class="delrow"><button class="delpill${armed===o.id?' armed':''}" data-act="delOuting" data-id="${o.id}">${armed===o.id?'Confirm: move to trash':o.kind==='iou'?'Delete IOU':'Delete outing'}</button></div>`}</fieldset>`;
 }
 function expRow(o,c,e){
   const C=o.currency,ec=ecur(e,o),md=e.mode||'equal',sh=sharers(e,c.people),sp=c.per[e.id]||{},id=e.id;
