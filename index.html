@@ -376,7 +376,7 @@ function detail(o){
   <form class="row" data-form="quickFriend" style="margin-top:12px"><input name="n" placeholder="New friend's name" maxlength="40"><button>Add to outing</button></form></div>
 
   <div class="card"><h3>Expenses</h3><p class="sub">Pick who paid for each expense and who shares it. Split it equally, by shares (say, 2 for someone who had double), or item by item from the receipt. An expense can be in another currency; it's converted into ${esc(C)} at the rate shown.</p>
-  <div class="stops"><div class="mut" style="font-size:14px;margin-bottom:6px">Stops on this trip (optional), e.g. C7, 7/11. Each stop gets its own tally.</div>
+  <div class="stops"><div class="mut" style="font-size:14px;margin-bottom:6px">Stops on this trip (optional), e.g. C7, 7/11. Expenses are grouped by stop.</div>
   <div class="chips">${(o.stops||[]).map(s=>`<span class="stopchip"><input data-st="${s.id}" value="${esc(s.name)}" aria-label="Stop name"><button type="button" class="rm" data-act="delStop" data-id="${s.id}">${armed===s.id?'Confirm':'Remove'}</button></span>`).join('')}</div>
   <form class="row" data-form="addStop" style="margin-top:8px"><input name="n" placeholder="Add a stop" maxlength="40" style="flex:0 1 220px"><button>Add stop</button></form></div>
   ${o.expenses.length?`<table class="stack exps"><thead><tr><th>Expense</th><th class="num">Amount</th><th>Split among</th><th></th></tr></thead><tbody>${stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length&&!g.id)return '';const gt=ge.reduce((a,e)=>a+amt(e,o),0);return `<tr class="grp"><td colspan="4"><b>${esc(g.name)}</b> <span class="mut">· ${esc(fmt(gt,C))}</span></td></tr>`+ge.map(e=>expRow(o,c,e)).join('')}).join('')}</tbody></table>`:'<p class="mut">No expenses yet.</p>'}
@@ -388,7 +388,6 @@ function detail(o){
   ${o.covers.map(cv=>coverHTML(o,c,cv)).join('')||'<p class="mut">No one is being covered.</p>'}
   <button data-act="addCover"${friends.length?'':' disabled'}>+ Cover someone's share</button></div>
 
-  ${(o.stops||[]).length&&o.expenses.length?stopTally(o,c):''}
 `}
   <div class="card"><h3>${o.kind==='iou'?'Repayments':'Balances'}</h3>
   ${o.kind==='iou'?'':`<table class="stack"><thead><tr><th>Person</th><th class="num">Share</th><th class="num">Paid for the group</th></tr></thead><tbody>
@@ -460,12 +459,6 @@ async function resolveClaim(id,ok,amounts){
   clearTimeout(saveT);await flush();setStatus(ok?'Confirming payment…':'Rejecting…');
   try{const r=await gs({action:'resolve',admin:BOOT.admin,editor:BOOT.editor,id,ok,amounts:amounts&&Object.keys(amounts).length?amounts:undefined});S=Object.assign({trash:[],claims:[],organizers:[]},r.state);saved=clone(S);lastJ=J(S);delete PROOF[id];setStatus(ok?'Payment confirmed and added to the trip.':'Payment rejected.');render()}
   catch(e){setStatus('Could not update the payment: '+(e&&e.message||e))}
-}
-function stopTally(o,c){
-  const C=o.currency,gs=stopGroups(o).filter(g=>o.expenses.some(e=>inGroup(o,e,g.id))),cs=gs.map(g=>calcStop(o,g.id));
-  return `<div class="card"><h3>Tally by stop</h3><p class="sub">Each person's share at each stop. Payments count toward the trip total in Balances.</p><div class="scroll"><table><thead><tr><th>Person</th>${gs.map(g=>`<th class="num">${esc(g.name)}</th>`).join('')}<th class="num">Trip total</th></tr></thead><tbody>
-  ${c.people.map(p=>`<tr><td><b>${esc(nm(p))}</b></td>${cs.map(x=>`<td class="num">${esc(fmt(x.rows[p]?.owed||0,C))}</td>`).join('')}<td class="num"><b>${esc(fmt(c.rows[p].owed,C))}</b></td></tr>`).join('')}
-  <tr><td class="mut">Stop total</td>${gs.map(g=>`<td class="num mut">${esc(fmt(o.expenses.filter(e=>inGroup(o,e,g.id)).reduce((a,e)=>a+amt(e,o),0),C))}</td>`).join('')}<td class="num mut">${esc(fmt(o.expenses.reduce((a,e)=>a+amt(e,o),0),C))}</td></tr></tbody></table></div></div>`;
 }
 function coverHTML(o,c,cv){
   const C=o.currency, friends=c.people.filter(p=>p!==ME), pool=c.people.filter(p=>p!==cv.personId), cov=(cv.coverers||[]).filter(p=>pool.includes(p));
