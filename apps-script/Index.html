@@ -676,7 +676,7 @@ function renderViewer(){
   const outs=v.outings.map(o=>{let d=o.debts||[],ex=o.expenses||[];if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:!o.full,myDebts:(o.debts||[]).filter(x=>x.you)}}).filter(o=>{if(VP==='all'||VP==='history')return true;const m=o.myDebts||[];return VP==='unpaid'?m.some(x=>x.left>0.004):m.length>0&&m.every(x=>x.left<=0.004)||!m.length&&(o.covFor||[]).length>0});
   const ctl=`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid'],['history','History']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
   const who=String(v.title||'').replace(/^Hi /,''),pub=v.access==='public';
-  const sub=pub?'Shared outings':'Splits from outings with '+(v.owner||'friends');
+  const sub=pub?'Shared outings':'Your trips, splits and payments';
   if(v.pay&&PAYV===null){PAYV={};gs({action:'payinfo',token:BOOT.token}).then(r=>{PAYV={text:r.text||'',image:okImg(r.image)?r.image:''};renderViewer()}).catch(()=>{})}
   const payCard=owe.length&&PAYV&&(PAYV.text||PAYV.image)?`<div class="card paycard"><div><h3>How to pay ${esc(v.owner||'')}</h3>${PAYV.text?`<p style="white-space:pre-line;margin:6px 0 0">${esc(PAYV.text)}</p>`:''}<p class="sub" style="margin:10px 0 0">After paying, tap <b>Pay now</b>, pick the trips it's for and attach a screenshot.</p></div>${PAYV.image?`<img class="qr" src="${PAYV.image}" alt="Payment QR code">`:''}</div>`:'';
   $('#app').innerHTML=heroHTML(pub?v.title:who+'\u2019s tab',sub,[],'','',pub?'':balanceCard(v))+
