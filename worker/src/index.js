@@ -8,7 +8,7 @@ import * as L from './logic.js';
 // The old Apps Script server, used once to copy the data over (and as a pass-through until then).
 const GAS = 'https://script.google.com/macros/s/AKfycbwjMBqCTAtLjWUUSfLYJNEyB77OpB7l3Olbfw6jm7tBQC_hpBIxxb3eWs5wn4vYdRQ/exec';
 const ORIGINS = ['https://cguiamoy1.github.io', 'http://localhost:8765'];
-const KEEP_BACKUPS = 14, MAX_TRASH = 100, MAX_IMG = 400000, TZ = 'Asia/Manila';
+const KEEP_BACKUPS = 14, MAX_TRASH = 100, KEEP_DAYS = 15, MAX_IMG = 400000, TZ = 'Asia/Manila';
 
 const cors = req => {
   const o = req.headers.get('Origin') || '';
@@ -59,6 +59,16 @@ export class Tracker extends DurableObject {
   save(S) {
     const keep = clone(S); delete keep.hasPay; delete keep.iou;
     this.put('state', JSON.stringify(keep));
+  }
+  // History and trash keep 15 days; anything older is removed for good.
+  prune(S) {
+    const cut = Date.now() - KEEP_DAYS * 864e5;
+    const n = S.trash.length; S.trash = S.trash.filter(t => (t.at || 0) >= cut);
+    for (const r of this.sql.exec('SELECT id, at FROM log').toArray()) {
+      const t = Date.parse(String(r.at).replace(' ', 'T') + (/[zZ+]/.test(String(r.at)) ? '' : '+08:00'));
+      if (!isNaN(t) && t < cut) this.sql.exec('DELETE FROM log WHERE id = ?', r.id);
+    }
+    return S.trash.length !== n;
   }
   log(who, lines) { const t = now(); for (const l of lines || []) this.sql.exec('INSERT INTO log (at, who, what) VALUES (?, ?, ?)', t, who, l); }
   backup() {
@@ -198,6 +208,7 @@ export class Tracker extends DurableObject {
     }
     const role = this.role(req, S);
     if (req.action === 'load') {
+      if (role.kind === 'owner' && this.prune(S)) this.save(S);
       if (role.kind === 'viewer') return { mode: 'viewer', view: this.view(S, req.token) };
       return { mode: 'owner', role: role.kind, state: this.forRole(S, role), url: '' };
     }
@@ -236,7 +247,7 @@ export class Tracker extends DurableObject {
         const i = S.trash.findIndex(t => t.id === id), v = ch.trash[id];
         if (v === null) { if (i >= 0) S.trash.splice(i, 1); } else if (i >= 0) S.trash[i] = v; else S.trash.push(v);
       }
-      S.trash.sort((a, b) => (b.at || 0) - (a.at || 0)); S.trash = S.trash.slice(0, MAX_TRASH);
+      S.trash.sort((a, b) => (b.at || 0) - (a.at || 0)); S.trash = S.trash.slice(0, MAX_TRASH); this.prune(S);
       if (role.kind === 'owner' && ch.settings) { S.publicLevel = ch.settings.publicLevel || 'none'; S.ownerName = ch.settings.ownerName || 'Charlie'; }
       this.backup(); this.save(S);
       this.log(role.who, this.summarize(before, ch));
@@ -294,9 +305,15 @@ export class Tracker extends DurableObject {
       return { ok: true, hasPay: has };
     }
     if (req.action === 'history') {
-      const rows = this.sql.exec('SELECT at, who, what FROM log ORDER BY id DESC LIMIT 150').toArray();
+      if (role.kind === 'owner' && this.prune(S)) this.save(S);
+      const rows = this.sql.exec('SELECT id, at, who, what FROM log ORDER BY id DESC LIMIT 500').toArray();
       const fix = at => { if (/^\d{4}-\d\d-\d\d/.test(at)) return at; const d = new Date(at); if (isNaN(d)) return at; const p = parts(d); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; };
-      return { rows: rows.map(r => [fix(String(r.at)), r.who, r.what]) };
+      return { rows: rows.map(r => [fix(String(r.at)), r.who, r.what, r.id]) };
+    }
+    if (req.action === 'delLog') {
+      if (role.kind !== 'owner') throw new Error('Only the owner can do that.');
+      this.sql.exec('DELETE FROM log WHERE id = ?', Number(req.id) || 0);
+      return { ok: true };
     }
     if (req.action === 'backups') return { backups: this.keys('backup:').map(k => 'Backup ' + k.slice(7)) };
     if (req.action === 'restore') {
