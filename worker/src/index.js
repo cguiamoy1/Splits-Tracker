@@ -207,14 +207,20 @@ export class Tracker extends DurableObject {
       return { text: this.get('pay:text') || '', image: this.get('pay:qr') || '' };
     }
     if (req.action === 'claim') {
-      const o = S.outings.find(x => x.id === req.outingId);
-      if (!friend || !o || !o.shared || !o.people.includes(friend.id)) throw new Error('This payment could not be recorded.');
-      const amount = r2(req.amount);
-      if (!(amount > 0)) throw new Error('Enter the amount you paid.');
-      const c = { id: uid(), outingId: o.id, from: friend.id, to: String(req.to || 'me'), amount, method: String(req.method || '').slice(0, 30), note: String(req.note || '').slice(0, 200), at: now(), status: 'pending', proof: false };
-      if (isImg(req.image)) { this.put('proof:' + c.id, req.image); c.proof = true; }
-      S.claims.push(c); this.save(S);
-      this.log(friend.name + ' (friend)', ['Said they paid ' + amount + ' for ' + o.name]);
+      // One payment can be split across several trips (allocs); a plain claim is one trip.
+      if (!friend) throw new Error('This payment could not be recorded.');
+      const to = String(req.to || 'me');
+      const allocs = (Array.isArray(req.allocs) && req.allocs.length ? req.allocs : [{ outingId: req.outingId, amount: req.amount }])
+        .map(a => ({ o: S.outings.find(x => x.id === a.outingId), amount: r2(a.amount) })).filter(a => a.amount > 0);
+      if (!allocs.length) throw new Error('Enter the amount you paid.');
+      if (allocs.length > 20) throw new Error('Split the payment across fewer trips.');
+      for (const a of allocs) if (!a.o || !a.o.shared || !a.o.people.includes(friend.id)) throw new Error('This payment could not be recorded.');
+      if (new Set(allocs.map(a => a.o.currency)).size > 1) throw new Error('A payment can only cover trips in one currency.');
+      const group = allocs.length > 1 ? uid() : '', base = { from: friend.id, to, method: String(req.method || '').slice(0, 30), note: String(req.note || '').slice(0, 200), at: now(), status: 'pending', proof: false };
+      const made = allocs.map(a => Object.assign({ id: uid(), outingId: a.o.id, amount: a.amount }, base, group ? { group, total: r2(allocs.reduce((t, x) => t + x.amount, 0)) } : {}));
+      if (isImg(req.image)) { const key = group || made[0].id; this.put('proof:' + key, req.image); made.forEach(c => { c.proof = true; c.proofKey = key; }); }
+      S.claims.push(...made); this.save(S);
+      this.log(friend.name + ' (friend)', made.map(c => 'Said they paid ' + c.amount + ' for ' + (S.outings.find(o => o.id === c.outingId) || {}).name));
       return { ok: true, view: this.view(S, req.token) };
     }
     if (role.kind === 'viewer') throw new Error('Only the owner or a co-organizer can make changes.');
@@ -239,23 +245,27 @@ export class Tracker extends DurableObject {
     if (req.action === 'views') return { ok: true };
     if (req.action === 'rate') return { rates: await this.rates(req.from, req.to), at: now() };
     if (req.action === 'resolve') {
-      const c = S.claims.find(x => x.id === req.id);
-      if (!c || !allowed(c.outingId)) throw new Error('Payment claim not found.');
-      const o = S.outings.find(x => x.id === c.outingId);
-      if (req.ok && c.status !== 'confirmed') {
-        if (!o) throw new Error('That trip no longer exists.');
-        o.payments.push({ id: 'p' + c.id, personId: c.from, to: c.to, amount: c.amount, date: String(c.at).slice(0, 10), claimId: c.id });
-        o.rev = (o.rev || 0) + 1; c.status = 'confirmed';
-      } else if (!req.ok) c.status = 'rejected';
-      c.resolvedAt = now(); c.resolvedBy = role.who;
+      const first = S.claims.find(x => x.id === req.id);
+      if (!first || !allowed(first.outingId)) throw new Error('Payment claim not found.');
+      const list = first.group ? S.claims.filter(x => x.group === first.group && allowed(x.outingId) && x.status === 'pending') : [first], lines = [];
+      for (const c of list) {
+        const o = S.outings.find(x => x.id === c.outingId);
+        if (req.ok && c.status !== 'confirmed') {
+          if (!o) continue;
+          o.payments.push({ id: 'p' + c.id, personId: c.from, to: c.to, amount: c.amount, date: String(c.at).slice(0, 10), claimId: c.id });
+          o.rev = (o.rev || 0) + 1; c.status = 'confirmed';
+        } else if (!req.ok) c.status = 'rejected';
+        c.resolvedAt = now(); c.resolvedBy = role.who;
+        lines.push((req.ok ? 'Confirmed' : 'Rejected') + ' a payment of ' + c.amount + (o ? ' for ' + o.name : ''));
+      }
       this.save(S);
-      this.log(role.who, [(req.ok ? 'Confirmed' : 'Rejected') + ' a payment of ' + c.amount + (o ? ' for ' + o.name : '')]);
+      this.log(role.who, lines);
       return { state: this.forRole(S, role) };
     }
     if (req.action === 'proof') {
       const c = S.claims.find(x => x.id === req.id);
       if (!c || !allowed(c.outingId)) throw new Error('Not found.');
-      return { image: this.get('proof:' + c.id) || '' };
+      return { image: this.get('proof:' + (c.proofKey || c.id)) || '' };
     }
     if (role.kind !== 'owner') throw new Error('Only the owner can do that.');
     if (req.action === 'setPayinfo') {

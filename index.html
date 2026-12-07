@@ -9,16 +9,16 @@
 <style>
 /* Letterpress design system (same family as the Email Signature Generator).
    Quiet chrome on stone paper, one ink-blue accent, Schibsted Grotesk.
-   The one bright thing: the "still owed to you" total, printed on a white sheet.
+   The one bright thing: the "still owed to you" total, printed on a sheet (white by day, warm charcoal by night).
    Variable names are kept from the first version: --bg paper, --card panel, --mut muted,
    --ruby the accent (now ink blue), --blush accent-soft. */
 :root{color-scheme:light;--bg:#e9e4dc;--card:#fff;--raise:#f4f1ec;--ink:#151412;--mut:#5f5a53;--line:#d4cfc7;--ruby:#2f5d9e;--on-ruby:#fff;--blush:#e6eef9;--acc-line:#b7cbe9;--ok:#3fb27f;--part:#c98a1a;--warn:#c8371e;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .22 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --sans:"Schibsted Grotesk",system-ui,sans-serif;--mono:ui-monospace,Consolas,monospace;--ease:cubic-bezier(.2,.8,.2,1);
-  --shadow-sheet:0 1px 0 rgba(0,0,0,.05),0 18px 40px -20px rgba(0,0,0,.35);--shadow-card:0 10px 28px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.04)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171513;--card:#211f1c;--raise:#2a2723;--ink:#efece7;--mut:#a9a39b;--line:#38342f;--ruby:#8fb0e6;--on-ruby:#151412;--blush:#2a3342;--acc-line:#3f5578;--warn:#e5484d;
+  --shadow-sheet:0 1px 0 rgba(0,0,0,.05),0 18px 40px -20px rgba(0,0,0,.35);--sheet:#fff;--sheet-ink:#222;--sheet-mut:#666;--sheet-rule:#eee;--sheet-dot:#c9c4bc;--shadow-card:0 10px 28px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.04)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171513;--card:#211f1c;--raise:#2a2723;--ink:#efece7;--mut:#a9a39b;--line:#38342f;--ruby:#8fb0e6;--on-ruby:#151412;--blush:#2a3342;--acc-line:#3f5578;--warn:#e5484d;--sheet:#2a2723;--sheet-ink:#efece7;--sheet-mut:#a9a39b;--sheet-rule:#38342f;--sheet-dot:#4a453f;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .94 0 0 0 0 .91 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#171513;--card:#211f1c;--raise:#2a2723;--ink:#efece7;--mut:#a9a39b;--line:#38342f;--ruby:#8fb0e6;--on-ruby:#151412;--blush:#2a3342;--acc-line:#3f5578;--warn:#e5484d;
+:root[data-theme=dark]{color-scheme:dark;--bg:#171513;--card:#211f1c;--raise:#2a2723;--ink:#efece7;--mut:#a9a39b;--line:#38342f;--ruby:#8fb0e6;--on-ruby:#151412;--blush:#2a3342;--acc-line:#3f5578;--warn:#e5484d;--sheet:#2a2723;--sheet-ink:#efece7;--sheet-mut:#a9a39b;--sheet-rule:#38342f;--sheet-dot:#4a453f;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .94 0 0 0 0 .91 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg) var(--grain);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -45,11 +45,11 @@ button:disabled{opacity:.5;cursor:default}
 .hero .in{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
 .hero h1{font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.01em}
 .hero p{margin:8px 0 0;color:var(--mut)}
-.tot{background:#fff;color:#222;border-radius:14px;box-shadow:var(--shadow-sheet);min-width:280px;overflow:hidden}
-.totbar{display:flex;justify-content:space-between;gap:16px;padding:8px 20px;border-bottom:1px solid #eee;font-size:13px;color:#666}
+.tot{background:var(--sheet);color:var(--sheet-ink);border-radius:14px;box-shadow:var(--shadow-sheet);min-width:280px;overflow:hidden}
+.totbar{display:flex;justify-content:space-between;gap:16px;padding:8px 20px;border-bottom:1px solid var(--sheet-rule);font-size:13px;color:var(--sheet-mut)}
 .totbody{padding:16px 20px 20px}
-.morelist{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid #eee;display:grid;gap:4px;font-size:14px}.morelist li{display:flex;justify-content:space-between;gap:16px;color:#666}.morelist b{color:#222;font-weight:500;font-variant-numeric:tabular-nums}
-.settled{display:flex;gap:12px;align-items:center}.tick{width:32px;height:32px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}.settled b{display:block;font-size:22px;line-height:1.2;font-weight:600}.settled small{display:block;font-size:13px;color:#666}
+.morelist{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--sheet-rule);display:grid;gap:4px;font-size:14px}.morelist li{display:flex;justify-content:space-between;gap:16px;color:var(--sheet-mut)}.morelist b{color:var(--sheet-ink);font-weight:500;font-variant-numeric:tabular-nums}
+.settled{display:flex;gap:12px;align-items:center}.tick{width:32px;height:32px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}.settled b{display:block;font-size:22px;line-height:1.2;font-weight:600}.settled small{display:block;font-size:13px;color:var(--sheet-mut)}
 .titlerow{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .dn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--mut);font-size:14px;flex:none}
 .dn:hover:not(:disabled){border-color:transparent}.dn:active:not(:disabled){transform:none}
@@ -68,6 +68,7 @@ button:disabled{opacity:.5;cursor:default}
 .themebtn{line-height:1}
 .inst{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:50;background:#1f2a37;color:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.22);display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.4}.inst p{margin:0;flex:1}.inst button{min-height:36px;border-radius:999px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-old(root){z-index:0}::view-transition-new(root){z-index:1}
+[data-theme=dark] .tot{box-shadow:0 0 0 1px var(--line)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tot{box-shadow:0 0 0 1px var(--line)}}
 @media(max-width:600px){.hero{padding-top:calc(20px + env(safe-area-inset-top))}.hero .in{grid-template-columns:1fr}.tot{min-width:0}}
 </style>
 <div id="app"><header class="hero"><div class="in"><div><h1>KKB Club</h1><p>Loading your outings…</p></div></div><div class="tabs"></div></header></div>
@@ -137,9 +138,9 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--card);border
 .island button:hover:not(:disabled){color:var(--ink)}.island button[aria-selected=true]{background:var(--ruby);color:var(--on-ruby)}.island .cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--blush);color:var(--ruby);font-size:12px;font-variant-numeric:tabular-nums}.island button[aria-selected=true] .cnt{background:rgba(255,255,255,.22);color:inherit}
 main.vmain{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .ofilt{margin:4px 0}.ofilt .pillbtn{min-height:32px;padding:0 12px;font-size:13px}.ofilt .pillbtn .mut{font-variant-numeric:tabular-nums}
-.vcard .tlabel{font-size:13px;color:#666;margin-bottom:4px}.vcard .tplus{font-size:14px;color:#666;margin-top:4px;font-variant-numeric:tabular-nums}
-.plist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;font-size:15px}.plist li{display:flex;align-items:baseline;gap:8px}.plist span{color:#222}.plist i{flex:1;border-bottom:1px dotted #c9c4bc;transform:translateY(-4px);min-width:16px}.plist b{font-weight:500;color:#222;font-variant-numeric:tabular-nums;text-align:right}
-.osec{margin-top:16px;padding-top:16px;border-top:1px solid #eee}.osec .plist{margin-top:8px}.osec .plist span,.osec .plist b{color:#555}
+.vcard .tlabel{font-size:13px;color:var(--sheet-mut);margin-bottom:4px}.vcard .tplus{font-size:14px;color:var(--sheet-mut);margin-top:4px;font-variant-numeric:tabular-nums}
+.plist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;font-size:15px}.plist li{display:flex;align-items:baseline;gap:8px}.plist span{color:var(--sheet-ink)}.plist i{flex:1;border-bottom:1px dotted var(--sheet-dot);transform:translateY(-4px);min-width:16px}.plist b{font-weight:500;color:var(--sheet-ink);font-variant-numeric:tabular-nums;text-align:right}
+.osec{margin-top:16px;padding-top:16px;border-top:1px solid var(--sheet-rule)}.osec .plist{margin-top:8px}.osec .plist span,.osec .plist b{color:var(--sheet-mut)}
 .vcard .settled b{font-size:20px}
 .triphead{display:flex;width:100%;justify-content:space-between;align-items:flex-start;gap:12px;padding:0;margin:0;border:0;background:none;text-align:left;min-height:0;color:inherit;font:inherit;cursor:pointer}
 .triphead:hover:not(:disabled){border-color:transparent}.triphead:active:not(:disabled){transform:none}.triphead .sub{margin:4px 0 0}
@@ -151,6 +152,10 @@ main.vmain{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .duelist{display:grid;gap:12px}.due{border:1px solid var(--line);border-radius:10px;padding:16px}.due.on{border-color:var(--ruby);box-shadow:inset 0 0 0 1px var(--ruby)}
 .duerow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.dueamt{text-align:right;display:grid;gap:2px;font-variant-numeric:tabular-nums;white-space:nowrap}.dueamt b{font-size:18px;font-weight:600}.dueamt .mut{font-size:13px}
 .due .claimform{margin-top:12px}.due .sm{min-height:36px;padding:0 16px;border-radius:999px;font-size:14px}
+.alloc{border-top:1px solid var(--line);margin-top:16px}.arow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px}
+.arow span{display:grid;gap:2px}.arow small{font-size:13px;color:var(--mut)}.arow .alc{width:112px;flex:none;text-align:right;font-variant-numeric:tabular-nums}.arow .alc[aria-invalid=true]{border-color:var(--warn)}
+.arow.sumrow{border-bottom:0;font-size:13px}.arow.sumrow .ghost{min-height:36px;padding:0 12px;font-size:13px}
+.claimparts{margin-top:8px;font-size:14px}.claimparts span,.claimparts b{color:var(--ink)}.claimparts i{border-color:var(--line)}
 .newrow{display:flex;gap:8px;flex-wrap:wrap}.newrow button{flex:1 1 auto}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
@@ -367,9 +372,10 @@ function fetchRate(oid,eid){
   .catch(err=>{note='Could not get a live rate for '+from+'. Type the rate in yourself, next to the amount. ('+(err&&err.message||err)+')';render()});
 }
 function claimsCard(){
-  const pend=(S.claims||[]).filter(c=>c.status==='pending');if(!pend.length)return '';
+  const pend0=(S.claims||[]).filter(c=>c.status==='pending');if(!pend0.length)return '';
+  const pend=[],seen={};for(const c of pend0){if(c.group){if(seen[c.group])continue;seen[c.group]=1;const g=pend0.filter(x=>x.group===c.group);pend.push({...c,amount:r2(g.reduce((t,x)=>t+x.amount,0)),parts:g})}else pend.push(c)}
   return `<div class="card claims"><h3>Payments to confirm</h3><p class="sub">Friends marked these as paid. Check them against your GCash, Maya or bank app, then confirm or reject. Confirming adds the payment to the trip.</p>${pend.map(c=>{const o=S.outings.find(x=>x.id===c.outingId),to=c.to===ME?(ROLE==='editor'?nm(ME):'you'):nm(c.to);
-    return `<div class="claim"><div><b>${esc(nm(c.from))}</b> says they paid ${esc(to)} <b>${esc(fmt(c.amount,o?o.currency:'PHP'))}</b>${c.method?' via '+esc(c.method):''}<div class="mut" style="font-size:13px">${esc(o?o.name:'Deleted trip')} · ${esc(c.at)}${c.note?' · “'+esc(c.note)+'”':''}</div></div>
+    return `<div class="claim"><div><b>${esc(nm(c.from))}</b> says they paid ${esc(to)} <b>${esc(fmt(c.amount,o?o.currency:'PHP'))}</b>${c.method?' via '+esc(c.method):''}<div class="mut" style="font-size:13px">${c.parts?'Split across '+c.parts.length+' trips':esc(o?o.name:'Deleted trip')} · ${esc(c.at)}${c.note?' · “'+esc(c.note)+'”':''}</div>${c.parts?`<ul class="plist claimparts">${c.parts.map(x=>{const xo=S.outings.find(y=>y.id===x.outingId);return `<li><span>${esc(xo?xo.name:'Deleted trip')}</span><i aria-hidden="true"></i><b>${esc(fmt(x.amount,xo?xo.currency:'PHP'))}</b></li>`}).join('')}</ul>`:''}</div>
     ${PROOF[c.id]?`<img class="proof" src="${PROOF[c.id]}" alt="Payment proof from ${esc(nm(c.from))}">`:''}
     <div class="row">${c.proof?(PROOF[c.id]?'':`<button data-act="proof" data-id="${c.id}">View proof</button>`):'<span class="mut" style="font-size:13px">No proof attached</span>'}<button class="pri" data-act="claimOk" data-id="${c.id}">Confirm</button><button class="ghost danger" data-act="claimNo" data-id="${c.id}">${armed==='R'+c.id?'Confirm reject':'Reject'}</button></div></div>`}).join('')}</div>`;
 }
@@ -463,12 +469,20 @@ function resolveNames(){}
 
 /* ---------- viewer ---------- */
 // The friend's balance, printed like a receipt: what they owe and to whom, then what others owe them.
-function claimFormHTML(v){const o=(v.outings||[]).find(x=>CLM&&x.id===CLM.o),d=o&&(o.debts||[]).find(x=>x.iOwe&&x.toId===CLM.to),to=d?d.other:(v.owner||'them');return `<form class="claimform" data-vform="claim"><h3 class="vh" style="margin-top:0">Record your payment to ${esc(to)}</h3>
-  <div class="grid4"><label>Amount paid<input id="clAmt" inputmode="decimal" value="${CLM.amt}"></label><label>Paid via<select id="clMethod"><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label></div>
+function claimFormHTML(v){const o=(v.outings||[]).find(x=>CLM&&x.id===CLM.o),d=o&&(o.debts||[]).find(x=>x.iOwe&&x.toId===CLM.to),to=d?d.other:(v.owner||'them');
+  const elig=o?dueList(v).filter(x=>x.d.toId===CLM.to&&x.o.cur===o.cur).sort((a,b)=>(a.o.date||'').localeCompare(b.o.date||'')):[];
+  const alloc=elig.length>1?`<div class="alloc" data-cur="${esc(o.cur)}"><div class="mut" style="font-size:13px;margin:16px 0 8px">Apply it to</div>${elig.map(({o:x,d:y})=>`<label class="arow"><span><b>${esc(x.name||'Outing')}</b><small>${esc(fdate(x.date))} \u00b7 ${esc(fmt(y.left,x.cur))} left</small></span><input class="alc" data-o="${esc(x.id)}" data-max="${y.left}" inputmode="decimal" placeholder="0" value="${x.id===CLM.o?r2(Math.min(+CLM.amt||0,y.left)):''}" aria-label="Amount for ${esc(x.name||'Outing')}"></label>`).join('')}
+  <div class="arow sumrow"><span id="alSum" class="mut"></span><button type="button" class="ghost" data-vact="fillOldest">Fill oldest first</button></div></div>`:'';
+  return `<form class="claimform" data-vform="claim"><h3 class="vh" style="margin-top:0">Record your payment to ${esc(to)}</h3>
+  <div class="grid4"><label>Amount paid<input id="clAmt" inputmode="decimal" value="${CLM.amt}"></label><label>Paid via<select id="clMethod"><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label></div>${alloc}
   <label style="margin-top:10px">Screenshot of your payment (optional)<input type="file" id="clFile" accept="image/*"></label>
   <label style="margin-top:10px">Note (optional)<input id="clNote" maxlength="200" placeholder="e.g. Ref no. 1234"></label>
   <div class="row" style="margin-top:12px"><button class="pri" type="submit">Send</button><button type="button" class="ghost" data-vact="cancelClaim">Cancel</button><span id="clMsg" class="warn"></span></div>
   <p class="sub" style="margin:8px 0 0">It shows as paid once ${esc(v.owner||'the organizer')} confirms it.</p></form>`}
+function updAlloc(){const box=document.querySelector('.alloc'),out=$('#alSum');if(!box||!out)return;const cur=box.dataset.cur,amt=num(($('#clAmt')||{}).value||0);let sum=0,over=false;
+  box.querySelectorAll('.alc').forEach(i=>{const x=num(i.value||0);sum+=x;if(x>+i.dataset.max+0.004){over=true;i.setAttribute('aria-invalid','true')}else i.removeAttribute('aria-invalid')});
+  const rem=r2(amt-sum);out.className=over||Math.abs(rem)>=0.01?'warn':'mut';
+  out.textContent=over?'One trip has more than its balance':rem>=0.01?fmt(rem,cur)+' left to apply':rem<=-0.01?fmt(-rem,cur)+' more than you paid':'All of it is applied'}
 const dueList=v=>{const out=[];for(const o of v.outings||[])for(const d of o.debts||[])if(d.iOwe&&d.left>0.004)out.push({o,d});return out};
 const dueCount=v=>dueList(v).length;
 function paymentsHTML(v,payCard){
@@ -512,12 +526,13 @@ function renderViewer(){
   ${CLM&&CLM.o===o.id&&VT==='splits'?claimFormHTML(v):''}
   ${o.covers?.length?`<ul class="covers">${o.covers.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
   ${o.expenses?.length&&o.kind!=='iou'?`<h3 class="vh">${o.mineOnly?'Your expenses':'Expenses'}</h3><div class="tw"><table class="vt"><thead><tr><th>Expense</th><th class="num">${o.expenses.every(e=>e.each!=null)?'Each':'Your share'}</th><th class="num">Total</th></tr></thead><tbody>${o.expenses.map(e=>`<tr><td><span class="who">${esc(e.name)}</span>${e.stop?`<span class="exsub">${esc(e.stop)}</span>`:''}${e.payer?`<span class="exsub">Paid by ${esc(e.payer)}</span>`:''}${(e.who?e.who.length:e.n)>1?`<span class="exsub">Split between ${esc(e.who?e.who.join(', '):e.n+' people')}${e.mode==='shares'?' (by shares)':''}</span>`:e.who&&e.who.length===1&&e.who[0]!=='You'?`<span class="exsub">For ${esc(e.who[0])}</span>`:''}${e.items&&e.items.length?`<ul class="xitems">${e.items.map(i=>`<li>${esc(i.name)} ${esc(fmt(i.amount,e.orig?e.orig.cur:o.cur))}${i.who.length?' \u00b7 '+esc(i.who.join(', ')):''}</li>`).join('')}${e.fees?`<li>Tax, service and tip ${esc(fmt(e.fees,e.orig?e.orig.cur:o.cur))}, split equally</li>`:''}</ul>`:''}</td><td class="num">${e.each!=null?esc(fmt(e.each,o.cur)):e.yours!=null?esc(fmt(e.yours,o.cur)):'<span class="mut">Varies</span>'}</td><td class="num">${esc(fmt(e.amount,o.cur))}${e.orig?`<span class="exsub">${esc(fmt(e.orig.amount,e.orig.cur))} at ${esc(String(e.orig.rate))}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`:''}</div>`}).join('')}`}</main><div class="island" role="tablist" aria-label="View">${[['splits','Splits'],['payments','Payments']].map(([k,l])=>`<button type="button" role="tab" data-vt="${k}" aria-selected="${VT===k}">${l}${k==='payments'&&dueCount(v)?` <span class="cnt">${dueCount(v)}</span>`:''}</button>`).join('')}</div>`;
+  updAlloc();
 }
 
 /* ---------- events ---------- */
 const num=v=>r2(String(v).replace(/[^0-9.\-]/g,''));
 document.addEventListener('click',e=>{
-  const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='toggle'){const id=va.dataset.o;XV.has(id)?XV.delete(id):XV.add(id);return renderViewer()}if(k==='claim'){CLM={o:va.dataset.o,to:va.dataset.to,amt:va.dataset.amt};vmsg=''}if(k==='cancelClaim')CLM=null;return renderViewer()}
+  const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='fillOldest'){let left=num(($('#clAmt')||{}).value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)});return updAlloc()}if(k==='toggle'){const id=va.dataset.o;XV.has(id)?XV.delete(id):XV.add(id);return renderViewer()}if(k==='claim'){CLM={o:va.dataset.o,to:va.dataset.to,amt:va.dataset.amt};vmsg=''}if(k==='cancelClaim')CLM=null;return renderViewer()}
   const vtb=e.target.closest('[data-vt]');if(vtb&&mode==='viewer'){VT=vtb.dataset.vt;CLM=null;vmsg='';renderViewer();window.scrollTo(0,0);return}
   const vp=e.target.closest('[data-vp]');if(vp&&mode==='viewer'){VP=vp.dataset.vp;try{localStorage.setItem('galaPay',VP)}catch(err){}return renderViewer()}
   const b=e.target.closest('[data-act]'); if(!b||mode!=='owner')return;
@@ -576,6 +591,7 @@ document.addEventListener('click',e=>{
   if(a==='payFull'){const to=b.dataset.to||ME,d=calc(o).debts.find(z=>z.from===p&&z.to===to);if(d&&d.left>0)o.payments.push({id:nid(),personId:p,to,amount:d.left,date:today()});return commit()}
   if(a==='delPay'){if(armed!==id){armed=id;return render()}armed=null;const x=o.payments.find(z=>z.id===id);if(x)toTrash('payment',x,o.id);o.payments=o.payments.filter(z=>z.id!==id);return commit()}
 });
+document.addEventListener('input',e=>{const t=e.target;if(mode==='viewer'&&(t.id==='clAmt'||t.classList.contains('alc')))updAlloc()});
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,o=cur();
   if(d.st&&mode==='owner'){const s=(o.stops||[]).find(z=>z.id===d.st);if(s)s.name=t.value.trim()||s.name;return commit()}
@@ -604,7 +620,9 @@ document.addEventListener('submit',async e=>{
   e.preventDefault();
   if(mode==='viewer'&&e.target.dataset.vform==='claim'){const msg=$('#clMsg'),btn=e.target.querySelector('button[type=submit]'),a=num($('#clAmt').value);if(!(a>0)){msg.textContent='Enter the amount you paid.';return}
     btn.disabled=true;msg.textContent='Sending…';let image='';const fl=$('#clFile').files[0];
-    try{if(fl)image=await shrink(fl,1100,0.6);const r=await gs({action:'claim',token:BOOT.token,outingId:CLM.o,to:CLM.to,amount:a,method:$('#clMethod').value,note:$('#clNote').value,image});V=r.view||V;CLM=null;vmsg='Payment sent. It shows as paid once it\'s confirmed.';renderViewer()}
+    try{if(fl)image=await shrink(fl,1100,0.6);const al=[...document.querySelectorAll('.alc')].map(i=>({outingId:i.dataset.o,amount:num(i.value||0),max:+i.dataset.max})).filter(x=>x.amount>0);
+      if(al.length){const sum=r2(al.reduce((t,x)=>t+x.amount,0));if(al.some(x=>x.amount>x.max+0.004))throw new Error('one trip has more than its balance. Lower it and try again.');if(Math.abs(sum-a)>=0.01)throw new Error('the amounts for each trip need to add up to what you paid.')}
+      const r=await gs({action:'claim',token:BOOT.token,outingId:CLM.o,to:CLM.to,amount:a,allocs:al.length?al.map(x=>({outingId:x.outingId,amount:x.amount})):undefined,method:$('#clMethod').value,note:$('#clNote').value,image});V=r.view||V;CLM=null;vmsg='Payment sent. It shows as paid once it\'s confirmed.';renderViewer()}
     catch(err){btn.disabled=false;msg.textContent='Could not send: '+(err&&err.message||'check your connection and try again.')}return}
   if(mode!=='owner')return;
   const f=e.target,o=cur(),v=n=>(f.elements[n]?.value||'').trim();
