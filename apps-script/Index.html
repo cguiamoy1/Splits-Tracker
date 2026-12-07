@@ -952,10 +952,10 @@ function friendPlansHTML(v){
 /* Smooth open/close for collapsible cards and rows on friends' pages. */
 const FOLD_E='cubic-bezier(.2,.8,.2,1)',noMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function foldOpen(el){if(!el||noMotion()||!el.animate)return;const cs=getComputedStyle(el),h=el.scrollHeight,mt=cs.marginTop;el.style.overflow='hidden';
-  const a=el.animate([{height:'0px',marginTop:'0px',opacity:0},{opacity:0,offset:.25},{height:h+'px',marginTop:mt,opacity:1}],{duration:340,easing:'cubic-bezier(.25,.8,.25,1)'});a.onfinish=a.oncancel=()=>{el.style.overflow=''};
+  const pt=cs.paddingTop,pb=cs.paddingBottom,bs=cs.boxSizing==='border-box',hh=bs?h:h-parseFloat(pt)-parseFloat(pb);const a=el.animate([{height:'0px',marginTop:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:0},{opacity:0,offset:.25},{height:hh+'px',marginTop:mt,paddingTop:pt,paddingBottom:pb,opacity:1}],{duration:360,easing:'cubic-bezier(.25,.8,.25,1)'});a.onfinish=a.oncancel=()=>{el.style.overflow=''};
   const box=el.closest('.trip,.hlist li');if(box){box.classList.remove('open');requestAnimationFrame(()=>box.classList.add('open'))}}
-function foldClose(el,done){if(!el||noMotion()||!el.animate)return done();el.style.overflow='hidden';const mt=getComputedStyle(el).marginTop;
-  const a=el.animate([{height:el.offsetHeight+'px',marginTop:mt,opacity:1},{opacity:0,offset:.55},{height:'0px',marginTop:'0px',opacity:0}],{duration:300,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});a.onfinish=done;
+function foldClose(el,done){if(!el||noMotion()||!el.animate)return done();el.style.overflow='hidden';const cs=getComputedStyle(el),mt=cs.marginTop,pt=cs.paddingTop,pb=cs.paddingBottom,h=cs.boxSizing==='border-box'?el.offsetHeight:el.offsetHeight-parseFloat(pt)-parseFloat(pb);
+  const a=el.animate([{height:h+'px',marginTop:mt,paddingTop:pt,paddingBottom:pb,opacity:1},{opacity:0,offset:.5},{height:'0px',marginTop:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:0}],{duration:340,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});a.onfinish=done;
   const box=el.closest('.trip,.hlist li');if(box)box.classList.remove('open')}
 function historyHTML(v,as){
   // as: a friend's name when the organizer reads someone else's history (third person, rows don't open).
