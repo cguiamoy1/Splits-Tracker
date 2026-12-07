@@ -79,7 +79,7 @@ function calc(o){
     if(Math.abs(net)<0.005&&!pab&&!pba)continue;
     if(Math.abs(net)<0.005){const bal=pba-pab;if(Math.abs(bal)>=0.005)debts.push({from:bal>0?a:b,to:bal>0?b:a,amount:r2(Math.abs(bal)),paid:0,left:r2(Math.abs(bal)),status:'Unpaid',refund:true});continue}
     const [from,to,amt,paid]=net>0?[a,b,net,pab-pba]:[b,a,-net,pba-pab],left=r2(amt-paid);
-    if(left<-0.004)debts.push({from:to,to:from,amount:r2(-left),paid:0,left:r2(-left),status:'Unpaid',refund:true});
+    if(left<-0.004){debts.push({from,to,amount:r2(amt),paid:r2(amt),left:0,status:'Paid'});debts.push({from:to,to:from,amount:r2(-left),paid:0,left:r2(-left),status:'Unpaid',refund:true})}
     else debts.push({from,to,amount:r2(amt),paid:r2(paid),left,status:left<=0.004?'Paid':paid>0?'Partial':'Unpaid'});
   }
   return {people,rows,per,s,issues,debts};
