@@ -137,6 +137,10 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--card);border
 .island button:hover:not(:disabled){color:var(--ink)}.island button[aria-pressed=true]{background:var(--ruby);color:var(--on-ruby)}
 main.vmain{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .ofilt{margin:4px 0}.ofilt .pillbtn{min-height:32px;padding:0 12px;font-size:13px}.ofilt .pillbtn .mut{font-variant-numeric:tabular-nums}
+.vcard .tlabel{font-size:13px;color:#666;margin-bottom:4px}.vcard .tplus{font-size:14px;color:#666;margin-top:4px;font-variant-numeric:tabular-nums}
+.plist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;font-size:15px}.plist li{display:flex;align-items:baseline;gap:8px}.plist span{color:#222}.plist i{flex:1;border-bottom:1px dotted #c9c4bc;transform:translateY(-4px);min-width:16px}.plist b{font-weight:500;color:#222;font-variant-numeric:tabular-nums;text-align:right}
+.osec{margin-top:16px;padding-top:16px;border-top:1px solid #eee}.osec .plist{margin-top:8px}.osec .plist span,.osec .plist b{color:#555}
+.vcard .settled b{font-size:20px}
 .newrow{display:flex;gap:8px;flex-wrap:wrap}.newrow button{flex:1 1 auto}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
@@ -232,11 +236,11 @@ function setTheme(t,from){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-theme-toggle]');if(b){e.stopPropagation();setTheme(isDark()?'light':'dark',b)}},true);
 syncThemeMeta();
-function heroHTML(title,sub,totals,label,ctl){
+function heroHTML(title,sub,totals,label,ctl,card){
   const [first,...rest]=totals;
   return `<header class="hero"><div class="in"><div><div class="titlerow"><h1>${esc(title)}</h1>${themeBtn()}</div><p>${esc(sub)}</p><div class="strow"><span id="status">${esc(stText)}</span></div></div>
-  <div class="tot${first?'':' done'}">${ctl||''}<div class="totbar"><span>${esc(first?label:(label&&!/owe nothing/i.test(label)?label:'Your balance'))}</span>${rest.length?`<span>${totals.length} currencies</span>`:''}</div>
-  <div class="totbody">${first?`<div class="big">${esc(fmt(first[1],first[0]))}</div>${rest.length?`<ul class="morelist">${rest.map(([c,v])=>`<li><span>${esc(c)}</span><b>${esc(fmt(v,c))}</b></li>`).join('')}</ul>`:''}`:`<div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>All settled</b><small>Nothing left to pay</small></span></div>`}</div></div></div>
+  ${card!=null?card:`<div class="tot${first?'':' done'}">${ctl||''}<div class="totbar"><span>${esc(first?label:(label&&!/owe nothing/i.test(label)?label:'Your balance'))}</span>${rest.length?`<span>${totals.length} currencies</span>`:''}</div>
+  <div class="totbody">${first?`<div class="big">${esc(fmt(first[1],first[0]))}</div>${rest.length?`<ul class="morelist">${rest.map(([c,v])=>`<li><span>${esc(c)}</span><b>${esc(fmt(v,c))}</b></li>`).join('')}</ul>`:''}`:`<div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>All settled</b><small>Nothing left to pay</small></span></div>`}</div></div>`}</div>
   ${mode==='owner'?`<nav class="tabs" role="tablist">${(ROLE==='editor'?[['outings','Trips']]:[['outings','Outings'],['summary','Summary'],['friends','Friends & access'],['preview','Friend view'],['trash','Trash & history']]).map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</nav>`:'<div class="tabs"></div>'}</header>`;
 }
 function render(){
@@ -448,6 +452,18 @@ function friendsView(){
 function resolveNames(){}
 
 /* ---------- viewer ---------- */
+// The friend's balance, printed like a receipt: what they owe and to whom, then what others owe them.
+function balanceCard(v){
+  const tally=key=>{const by={};for(const o of v.outings||[])for(const d of o.debts||[]){if(!d[key]||d.left<=0.004)continue;const p=(by[d.other]=by[d.other]||{name:d.other,amt:{}});p.amt[o.cur]=(p.amt[o.cur]||0)+d.left}
+    const people=Object.values(by),tot={};for(const p of people)for(const c in p.amt)tot[c]=(tot[c]||0)+p.amt[c];
+    const order=[...new Set((v.outings||[]).map(o=>o.cur))],curs=order.filter(c=>tot[c]);people.sort((a,b)=>(b.amt[curs[0]]||0)-(a.amt[curs[0]]||0));return {people,tot,curs}};
+  const owe=tally('iOwe'),owed=tally('owedMe');
+  const ord=[...new Set((v.outings||[]).map(o=>o.cur))],amts=p=>ord.filter(c=>p.amt[c]).map(c=>esc(fmt(p.amt[c],c))).join(' \u00b7 ');
+  const rows=t=>`<ul class="plist">${t.people.map(p=>`<li><span>${esc(p.name)}</span><i aria-hidden="true"></i><b>${amts(p)}</b></li>`).join('')}</ul>`;
+  const head=owe.curs.length?`<div class="tlabel">You owe</div><div class="big">${esc(fmt(owe.tot[owe.curs[0]],owe.curs[0]))}</div>${owe.curs.length>1?`<div class="tplus">plus ${owe.curs.slice(1).map(c=>esc(fmt(owe.tot[c],c))).join(' and ')}</div>`:''}${rows(owe)}`
+    :`<div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>You\u2019re all paid up</b><small>You don\u2019t owe anyone right now</small></span></div>`;
+  return `<div class="tot vcard"><div class="totbar"><span>Your balance</span>${owe.people.length?`<span>${owe.people.length} ${owe.people.length>1?'people':'person'}</span>`:''}</div><div class="totbody">${head}${owed.people.length?`<div class="osec"><div class="tlabel">Owed to you</div>${rows(owed)}</div>`:''}</div></div>`;
+}
 function renderViewer(){
   const v=V;
   if(!v||v.access==='none'||!v.outings.length){$('#app').innerHTML=heroHTML('Gala Payment Tracker','Nothing has been shared with you yet.',[],'')+'<main><div class="card empty"><h2>Nothing to show yet</h2><p class="mut">Once an outing is shared with you, your balance will appear here.</p></div></main>';return}
@@ -456,11 +472,12 @@ function renderViewer(){
   const anyFull=v.outings.some(o=>o.full),mineOnly=VS==='mine'||!anyFull;
   const outs=v.outings.map(o=>{let d=o.debts||[],ex=o.expenses||[];if(mineOnly){d=d.filter(x=>x.you);ex=ex.filter(x=>x.mine!==false)}if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:mineOnly||!o.full}}).filter(o=>VP==='all'||o.debts.length);
   const ctl=(anyFull?'':`<span class="vnote">Only your own splits are shared with you</span>`)+`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
-  const sub=owed.length?'Owed to you: '+owed.map(([c,x])=>fmt(x,c)).join(' + '):'Your balances from our outings.';
+  const who=String(v.title||'').replace(/^Hi /,''),pub=v.access==='public';
+  const sub=pub?'Shared outings':'Splits from outings with '+(v.owner||'friends');
   if(v.pay&&PAYV===null){PAYV={};gs({action:'payinfo',token:BOOT.token}).then(r=>{PAYV={text:r.text||'',image:okImg(r.image)?r.image:''};renderViewer()}).catch(()=>{})}
   const payCard=owe.length&&PAYV&&(PAYV.text||PAYV.image)?`<div class="card paycard"><div><h3>How to pay ${esc(v.owner||'')}</h3>${PAYV.text?`<p style="white-space:pre-line;margin:6px 0 0">${esc(PAYV.text)}</p>`:''}<p class="sub" style="margin:10px 0 0">After paying, tap <b>I paid</b> next to the amount and attach a screenshot.</p></div>${PAYV.image?`<img class="qr" src="${PAYV.image}" alt="Payment QR code">`:''}</div>`:'';
-  $('#app').innerHTML=heroHTML(v.title,sub,owe.length?owe:[],owe.length?'You still owe':(owed.length?'You owe nothing':''))+
-  `<main class="vmain">${PREVIEW?`<div class="note">Preview of ${esc(String(v.title||'').replace(/^Hi /,''))}'s page. Read-only.</div>`:''}${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}<div class="vbar">${ctl}</div>${payCard}${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>`<div class="card"><h2>${esc(o.name||'Outing')}</h2>
+  $('#app').innerHTML=heroHTML(pub?v.title:who+'\u2019s tab',sub,[],'','',pub?'':balanceCard(v))+
+  `<main class="vmain">${PREVIEW?`<div class="note">Preview of ${esc(String(v.title||'').replace(/^Hi /,''))}\u2019s page. Read-only.</div>`:''}${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}<div class="vbar">${ctl}</div>${payCard}${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>`<div class="card"><h2>${esc(o.name||'Outing')}</h2>
   <p class="sub">${esc(fdate(o.date))}${o.kind==='iou'?(o.total?` · ${esc(fmt(o.total,o.cur))}`:''):o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p>
   <h3 class="vh">${o.kind==='iou'?'Repayments':o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
   ${(o.debts||[]).length?`<div class="tw"><table class="vt"><thead><tr><th>Who</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
