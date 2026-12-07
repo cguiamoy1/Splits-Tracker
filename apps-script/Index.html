@@ -67,6 +67,8 @@ button:disabled{opacity:.5;cursor:default}
 .tabs button{background:none;border:0;border-radius:0;color:var(--mut);font-weight:500;min-height:48px;padding:0 16px;flex:none;position:relative}
 .tabs button:hover:not(:disabled){color:var(--ink)}
 .tabs button[aria-selected=true]{color:var(--ink)}
+.ts{display:none}@media(max-width:600px){.exps .amtin{max-width:168px!important}}@media(max-width:600px){.tl{display:none}.ts{display:inline}.tabs button{padding:0 12px}}
+.tabs.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
 .tabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ruby)}
 .themebtn{line-height:1}
 /* Day/Night: the page stays put; the new colours wipe across it (right to night, left to day). */
@@ -83,6 +85,7 @@ main{box-sizing:content-box;max-width:1240px;margin:auto;padding:24px max(5vw,16
 .note{background:var(--blush);border:1px solid var(--acc-line);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:15px}
 .split{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:860px){.split{grid-template-columns:1fr}}
+.stack tr.grp td::before{display:none!important}.stack tr.grp td{padding-inline-start:8px!important}
 .olist{display:grid;gap:8px}
 .oitem{text-align:left;padding:12px 16px;display:grid;gap:4px;height:auto;font-size:16px}
 .oitem b{font-size:16px;font-weight:500}.oitem span{font-size:13px;color:var(--mut)}
@@ -221,6 +224,9 @@ body.noscroll{overflow:hidden}
 .newrow{display:flex;gap:8px;flex-wrap:wrap}.newrow button{flex:1 1 auto}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+
+/* Phones: every tap target at least 44px tall. */
+@media(max-width:600px){.pills .pillbtn,.osort,.rm,.sumtog{min-height:44px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -317,19 +323,22 @@ function heroHTML(title,sub,totals,label,ctl,card){
   return `<header class="hero"><div class="in"><div><div class="titlerow"><h1>${esc(title)}</h1>${themeBtn()}</div><p>${esc(sub)}</p><div class="strow"><span id="status">${esc(stText)}</span></div></div>
   ${card!=null?card:`<div class="tot${first?'':' done'}">${ctl||''}<div class="totbar"><span>${esc(first?label:(label&&!/owe nothing/i.test(label)?label:'Your balance'))}</span>${rest.length?`<span>${totals.length} currencies</span>`:''}</div>
   <div class="totbody">${first?`<div class="big">${esc(fmt(first[1],first[0]))}</div>${rest.length?`<ul class="morelist">${rest.map(([c,v])=>`<li><span>${esc(c)}</span><b>${esc(fmt(v,c))}</b></li>`).join('')}</ul>`:''}`:`<div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>All settled</b><small>Nothing left to pay</small></span></div>`}</div></div>`}</div>
-  ${mode==='owner'?`<nav class="tabs" role="tablist">${(ROLE==='editor'?[['outings','Trips'],['payments','Payments']]:[['outings','Outings'],['payments','Payments'],['summary','Summary'],['friends','Friends & access'],['trash','Trash & history']]).map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}${k==='payments'&&pendingCount()?`<span class="tabn">${pendingCount()}</span>`:''}</button>`).join('')}</nav>`:'<div class="tabs"></div>'}</header>`;
+  ${mode==='owner'?`<nav class="tabs" role="tablist">${(ROLE==='editor'?[['outings','Trips'],['payments','Payments']]:[['outings','Outings'],['payments','Payments'],['summary','Summary'],['friends','Friends & access','Friends'],['trash','Trash & history','Trash']]).map(([k,l,sl])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${sl?`<span class="tl">${l}</span><span class="ts">${sl}</span>`:l}${k==='payments'&&pendingCount()?`<span class="tabn">${pendingCount()}</span>`:''}</button>`).join('')}</nav>`:'<div class="tabs"></div>'}</header>`;
 }
 function render(){
   if(mode==='loading')return;
   if(mode==='viewer')return renderViewer();
   const n=S.outings.length;
   const yo=outstanding('out');
-  if(ROLE==='editor'){$('#app').innerHTML=heroHTML('KKB Club','Co-organizer: '+(S.me||'')+'. You can edit the trips '+(S.ownerName||'the owner')+' shared with you.',[],'')+`<main>${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${outingsView()}</main>`;return}
+  if(ROLE==='editor'){$('#app').innerHTML=heroHTML('KKB Club','Co-organizer: '+(S.me||'')+'. You can edit the trips '+(S.ownerName||'the owner')+' shared with you.',[],'')+`<main>${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${tab==='payments'?paymentsView():outingsView()}</main>`;tabFade();return}
   if(tab==='friends'&&PAY===null&&!payLoading)loadPay();
   $('#app').innerHTML=heroHTML('KKB Club',(n?`${[[S.outings.filter(o=>o.kind!=='iou').length,'outing'],[S.outings.filter(o=>o.kind==='iou').length,'IOU']].filter(([k])=>k).map(([k,w])=>k+' '+w+(k>1?'s':'')).join(' · ')} · ${S.friends.length} friend${S.friends.length===1?'':'s'}`:'Track who came, what it cost and who has paid whom back')+(yo.length?' · You owe '+yo.map(([c,v])=>fmt(v,c)).join(' + '):''),outstanding('in'),'Still owed to you')+
     `<main>${pendingOffer?`<div class="note"><b>You have changes from ${esc(new Date(pendingOffer.at).toLocaleString())} that never synced.</b><div class="row" style="margin-top:8px"><button class="pri" data-act="syncPending">Sync them now</button><button data-act="dropPending">Discard them</button></div></div>`:''}${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${tab==='outings'?outingsView():tab==='payments'?paymentsView():tab==='summary'?summaryView():tab==='trash'?trashView():friendsView()}</main>`;
-  resolveNames();
+  resolveNames();tabFade();
 }
+// Fade the tab bar's right edge while more tabs are off-screen.
+function tabFade(){const t=document.querySelector('.tabs');if(!t)return;const f=()=>t.classList.toggle('more',t.scrollWidth-t.clientWidth-t.scrollLeft>4);f();t.onscroll=f}
+addEventListener('resize',()=>tabFade());
 function outingsView(){
   if(OS===null){try{OS=localStorage.getItem('galaOS')||'new'}catch(e){OS='new'}}
   const all=S.outings.slice().sort((a,b)=>OS==='old'?(a.date||'').localeCompare(b.date||''):(b.date||'').localeCompare(a.date||''));
@@ -353,7 +362,7 @@ function syncIou(o){
 }
 function iouCard(o,c){
   const e=o.expenses[0]||{},fid=o.people[0]||'',f=fr(fid),C=o.currency;
-  return `<div class="card"><h2>${esc(iouTitle(o))}</h2><p class="sub">${esc(fdate(o.date))}${+e.amount?' \u00b7 '+esc(fmt(+e.amount,C)):''}</p>
+  return `<div class="card"><h2>Borrow <span class="badge">IOU</span></h2><p class="sub">${esc(fid?(o.dir==='borrowed'?'You owe '+nm(fid):nm(fid)+' owes you'):'Pick a friend')}${o.note?' \u00b7 '+esc(o.note):''} \u00b7 ${esc(fdate(o.date))}${+e.amount?' \u00b7 '+esc(fmt(+e.amount,C)):''}</p>
   <div class="grid4">
   <label>Friend<select data-iou="friend">${fid?'':'<option value="">Pick a friend</option>'}${S.friends.map(x=>`<option value="${x.id}"${x.id===fid?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
   <label>Who borrowed<select data-iou="dir"><option value="lent">They borrowed from you</option><option value="borrowed"${o.dir==='borrowed'?' selected':''}>You borrowed from them</option></select></label>
@@ -375,7 +384,7 @@ function detail(o){
   <div class="grid4"><label>Name<input data-f="name" value="${esc(o.name)}"></label><label>Date<input type="date" data-f="date" value="${esc(o.date)}"></label>
   <label>Currency<input data-f="currency" list="curs" maxlength="3" value="${esc(C)}"></label>
   ${ROLE==='editor'?'':`<label>Who can see it<select data-f="shared"><option value="0"${o.shared?'':' selected'}>Private, only you</option><option value="1"${o.shared?' selected':''}>Shared with friends</option></select></label>`}</div>
-  ${ROLE==='editor'?'':o.shared?(friends.length?`<div class="acc"><div class="mut" style="font-size:14px;margin:14px 0 8px">Who can see this tally</div>${friends.map(p=>{const f=fr(p),cur=(o.access||{})[p]||'';return `<label class="accrow"><span>${esc(f.name)}</span><select data-oa="${p}">${Object.entries(ACCESS).map(([k,l])=>`<option value="${k}"${effAcc(o,f)===k?' selected':''}>${l}</option>`).join('')}</select></label>`}).join('')}</div>`:'<p class="sub" style="margin:10px 0 0">Add who went to choose what each person can see.</p>'):'<p class="sub" style="margin:10px 0 0">Private: no one else can see this tally. Switch to “Shared with friends” to choose what each person sees.</p>'}</div>
+  ${ROLE==='editor'?'':o.shared?(friends.length?`<div class="acc"><div class="mut" style="font-size:14px;margin:14px 0 8px">Who can see this outing</div>${friends.map(p=>{const f=fr(p),cur=(o.access||{})[p]||'';return `<label class="accrow"><span>${esc(f.name)}</span><select data-oa="${p}">${Object.entries(ACCESS).map(([k,l])=>`<option value="${k}"${effAcc(o,f)===k?' selected':''}>${l}</option>`).join('')}</select></label>`}).join('')}</div>`:'<p class="sub" style="margin:10px 0 0">Add who went to choose what each person can see.</p>'):'<p class="sub" style="margin:10px 0 0">Private: no one else can see this outing. Switch to “Shared with friends” to choose what each person sees.</p>'}</div>
 
   <div class="card"><h3>Who went</h3><div class="chips"><span class="chip on me">You</span>${S.friends.map(f=>`<button class="chip${o.people.includes(f.id)?' on':''}" data-act="togglePerson" data-id="${f.id}">${esc(f.name)}</button>`).join('')}</div>
   <form class="row" data-form="quickFriend" style="margin-top:12px"><input name="n" placeholder="New friend's name" maxlength="40"><button>Add to outing</button></form></div>
@@ -410,7 +419,7 @@ function expRow(o,c,e){
   const nameCell=`<td><input data-e="name" data-id="${id}" value="${esc(e.name)}">${(o.stops||[]).length?`<select data-e="stop" data-id="${id}" style="margin-top:6px"><option value="">No stop</option>${o.stops.map(s=>`<option value="${s.id}"${e.stop===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}<select data-e="paidBy" data-id="${id}" style="margin-top:6px" aria-label="Paid by">${c.people.map(p=>`<option value="${p}"${payer(e,c.people)===p?' selected':''}>Paid by ${people(p)}</option>`).join('')}</select>
   <select data-e="mode" data-id="${id}" style="margin-top:6px" aria-label="How to split"><option value="equal">Split equally</option><option value="shares"${md==='shares'?' selected':''}>Split by shares</option><option value="items"${md==='items'?' selected':''}>Split by item</option></select></td>`;
   const rate=ec!==C?`<div class="fx"><label>1 ${esc(ec)} =<input data-e="rate" data-id="${id}" inputmode="decimal" value="${esc(e.rate||'')}" aria-label="Exchange rate"> ${esc(C)}</label><button type="button" class="ghost" data-act="liveRate" data-id="${id}">Live rate</button>${needsRate(e,o)?'<div class="warn">Add a rate so this counts.</div>':`<div class="mut">\u2248 ${esc(fmt(amt(e,o),C))}${e.rateAt?' \u00b7 rate from '+esc(e.rateAt):''}</div>`}</div>`:'';
-  const amtCell=`<td class="num">${md==='items'?`<b>${esc(fmt(eTotal(e),ec))}</b><div class="mut" style="font-size:13px">from the items</div>`:`<input data-e="amount" data-id="${id}" inputmode="decimal" value="${esc(e.amount)}" style="max-width:120px;text-align:right">`}
+  const amtCell=`<td class="num">${md==='items'?`<b>${esc(fmt(eTotal(e),ec))}</b><div class="mut" style="font-size:13px">from the items</div>`:`<input class="amtin" data-e="amount" data-id="${id}" inputmode="decimal" value="${esc(e.amount)}" style="max-width:120px;text-align:right">`}
   <input data-e="cur" data-id="${id}" list="curs" maxlength="3" value="${esc(ec)}" aria-label="Currency" style="max-width:80px;text-align:right;margin-top:6px">${rate}</td>`;
   const chips=`<div class="chips">${c.people.map(p=>`<button class="chip${sh.includes(p)?' on':''}" data-act="toggleShare" data-id="${id}" data-p="${p}">${people(p)}</button>`).join('')}</div>`;
   let split;
@@ -546,7 +555,7 @@ function trashView(){
   ${BK===null?'<button data-act="loadBackups">Show backups</button>':BK.length?`<table class="stack"><thead><tr><th>Backup</th><th></th></tr></thead><tbody>${BK.map(n=>`<tr><td>${esc(n.replace('Backup ',''))}</td><td><button data-act="restoreBk" data-id="${esc(n)}">${armed==='B'+n?'Confirm: replace everything':'Restore'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">No backups yet. The first one is made the next time you save.</p>'}</div>`;
 }
 function friendsView(){
-  return `<div class="card"><h3>Your friends</h3><p class="sub">Set what each friend can see inside each trip, under “Who can see this tally”. Private trips are never shown.</p>
+  return `<div class="card"><h3>Your friends</h3><p class="sub">Set what each friend can see inside each trip, under “Who can see this outing”. Private trips are never shown.</p>
   ${S.friends.length?`<table class="stack"><thead><tr><th>Name</th><th>Private link</th><th></th></tr></thead><tbody>${S.friends.map(f=>{const used=S.outings.some(o=>o.people.includes(f.id));return `<tr>
   <td><input data-fr="name" data-id="${f.id}" value="${esc(f.name)}"></td>
   <td>${0?'':`<input readonly class="lnk" value="${esc(linkFor(f))}"><div class="row" style="margin-top:6px"><button data-act="copy" data-id="${f.id}">Copy link</button><button class="ghost" data-act="newLink" data-id="${f.id}">${armed==='L'+f.id?'Confirm: old link stops working':'New link'}</button></div>`}</td>
@@ -565,7 +574,7 @@ function friendsView(){
   <div class="card"><h3>Your name</h3><p class="sub">Friends see this name wherever you appear: who paid, and who owes whom.</p><input data-g="ownerName" value="${esc(S.ownerName||'Charlie')}" maxlength="40" style="max-width:320px"></div>
   <div class="card"><h3>Everyone else</h3><p class="sub">What people see if they open the plain app link, without a friend's private link.</p>
   <select data-g="publicLevel" style="max-width:420px"><option value="none">Nothing</option><option value="totals"${S.publicLevel==='totals'?' selected':''}>Shared outings with everyone's balances</option></select></div>
-  <div class="card"><h3>How friends get access</h3><p class="sub" style="margin:0">1. Set a trip to “Shared with friends”. 2. Under “Who can see this tally”, pick what each person sees. 3. Copy their private link and send it to them. Links are view-only. If a link gets passed around, tap “New link” and the old one stops working. Your data is stored privately on your own Cloudflare account.</p></div>`;
+  <div class="card"><h3>How friends get access</h3><p class="sub" style="margin:0">1. Set a trip to “Shared with friends”. 2. Under “Who can see this outing”, pick what each person sees. 3. Copy their private link and send it to them. Links are view-only. If a link gets passed around, tap “New link” and the old one stops working. Your data is stored privately on your own Cloudflare account.</p></div>`;
 }
 function resolveNames(){}
 
@@ -624,7 +633,7 @@ function balanceCard(v){
 function tripBodyHTML(o){return `<div class="tripbody">  <h3 class="vh">${o.kind==='iou'?'Repayments':o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
   ${(o.debts||[]).length?`<div class="tw"><table class="vt"><thead><tr><th>Who</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
   ${o.debts.map(d=>`<tr${d.you?' class="me"':''}><td><span class="who">${esc(d.label)}</span><span class="vmeta"><span class="pill ${esc(d.status)}">${esc(d.status)}</span></span></td><td class="num mut">${esc(fmt(d.amount,o.cur))}</td><td class="num mut">${esc(fmt(d.paid,o.cur))}</td><td class="num"><b>${esc(fmt(d.left,o.cur))}</b></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">${VP==='all'||VP==='history'?'Nothing owed on this outing.':'Nothing '+VP+' on this outing.'}</p>`}
-  ${(o.claims||[]).length?`<ul class="clist">${o.claims.map(x=>`<li class="${x.status==='rejected'?'rej':''}">${x.status==='rejected'?'<b>Not accepted:</b>':'<b>Waiting for confirmation:</b>'} you said you paid ${esc(x.to==='You'?'':x.to)} ${esc(fmt(x.amount,o.cur))}${x.method?' via '+esc(x.method):''} on ${esc(String(x.at).slice(0,10))}.${x.status==='rejected'?' Please check with '+esc(x.to)+'.':''}</li>`).join('')}</ul>`:''}
+  ${(o.claims||[]).length?`<ul class="clist">${o.claims.map(x=>`<li class="${x.status==='rejected'?'rej':''}">${x.status==='rejected'?'<b>Not accepted:</b>':'<b>Waiting for confirmation:</b>'} you said you paid ${esc(x.to==='You'?'':x.to)} ${esc(fmt(x.amount,o.cur))}${x.method?' via '+esc(x.method):''} on ${esc(fdate(String(x.at).slice(0,10)))}.${x.status==='rejected'?' Please check with '+esc(x.to)+'.':''}</li>`).join('')}</ul>`:''}
   
   ${o.covers?.length?`<ul class="covers">${o.covers.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
   ${o.expenses?.length&&o.kind!=='iou'?`<h3 class="vh">${o.mineOnly?'Your expenses':'Expenses'}</h3><div class="tw"><table class="vt"><thead><tr><th>Expense</th><th class="num">${o.expenses.every(e=>e.each!=null)?'Each':'Your share'}</th><th class="num">Total</th></tr></thead><tbody>${o.expenses.map(e=>`<tr><td><span class="who">${esc(e.name)}</span>${e.stop?`<span class="exsub">${esc(e.stop)}</span>`:''}${e.payer?`<span class="exsub">Paid by ${esc(e.payer)}</span>`:''}${(e.who?e.who.length:e.n)>1?`<span class="exsub">Split between ${esc(e.who?e.who.join(', '):e.n+' people')}${e.mode==='shares'?' (by shares)':''}</span>`:e.who&&e.who.length===1&&e.who[0]!=='You'?`<span class="exsub">For ${esc(e.who[0])}</span>`:''}${e.items&&e.items.length?`<ul class="xitems">${e.items.map(i=>`<li>${esc(i.name)} ${esc(fmt(i.amount,e.orig?e.orig.cur:o.cur))}${i.who.length?' \u00b7 '+esc(i.who.join(', ')):''}</li>`).join('')}${e.fees?`<li>Tax, service and tip ${esc(fmt(e.fees,e.orig?e.orig.cur:o.cur))}, split equally</li>`:''}</ul>`:''}</td><td class="num">${e.each!=null?esc(fmt(e.each,o.cur)):e.yours!=null?esc(fmt(e.yours,o.cur)):'<span class="mut">Varies</span>'}</td><td class="num">${esc(fmt(e.amount,o.cur))}${e.orig?`<span class="exsub">${esc(fmt(e.orig.amount,e.orig.cur))} at ${esc(String(e.orig.rate))}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
@@ -742,7 +751,7 @@ document.addEventListener('click',e=>{
   if(a==='sumx'){SX.has(id)?SX.delete(id):SX.add(id);return render()}
   if(a==='hideSettled'){HS=!HS;try{localStorage.setItem('galaHideSettled',HS?'1':'0')}catch(err){}return render()}
   if(a==='oflt'){OF=id;try{localStorage.setItem('galaOF',OF)}catch(err){}return render()}
-  if(a==='pick'){sel=id;return render()}
+  if(a==='pick'){sel=id;render();if(matchMedia('(max-width:860px)').matches){const sec=document.querySelector('.split>section');if(sec)sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}return}
   if(a==='newOuting'){const n={id:nid(),name:'New outing',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
   if(a==='newIou'){const n={id:nid(),kind:'iou',dir:'lent',note:'',name:'',date:today(),currency:S.outings[0]?.currency||'PHP',shared:true,access:{},people:[],expenses:[],covers:[],payments:[]};syncIou(n);S.outings.push(n);sel=n.id;tab='outings';return commit()}
   if(a==='togglePerson'){const i=o.people.indexOf(id);i<0?o.people.push(id):o.people.splice(i,1);return commit()}
