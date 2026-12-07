@@ -99,9 +99,10 @@ function outingView(o,meId,full){
       orig:ec!==o.currency?{cur:ec,amount:eTotal(e),rate:+e.rate||0}:null,items,fees:md==='items'?+e.fees||0:0,mine}}).filter(x=>full||x.mine);
   const covers=o.covers.filter(cv=>c.people.includes(cv.personId)&&cv._amt&&(cv.coverers||[]).some(p=>p!==cv.personId&&c.people.includes(p))&&(full||cv.personId===meId||(cv.coverers||[]).includes(meId))).map(cv=>{const ex=o.expenses.find(e=>e.id===cv.expenseId),cov=cv.coverers.filter(p=>p!==cv.personId&&c.people.includes(p));
     return `${cv.personId===meId?'Your':vn(cv.personId)+'\'s'} share${ex?' of '+ex.name:''} (${fmt(cv._amt,o.currency)}) is covered by ${cov.map(p=>p===meId?'you':vn(p)).join(', ')}${cv.mode==='custom'?'':' equally'}.`});
+  const pays=meId?o.payments.filter(x=>x.personId===meId||payTo(x)===meId).map(x=>({amount:+x.amount||0,date:x.date||'',from:vn(x.personId),to:vn(payTo(x)),mine:x.personId===meId})):[];
   const claims=(S.claims||[]).filter(x=>x.outingId===o.id&&meId&&x.from===meId&&x.status!=='confirmed').map(x=>({to:vn(x.to),toId:x.to,amount:x.amount,method:x.method||'',status:x.status,at:x.at}));
   const iou=o.kind==='iou',fv=iou?vn(o.people[0]):'',oname=iou?(o.dir==='borrowed'?ON+' borrowed from '+(fv==='You'?'you':fv):fv+' borrowed from '+ON)+(o.note?' \u00b7 '+o.note:''):o.name;
-  return {id:o.id,name:oname,kind:iou?'iou':'',note:o.note||'',date:o.date,cur:o.currency,total:r2(o.expenses.reduce((a,e)=>a+amt(e,o),0)),people:c.people.length,full:!!full,claims,
+  return {id:o.id,name:oname,kind:iou?'iou':'',note:o.note||'',date:o.date,cur:o.currency,total:r2(o.expenses.reduce((a,e)=>a+amt(e,o),0)),people:c.people.length,full:!!full,claims,pays,
     debts:c.debts.filter(d=>full||d.from===meId||d.to===meId).map(d=>({label:owes(d,vn,meId),amount:d.amount,paid:d.paid,left:d.left,status:d.status,you:!!meId&&(d.from===meId||d.to===meId),fromMe:!!meId&&d.from===meId&&!d.refund,toId:d.to,iOwe:!!meId&&d.from===meId,owedMe:!!meId&&d.to===meId,other:meId?vn(d.from===meId?d.to:d.from):''})),
     expenses:exps,covers};
 }

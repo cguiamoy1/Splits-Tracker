@@ -148,7 +148,7 @@ main.vmain{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .tripbody{margin-top:16px;padding-top:4px;border-top:1px solid var(--line)}
 .duelist{display:grid;gap:12px}.due{border:1px solid var(--line);border-radius:10px;padding:16px}.due.on{border-color:var(--ruby);box-shadow:inset 0 0 0 1px var(--ruby)}
 .duerow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.dueamt{text-align:right;display:grid;gap:2px;font-variant-numeric:tabular-nums;white-space:nowrap}.dueamt b{font-size:18px;font-weight:600}.dueamt .mut{font-size:13px}
-.due .claimform{margin-top:12px}.due .sm{min-height:36px;padding:0 16px;border-radius:999px;font-size:14px}
+.due .claimform{margin-top:12px}.paynow{width:100%;margin-bottom:16px}.paytog{margin:0 0 12px}.payform{margin:0;border:0;padding:0;background:none}.due .sm{min-height:36px;padding:0 16px;border-radius:999px;font-size:14px}
 .alloc{border-top:1px solid var(--line);margin-top:16px}.arow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px}
 .arow span{display:grid;gap:2px}.arow small{font-size:13px;color:var(--mut)}.arow .alc{width:112px;flex:none;text-align:right;font-variant-numeric:tabular-nums}.arow .alc[aria-invalid=true]{border-color:var(--warn)}
 .arow.sumrow{border-bottom:0;font-size:13px}.arow.sumrow .ghost{min-height:36px;padding:0 12px;font-size:13px}
@@ -171,7 +171,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let PVF=null,OF=null,XV=new Set(),VT='splits',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let PVF=null,OF=null,XV=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -463,29 +463,41 @@ function resolveNames(){}
 
 /* ---------- viewer ---------- */
 // The friend's balance, printed like a receipt: what they owe and to whom, then what others owe them.
-function claimFormHTML(v){const o=(v.outings||[]).find(x=>CLM&&x.id===CLM.o),d=o&&(o.debts||[]).find(x=>x.iOwe&&x.toId===CLM.to),to=d?d.other:(v.owner||'them');
-  const elig=o?dueList(v).filter(x=>x.d.toId===CLM.to&&x.o.cur===o.cur).sort((a,b)=>(a.o.date||'').localeCompare(b.o.date||'')):[];
-  const alloc=elig.length>1?`<div class="alloc" data-cur="${esc(o.cur)}"><div class="mut" style="font-size:13px;margin:16px 0 8px">Apply it to</div>${elig.map(({o:x,d:y})=>`<label class="arow"><span><b>${esc(x.name||'Outing')}</b><small>${esc(fdate(x.date))} \u00b7 ${esc(fmt(y.left,x.cur))} left</small></span><input class="alc" data-o="${esc(x.id)}" data-max="${y.left}" inputmode="decimal" placeholder="0" value="${x.id===CLM.o?r2(Math.min(+CLM.amt||0,y.left)):''}" aria-label="Amount for ${esc(x.name||'Outing')}"></label>`).join('')}
-  <div class="arow sumrow"><span id="alSum" class="mut"></span><button type="button" class="ghost" data-vact="fillOldest">Fill oldest first</button></div></div>`:'';
-  return `<form class="claimform" data-vform="claim"><h3 class="vh" style="margin-top:0">Record your payment to ${esc(to)}</h3>
-  <div class="grid4"><label>Amount paid<input id="clAmt" inputmode="decimal" value="${CLM.amt}"></label><label>Paid via<select id="clMethod"><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label></div>${alloc}
-  <label style="margin-top:10px">Screenshot of your payment (optional)<input type="file" id="clFile" accept="image/*"></label>
-  <label style="margin-top:10px">Note (optional)<input id="clNote" maxlength="200" placeholder="e.g. Ref no. 1234"></label>
-  <div class="row" style="margin-top:12px"><button class="pri" type="submit">Send</button><button type="button" class="ghost" data-vact="cancelClaim">Cancel</button><span id="clMsg" class="warn"></span></div>
-  <p class="sub" style="margin:8px 0 0">It shows as paid once ${esc(v.owner||'the organizer')} confirms it.</p></form>`}
 function updAlloc(){const box=document.querySelector('.alloc'),out=$('#alSum');if(!box||!out)return;const cur=box.dataset.cur,amt=num(($('#clAmt')||{}).value||0);let sum=0,over=false;
   box.querySelectorAll('.alc').forEach(i=>{const x=num(i.value||0);sum+=x;if(x>+i.dataset.max+0.004){over=true;i.setAttribute('aria-invalid','true')}else i.removeAttribute('aria-invalid')});
   const rem=r2(amt-sum);out.className=over||Math.abs(rem)>=0.01?'warn':'mut';
   out.textContent=over?'One trip has more than its balance':rem>=0.01?fmt(rem,cur)+' left to apply':rem<=-0.01?fmt(-rem,cur)+' more than you paid':'All of it is applied'}
 const dueList=v=>{const out=[];for(const o of v.outings||[])for(const d of o.debts||[])if(d.iOwe&&d.left>0.004)out.push({o,d});return out};
 const dueCount=v=>dueList(v).length;
+// Pay now: one payment to one person in one currency, applied across any of their open trips.
+const payGroups=v=>{const g={};for(const {o,d} of dueList(v)){const k=d.toId+'|'+o.cur;(g[k]=g[k]||{key:k,to:d.toId,name:d.other,cur:o.cur,items:[],total:0}).items.push({o,d});g[k].total+=d.left}
+  return Object.values(g).map(x=>(x.items.sort((a,b)=>(a.o.date||'').localeCompare(b.o.date||'')),x))};
+function payFormHTML(v){
+  const gs2=payGroups(v);if(!gs2.length)return '';const g=gs2.find(x=>x.key===CLM.key)||gs2[0];
+  return `<form class="claimform payform" data-vform="claim" data-to="${esc(g.to)}"><h3 class="vh" style="margin-top:0">Pay now</h3>
+  <div class="grid4">${gs2.length>1?`<label>Paying<select id="payTo">${gs2.map(x=>`<option value="${esc(x.key)}"${x.key===g.key?' selected':''}>${esc(x.name)} · ${esc(fmt(x.total,x.cur))} due</option>`).join('')}</select></label>`:`<label>Paying<input value="${esc(g.name)} · ${esc(fmt(g.total,g.cur))} due" readonly></label>`}
+  <label>Amount paid<input id="clAmt" inputmode="decimal" placeholder="0" value="${esc(CLM.amt||'')}"></label></div>
+  <div class="alloc" data-cur="${esc(g.cur)}"><div class="mut" style="font-size:13px;margin:16px 0 8px">Apply it to</div>${g.items.map(({o:x,d:y})=>`<label class="arow"><span><b>${esc(x.name||'Outing')}</b><small>${esc(fdate(x.date))} · ${esc(fmt(y.left,x.cur))} left</small></span><input class="alc" data-o="${esc(x.id)}" data-max="${y.left}" inputmode="decimal" placeholder="0" value="${CLM.pre===x.id&&+CLM.amt?r2(Math.min(+CLM.amt,y.left)):''}" aria-label="Amount for ${esc(x.name||'Outing')}"></label>`).join('')}
+  <div class="arow sumrow"><span id="alSum" class="mut"></span><button type="button" class="ghost" data-vact="fillOldest">Fill oldest first</button></div></div>
+  <div class="grid4" style="margin-top:12px"><label>Paid via<select id="clMethod"><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label><label>Note (optional)<input id="clNote" maxlength="200" placeholder="e.g. Ref no. 1234"></label></div>
+  <label style="margin-top:12px">Screenshot of your payment (optional)<input type="file" id="clFile" accept="image/*"></label>
+  <div class="row" style="margin-top:16px"><button class="pri" type="submit"${PREVIEW?' disabled title="Preview only"':''}>Send</button><button type="button" class="ghost" data-vact="cancelClaim">Cancel</button><span id="clMsg" class="warn"></span></div>
+  <p class="sub" style="margin:8px 0 0">It shows as paid once ${esc(v.owner||'the organizer')} confirms it.</p></form>`;
+}
 function paymentsHTML(v,payCard){
   const due=dueList(v);
-  if(!due.length)return `<div class="card"><div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>No payments due</b><small>You don\u2019t owe anyone right now</small></span></div></div>`;
-  return payCard+`<div class="card"><h3>Payments due</h3><p class="sub">Pick the trip a payment is for, then tap I paid.</p><div class="duelist">${due.map(({o,d})=>{const sel=CLM&&CLM.o===o.id&&CLM.to===d.toId;
-    return `<div class="due${sel?' on':''}"><div class="duerow"><div><b>${esc(o.name||'Outing')}</b><div class="mut" style="font-size:13px">${esc(fdate(o.date))} \u00b7 ${esc(d.label)}</div></div><div class="dueamt"><b>${esc(fmt(d.left,o.cur))}</b>${d.paid>0.004?`<span class="mut">of ${esc(fmt(d.amount,o.cur))}</span>`:''}</div></div>
-    ${(o.claims||[]).filter(x=>x.toId===d.toId).length?`<ul class="clist">${o.claims.filter(x=>x.toId===d.toId).map(x=>`<li class="${x.status==='rejected'?'rej':''}">${x.status==='rejected'?'<b>Not accepted:</b>':'<b>Waiting for confirmation:</b>'} ${esc(fmt(x.amount,o.cur))}${x.method?' via '+esc(x.method):''} on ${esc(String(x.at).slice(0,10))}</li>`).join('')}</ul>`:''}
-    ${sel?claimFormHTML(v):`<div class="row" style="margin-top:12px"><button class="pri sm" data-vact="claim"${PREVIEW?' disabled title="Preview only"':''} data-o="${esc(o.id)}" data-to="${esc(d.toId)}" data-amt="${d.left}">I paid</button></div>`}</div>`}).join('')}</div></div>`;
+  const seg=`<div class="pills paytog" role="tablist" aria-label="Payments">${[['due','Outstanding'],['paid','Paid']].map(([k,l])=>`<button type="button" role="tab" class="pillbtn${PV===k?' on':''}" data-pv="${k}" aria-selected="${PV===k}">${l}</button>`).join('')}</div>`;
+  let body;
+  if(PV==='paid'){
+    const rows=[];for(const o of v.outings||[]){for(const x of o.pays||[])rows.push({o,date:x.date,label:x.mine?'You paid '+x.to:x.from+' paid you',amt:x.amount,st:'Confirmed',cls:'Paid'});
+      for(const x of o.claims||[])rows.push({o,date:String(x.at).slice(0,10),label:'You paid '+(x.to==='You'?'':x.to),amt:x.amount,st:x.status==='rejected'?'Not accepted':'Waiting for confirmation',cls:x.status==='rejected'?'Unpaid':'Partial'})}
+    rows.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    body=rows.length?`<div class="card"><div class="duelist">${rows.map(r=>`<div class="due"><div class="duerow"><div><b>${esc(r.o.name||'Outing')}</b><div class="mut" style="font-size:13px">${esc(fdate(r.date))} · ${esc(r.label)}</div><span class="pill ${r.cls}" style="font-size:13px;margin-top:4px">${r.st}</span></div><div class="dueamt"><b>${esc(fmt(r.amt,r.o.cur))}</b></div></div></div>`).join('')}</div></div>`
+      :'<div class="card"><p class="mut" style="margin:0">No payments yet.</p></div>';
+  }else body=due.length?`<div class="card"><div class="duelist">${due.map(({o,d})=>`<div class="due"><div class="duerow"><div><b>${esc(o.name||'Outing')}</b><div class="mut" style="font-size:13px">${esc(fdate(o.date))} · ${esc(d.label)}</div></div><div class="dueamt"><b>${esc(fmt(d.left,o.cur))}</b>${d.paid>0.004?`<span class="mut">of ${esc(fmt(d.amount,o.cur))}</span>`:''}</div></div></div>`).join('')}</div></div>`
+    :`<div class="card"><div class="settled"><span class="tick" aria-hidden="true">✓</span><span><b>No payments due</b><small>You don’t owe anyone right now</small></span></div></div>`;
+  const top=due.length?(CLM?`<div class="card">${payFormHTML(v)}</div>`:`<button class="pri paynow" data-vact="paynow"${PREVIEW?' disabled title="Preview only"':''}>Pay now</button>`):'';
+  return payCard+top+seg+body;
 }
 function balanceCard(v){
   const tally=key=>{const by={};for(const o of v.outings||[])for(const d of o.debts||[]){if(!d[key]||d.left<=0.004)continue;const p=(by[d.other]=by[d.other]||{name:d.other,amt:{}});p.amt[o.cur]=(p.amt[o.cur]||0)+d.left}
@@ -509,15 +521,15 @@ function renderViewer(){
   const who=String(v.title||'').replace(/^Hi /,''),pub=v.access==='public';
   const sub=pub?'Shared outings':'Splits from outings with '+(v.owner||'friends');
   if(v.pay&&PAYV===null){PAYV={};gs({action:'payinfo',token:BOOT.token}).then(r=>{PAYV={text:r.text||'',image:okImg(r.image)?r.image:''};renderViewer()}).catch(()=>{})}
-  const payCard=owe.length&&PAYV&&(PAYV.text||PAYV.image)?`<div class="card paycard"><div><h3>How to pay ${esc(v.owner||'')}</h3>${PAYV.text?`<p style="white-space:pre-line;margin:6px 0 0">${esc(PAYV.text)}</p>`:''}<p class="sub" style="margin:10px 0 0">After paying, tap <b>I paid</b> next to the trip it's for and attach a screenshot.</p></div>${PAYV.image?`<img class="qr" src="${PAYV.image}" alt="Payment QR code">`:''}</div>`:'';
+  const payCard=owe.length&&PAYV&&(PAYV.text||PAYV.image)?`<div class="card paycard"><div><h3>How to pay ${esc(v.owner||'')}</h3>${PAYV.text?`<p style="white-space:pre-line;margin:6px 0 0">${esc(PAYV.text)}</p>`:''}<p class="sub" style="margin:10px 0 0">After paying, tap <b>Pay now</b>, pick the trips it's for and attach a screenshot.</p></div>${PAYV.image?`<img class="qr" src="${PAYV.image}" alt="Payment QR code">`:''}</div>`:'';
   $('#app').innerHTML=heroHTML(pub?v.title:who+'\u2019s tab',sub,[],'','',pub?'':balanceCard(v))+
-  `<main class="vmain">${PREVIEW?`<div class="note">Preview of ${esc(String(v.title||'').replace(/^Hi /,''))}\u2019s page. Read-only.</div>`:''}${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}${VT==='payments'?paymentsHTML(v,payCard):`<div class="vbar">${ctl}</div>${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>{const open=!!(XV.has(o.id)||(CLM&&CLM.o===o.id));return `<div class="card trip${open?' open':''}"><button type="button" class="triphead" data-vact="toggle" data-o="${esc(o.id)}" aria-expanded="${open}"><span><h2>${esc(o.name||'Outing')}</h2><p class="sub">${esc(fdate(o.date))}${o.kind==='iou'?(o.total?` · ${esc(fmt(o.total,o.cur))}`:''):o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p></span><span class="chev" aria-hidden="true"></span></button>
+  `<main class="vmain">${PREVIEW?`<div class="note">Preview of ${esc(String(v.title||'').replace(/^Hi /,''))}\u2019s page. Read-only.</div>`:''}${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}${VT==='payments'?paymentsHTML(v,payCard):`<div class="vbar">${ctl}</div>${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>{const open=XV.has(o.id);return `<div class="card trip${open?' open':''}"><button type="button" class="triphead" data-vact="toggle" data-o="${esc(o.id)}" aria-expanded="${open}"><span><h2>${esc(o.name||'Outing')}</h2><p class="sub">${esc(fdate(o.date))}${o.kind==='iou'?(o.total?` · ${esc(fmt(o.total,o.cur))}`:''):o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p></span><span class="chev" aria-hidden="true"></span></button>
   <ul class="tsum">${o.myDebts.length?o.myDebts.map(d=>`<li><span class="pill ${esc(d.status)}">${esc(d.label)}</span><i aria-hidden="true"></i><b>${d.left>0.004?esc(fmt(d.left,o.cur))+' left':'Paid'}</b></li>`).join(''):'<li class="none">Nothing owed on this trip</li>'}</ul>
   ${open?`<div class="tripbody">  <h3 class="vh">${o.kind==='iou'?'Repayments':o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
   ${(o.debts||[]).length?`<div class="tw"><table class="vt"><thead><tr><th>Who</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
   ${o.debts.map(d=>`<tr${d.you?' class="me"':''}><td><span class="who">${esc(d.label)}</span><span class="vmeta"><span class="pill ${esc(d.status)}">${esc(d.status)}</span>${d.fromMe&&d.left>0.004?`<button class="pri sm" data-vact="claim"${PREVIEW?' disabled title="Preview only"':''} data-o="${esc(o.id)}" data-to="${esc(d.toId)}" data-amt="${d.left}">I paid</button>`:''}</span></td><td class="num mut">${esc(fmt(d.amount,o.cur))}</td><td class="num mut">${esc(fmt(d.paid,o.cur))}</td><td class="num"><b>${esc(fmt(d.left,o.cur))}</b></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">${VP==='all'?'Nothing owed on this outing.':'Nothing '+VP+' on this outing.'}</p>`}
   ${(o.claims||[]).length?`<ul class="clist">${o.claims.map(x=>`<li class="${x.status==='rejected'?'rej':''}">${x.status==='rejected'?'<b>Not accepted:</b>':'<b>Waiting for confirmation:</b>'} you said you paid ${esc(x.to==='You'?'':x.to)} ${esc(fmt(x.amount,o.cur))}${x.method?' via '+esc(x.method):''} on ${esc(String(x.at).slice(0,10))}.${x.status==='rejected'?' Please check with '+esc(x.to)+'.':''}</li>`).join('')}</ul>`:''}
-  ${CLM&&CLM.o===o.id&&VT==='splits'?claimFormHTML(v):''}
+  
   ${o.covers?.length?`<ul class="covers">${o.covers.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
   ${o.expenses?.length&&o.kind!=='iou'?`<h3 class="vh">${o.mineOnly?'Your expenses':'Expenses'}</h3><div class="tw"><table class="vt"><thead><tr><th>Expense</th><th class="num">${o.expenses.every(e=>e.each!=null)?'Each':'Your share'}</th><th class="num">Total</th></tr></thead><tbody>${o.expenses.map(e=>`<tr><td><span class="who">${esc(e.name)}</span>${e.stop?`<span class="exsub">${esc(e.stop)}</span>`:''}${e.payer?`<span class="exsub">Paid by ${esc(e.payer)}</span>`:''}${(e.who?e.who.length:e.n)>1?`<span class="exsub">Split between ${esc(e.who?e.who.join(', '):e.n+' people')}${e.mode==='shares'?' (by shares)':''}</span>`:e.who&&e.who.length===1&&e.who[0]!=='You'?`<span class="exsub">For ${esc(e.who[0])}</span>`:''}${e.items&&e.items.length?`<ul class="xitems">${e.items.map(i=>`<li>${esc(i.name)} ${esc(fmt(i.amount,e.orig?e.orig.cur:o.cur))}${i.who.length?' \u00b7 '+esc(i.who.join(', ')):''}</li>`).join('')}${e.fees?`<li>Tax, service and tip ${esc(fmt(e.fees,e.orig?e.orig.cur:o.cur))}, split equally</li>`:''}</ul>`:''}</td><td class="num">${e.each!=null?esc(fmt(e.each,o.cur)):e.yours!=null?esc(fmt(e.yours,o.cur)):'<span class="mut">Varies</span>'}</td><td class="num">${esc(fmt(e.amount,o.cur))}${e.orig?`<span class="exsub">${esc(fmt(e.orig.amount,e.orig.cur))} at ${esc(String(e.orig.rate))}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`:''}</div>`}).join('')}`}</main><div class="island" role="tablist" aria-label="View">${[['splits','Splits'],['payments','Payments']].map(([k,l])=>`<button type="button" role="tab" data-vt="${k}" aria-selected="${VT===k}">${l}${k==='payments'&&dueCount(v)?` <span class="cnt">${dueCount(v)}</span>`:''}</button>`).join('')}</div>`;
   updAlloc();
@@ -526,7 +538,8 @@ function renderViewer(){
 /* ---------- events ---------- */
 const num=v=>r2(String(v).replace(/[^0-9.\-]/g,''));
 document.addEventListener('click',e=>{
-  const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='fillOldest'){let left=num(($('#clAmt')||{}).value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)});return updAlloc()}if(k==='toggle'){const id=va.dataset.o;XV.has(id)?XV.delete(id):XV.add(id);return renderViewer()}if(k==='claim'){CLM={o:va.dataset.o,to:va.dataset.to,amt:va.dataset.amt};vmsg=''}if(k==='cancelClaim')CLM=null;return renderViewer()}
+  const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='fillOldest'){let left=num(($('#clAmt')||{}).value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)});return updAlloc()}if(k==='toggle'){const id=va.dataset.o;XV.has(id)?XV.delete(id):XV.add(id);return renderViewer()}if(k==='paynow'){CLM={key:'',amt:''};vmsg=''}if(k==='claim'){const ox=(V.outings||[]).find(x=>x.id===va.dataset.o);CLM={key:va.dataset.to+'|'+(ox?ox.cur:''),pre:va.dataset.o,amt:va.dataset.amt};VT='payments';window.scrollTo(0,0);vmsg=''}if(k==='cancelClaim')CLM=null;return renderViewer()}
+  const pvb=e.target.closest('[data-pv]');if(pvb&&mode==='viewer'){PV=pvb.dataset.pv;return renderViewer()}
   const vtb=e.target.closest('[data-vt]');if(vtb&&mode==='viewer'){VT=vtb.dataset.vt;CLM=null;vmsg='';renderViewer();window.scrollTo(0,0);return}
   const vp=e.target.closest('[data-vp]');if(vp&&mode==='viewer'){VP=vp.dataset.vp;try{localStorage.setItem('galaPay',VP)}catch(err){}return renderViewer()}
   const b=e.target.closest('[data-act]'); if(!b||mode!=='owner')return;
@@ -585,11 +598,12 @@ document.addEventListener('click',e=>{
   if(a==='payFull'){const to=b.dataset.to||ME,d=calc(o).debts.find(z=>z.from===p&&z.to===to);if(d&&d.left>0)o.payments.push({id:nid(),personId:p,to,amount:d.left,date:today()});return commit()}
   if(a==='delPay'){if(armed!==id){armed=id;return render()}armed=null;const x=o.payments.find(z=>z.id===id);if(x)toTrash('payment',x,o.id);o.payments=o.payments.filter(z=>z.id!==id);return commit()}
 });
-document.addEventListener('input',e=>{const t=e.target;if(mode==='viewer'&&(t.id==='clAmt'||t.classList.contains('alc')))updAlloc()});
+document.addEventListener('input',e=>{const t=e.target;if(mode!=='viewer')return;if(t.classList.contains('alc'))t.dataset.touched='1';if(t.id==='clAmt'&&![...document.querySelectorAll('.alc')].some(i=>i.dataset.touched)){let left=num(t.value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)})}if(t.id==='clAmt'||t.classList.contains('alc'))updAlloc()});
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,o=cur();
   if(d.st&&mode==='owner'){const s=(o.stops||[]).find(z=>z.id===d.st);if(s)s.name=t.value.trim()||s.name;return commit()}
   if(d.oa&&mode==='owner'){o.access=o.access||{};if(t.value)o.access[d.oa]=t.value;else delete o.access[d.oa];return commit()}
+  if(t.id==='payTo'&&mode==='viewer'){CLM={key:t.value,amt:($('#clAmt')||{}).value||''};return renderViewer()}
   if(t.id==='pvSel'){PVF=t.value;return render()}
   if(t.id==='sumCur'){SUMC=t.value;SUMR=null;return render()}
   if(t.id==='vs'){VS=t.value;try{localStorage.setItem('galaScope',VS)}catch(err){}return renderViewer()}
@@ -616,7 +630,7 @@ document.addEventListener('submit',async e=>{
     btn.disabled=true;msg.textContent='Sending…';let image='';const fl=$('#clFile').files[0];
     try{if(fl)image=await shrink(fl,1100,0.6);const al=[...document.querySelectorAll('.alc')].map(i=>({outingId:i.dataset.o,amount:num(i.value||0),max:+i.dataset.max})).filter(x=>x.amount>0);
       if(al.length){const sum=r2(al.reduce((t,x)=>t+x.amount,0));if(al.some(x=>x.amount>x.max+0.004))throw new Error('one trip has more than its balance. Lower it and try again.');if(Math.abs(sum-a)>=0.01)throw new Error('the amounts for each trip need to add up to what you paid.')}
-      const r=await gs({action:'claim',token:BOOT.token,outingId:CLM.o,to:CLM.to,amount:a,allocs:al.length?al.map(x=>({outingId:x.outingId,amount:x.amount})):undefined,method:$('#clMethod').value,note:$('#clNote').value,image});V=r.view||V;CLM=null;vmsg='Payment sent. It shows as paid once it\'s confirmed.';renderViewer()}
+      if(!al.length)throw new Error('enter how much goes to each trip.');const r=await gs({action:'claim',token:BOOT.token,outingId:al[0].outingId,to:e.target.dataset.to,amount:a,allocs:al.map(x=>({outingId:x.outingId,amount:x.amount})),method:$('#clMethod').value,note:$('#clNote').value,image});V=r.view||V;CLM=null;PV='paid';vmsg='Payment sent. It shows as paid once it\'s confirmed.';renderViewer()}
     catch(err){btn.disabled=false;msg.textContent='Could not send: '+(err&&err.message||'check your connection and try again.')}return}
   if(mode!=='owner')return;
   const f=e.target,o=cur(),v=n=>(f.elements[n]?.value||'').trim();
