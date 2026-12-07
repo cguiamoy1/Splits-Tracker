@@ -880,7 +880,7 @@ function historyHTML(v,as){
   const I=as?esc(as):'You',My=as?esc(as)+'’s':'Your',my=as?esc(as)+'’s':'your',me=as?esc(as):'you';
   // One ledger per person (and currency). bal>0: you owe them; bal<0: they owe you.
   const G={},grp=(who,cur)=>{const k=who+'|'+cur;return G[k]=G[k]||{who,cur,ev:[]}};
-  for(const o of v.outings){const trip=o.name||'Outing',iou=o.kind==='iou';
+  for(const o of v.outings){if(o.fee&&!as)continue;const trip=o.name||'Outing',iou=o.kind==='iou';
     // Shares: per person who paid the bills, before any covers; then one line per person who covered.
     const net={},cf={},cb={};
     for(const d of o.debts||[]){if(!d.you||d.refund||!(d.amount>0.004))continue;net[d.other]=(net[d.other]||0)+(d.iOwe?d.amount:-d.amount)}
@@ -920,7 +920,7 @@ function renderViewer(){
   const T=Array.isArray(v.totals)?{owe:[],owed:[]}:(v.totals||{owe:[],owed:[]}),owe=(T.owe||[]).filter(t=>t[1]>0.004),owed=(T.owed||[]).filter(t=>t[1]>0.004);
   if(VS===null){try{VS=localStorage.getItem('galaScope')||'all';VP=localStorage.getItem('galaPay')||'all'}catch(e){VS='all';VP='all'}}
   const anyFull=v.outings.some(o=>o.full);
-  const outs=v.outings.map(o=>{let d=o.debts||[],ex=o.expenses||[];if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:!o.full,myDebts:(o.debts||[]).filter(x=>x.you)}}).filter(o=>{if(VP==='all'||VP==='history')return true;const m=o.myDebts||[];return VP==='unpaid'?m.some(x=>x.left>0.004):m.length>0&&m.every(x=>x.left<=0.004)||!m.length&&(o.covFor||[]).length>0});
+  const outs=v.outings.filter(o=>!o.fee).map(o=>{let d=o.debts||[],ex=o.expenses||[];if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:!o.full,myDebts:(o.debts||[]).filter(x=>x.you)}}).filter(o=>{if(VP==='all'||VP==='history')return true;const m=o.myDebts||[];return VP==='unpaid'?m.some(x=>x.left>0.004):m.length>0&&m.every(x=>x.left<=0.004)||!m.length&&(o.covFor||[]).length>0});
   const ctl=`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid'],['history','History']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
   const who=String(v.title||'').replace(/^Hi /,''),pub=v.access==='public';
   const sub=pub?'Shared outings':'Your trips, splits and payments';
