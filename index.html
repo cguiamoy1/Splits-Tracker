@@ -60,11 +60,11 @@ button:disabled{opacity:.5;cursor:default}
 #status:empty{display:none}.strow:not(:has(*:not(:empty))){display:none}
 .big{font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:600;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
 #status{font-size:13px;color:var(--mut);min-height:20px}
-.tabs{max-width:1240px;margin:24px auto 0;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs{max-width:1240px;margin:24px auto 0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-bottom:1px solid var(--line)}.tabs::-webkit-scrollbar{display:none}
 .tabs button{background:none;border:0;border-radius:0;color:var(--mut);font-weight:500;min-height:48px;padding:0 16px;flex:none;position:relative}
 .tabs button:hover:not(:disabled){color:var(--ink)}
 .tabs button[aria-selected=true]{color:var(--ink)}
-.tabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ruby)}
+.tabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ruby)}
 .themebtn{line-height:1}
 .inst{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:50;background:#1f2a37;color:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.22);display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.4}.inst p{margin:0;flex:1}.inst button{min-height:36px;border-radius:999px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
 /* Day/Night: the page stays put; the new colours wipe across it (right to night, left to day). */
@@ -90,7 +90,7 @@ main{box-sizing:content-box;max-width:1240px;margin:auto;padding:24px max(5vw,16
 .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
 label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border-radius:999px;min-height:36px;padding:0 16px;font-size:14px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;min-height:36px;padding:0 16px;font-size:14px;color:var(--mut)}
 .chip.on{color:var(--ink);border-color:var(--ruby);box-shadow:inset 0 0 0 1px var(--ruby);font-weight:500}
 .chip.me{cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -110,6 +110,7 @@ td input{min-height:40px}
 .acc{display:grid;gap:8px}.accrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);align-items:center;gap:12px;color:var(--ink);font-size:15px}@media(max-width:600px){.accrow{grid-template-columns:1fr}}
 .vh{font-size:16px;margin:24px 0 8px}.covers{margin:12px 0 0;padding-left:20px;color:var(--mut);font-size:14px}tr.me td{background:var(--blush)}
 .stops{margin:4px 0 16px}.stopchip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px}.stopchip input{width:128px;min-height:36px;border:0;border-radius:6px}tr.grp td{background:var(--raise);padding:8px}
+@media(min-width:601px){.exps{table-layout:fixed}.exps th:nth-child(1){width:42%}.exps th:nth-child(2){width:140px}.exps th:nth-child(4){width:84px}.exps td.num{white-space:normal}.exps td.num input{display:block;width:100%;max-width:none!important}.exps tr:not(.grp) td:last-child{text-align:right}}
 .pills{display:flex;gap:8px;flex-wrap:wrap}.pillbtn{min-height:36px;border-radius:999px;padding:0 16px;font-size:14px;color:var(--mut)}.pillbtn.on{color:var(--ink);border-color:var(--ruby);box-shadow:inset 0 0 0 1px var(--ruby);font-weight:500}
 .vbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .strow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.undo{min-height:32px;padding:0 14px;border-radius:999px;font-size:13px;color:var(--mut);display:inline-flex;align-items:center;gap:6px}
@@ -347,7 +348,7 @@ function detail(o){
   <div class="stops"><div class="mut" style="font-size:14px;margin-bottom:6px">Stops on this trip (optional), e.g. C7, 7/11. Each stop gets its own tally.</div>
   <div class="chips">${(o.stops||[]).map(s=>`<span class="stopchip"><input data-st="${s.id}" value="${esc(s.name)}" aria-label="Stop name"><button type="button" class="rm" data-act="delStop" data-id="${s.id}">${armed===s.id?'Confirm':'Remove'}</button></span>`).join('')}</div>
   <form class="row" data-form="addStop" style="margin-top:8px"><input name="n" placeholder="Add a stop" maxlength="40" style="flex:0 1 220px"><button>Add stop</button></form></div>
-  ${o.expenses.length?`<table class="stack"><thead><tr><th>Expense</th><th class="num">Amount</th><th>Split among</th><th></th></tr></thead><tbody>${stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length&&!g.id)return '';const gt=ge.reduce((a,e)=>a+amt(e,o),0);return `<tr class="grp"><td colspan="4"><b>${esc(g.name)}</b> <span class="mut">· ${esc(fmt(gt,C))}</span></td></tr>`+ge.map(e=>expRow(o,c,e)).join('')}).join('')}</tbody></table>`:'<p class="mut">No expenses yet.</p>'}
+  ${o.expenses.length?`<table class="stack exps"><thead><tr><th>Expense</th><th class="num">Amount</th><th>Split among</th><th></th></tr></thead><tbody>${stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length&&!g.id)return '';const gt=ge.reduce((a,e)=>a+amt(e,o),0);return `<tr class="grp"><td colspan="4"><b>${esc(g.name)}</b> <span class="mut">· ${esc(fmt(gt,C))}</span></td></tr>`+ge.map(e=>expRow(o,c,e)).join('')}).join('')}</tbody></table>`:'<p class="mut">No expenses yet.</p>'}
   <form data-form="addExp" class="addexp"><div class="row"><input name="n" placeholder="e.g. Gala tickets" maxlength="60"><input name="a" inputmode="decimal" placeholder="Amount" style="flex:0 1 130px"><input name="c" list="curs" maxlength="3" value="${esc(pendCur&&pendCur!==C?pendCur:C)}" aria-label="Currency" style="flex:0 1 80px">${(o.stops||[]).length?`<select name="s" style="flex:0 1 180px" aria-label="Stop"><option value="">No stop</option>${o.stops.map(s=>`<option value="${s.id}"${pendStop===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}<select name="pb" style="flex:0 1 200px" aria-label="Paid by">${c.people.map(p=>`<option value="${p}"${(c.people.includes(pendPayer)?pendPayer:ME)===p?' selected':''}>Paid by ${esc(nm(p))}</option>`).join('')}</select></div>
   <div class="mut" style="font-size:14px;margin:10px 0 6px">Split among:</div><div class="chips">${c.people.map(p=>`<button type="button" class="chip${pend.includes(p)?' on':''}" data-act="pendShare" data-p="${p}">${esc(nm(p))}</button>`).join('')}<button type="button" class="chip ghost" data-act="pendAll">Select all</button></div>
   <div class="row" style="margin-top:10px"><button class="pri">Add expense</button><span id="pendMsg" class="warn"></span></div></form></div>
