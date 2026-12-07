@@ -328,6 +328,18 @@ body.noscroll{overflow:hidden}
 .pltog .chev{margin-top:0}.plitem.open .chev::before{transform:translateY(2px) rotate(225deg)}.plbody{display:grid;gap:4px}.plact{margin-top:8px}
 @media(max-width:600px){.pltog{flex-wrap:wrap}.pltog .pstat{order:-1;flex-basis:auto}.pltog .pltt{flex-basis:calc(100% - 44px)}}
 .fpltot{margin-top:12px}.fpltot dd{font-variant-numeric:tabular-nums}.fplsum:empty{display:none}
+.flipwrap{perspective:1400px;cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent}.flipwrap:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:3px}
+.flipin{display:grid;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.7,.2,1)}.flipwrap.flipped .flipin{transform:rotateY(180deg)}
+.flipin>.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}.flipin>.fback{transform:rotateY(180deg)}
+.fliphint{display:inline-flex;align-items:center;gap:6px}.fliphint::after{content:'';width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.vcard .bsum{font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}.vcard .bsum.bdone{font-size:16px}
+.bplans li{align-items:flex-start}.bplans li>i{display:none}.bplans li>span{flex:1}.bplans li>span{display:flex;flex-direction:column;min-width:0}.bplans small{font-size:12px;color:var(--sheet-mut);margin-top:2px}.bplans .bover{color:var(--warn)}.osec .bplans>li>span,.osec .bplans b{color:var(--sheet-ink)}
+.vcard .btot{display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--sheet-rule);font-size:14px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.flipwrap .flipin{transition:none!important}}
+.icb{width:36px;height:36px;min-height:36px;padding:0;border-radius:999px;background:var(--card);color:var(--mut);display:inline-grid;place-items:center;flex:none}.icb::before{content:'';width:16px;height:16px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.icb:hover:not(:disabled){color:var(--ink)}.icb.ic-bin:hover:not(:disabled){color:var(--warn)}.ic-pen{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E")}.ic-bin{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'/%3E%3Cpath d='M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'/%3E%3Cpath d='M10 11v6'/%3E%3Cpath d='M14 11v6'/%3E%3C/svg%3E")}
+.rm.armed{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+@media(max-width:600px){.icb{width:40px;height:40px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -343,7 +355,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,PPE=null,PMK=null,VTAB=null,OSH=false,OSHIN=false,NP=false,NPIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let BFLIP=false,PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,PPE=null,PMK=null,VTAB=null,OSH=false,OSHIN=false,NP=false,NPIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -653,7 +665,7 @@ function planRowsHTML(info,pid){const first=pid&&!info.done?info.rows.find(r=>r.
 function planPays(p){const base=new Set(p.base||[]),out=[];for(const id of p.outingIds||[]){const o=S.outings.find(x=>x.id===id);if(!o)continue;for(const x of o.payments)if(x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id))out.push({o,x})}return out.sort((a,b)=>String(b.x.date).localeCompare(String(a.x.date)))}
 function planPaysHTML(p,cur){const ps=planPays(p);if(!ps.length)return '';const multi=(p.outingIds||[]).length>1;
   return `<div class="plpays"><div class="pflab">Payments toward this plan</div>${ps.map(({o,x})=>PPE===x.id?`<div class="payedit"><label>Amount paid<input class="ppAmt" inputmode="decimal" value="${esc(x.amount)}"></label><label>Date paid<input class="ppDate" type="date" value="${esc(x.date||today())}" max="${today()}"></label><label class="epn">Note<input class="ppNote" maxlength="200" value="${esc(x.note||'')}" placeholder="Optional"></label><span class="row"><button class="pri" data-act="ppSave" data-id="${esc(x.id)}">Save</button><button class="ghost" data-act="ppCancel">Cancel</button><span class="warn ppMsg"></span></span></div>`
-    :`<div class="plpay"><span><b>${esc(fmt(x.amount,cur))}</b> · ${esc(fdate(x.date))}${multi?' · '+esc(o.fee?'Plan fee':o.kind==='iou'?(o.note||'IOU'):o.name):''}${x.note?`<small>${esc(x.note)}</small>`:''}</span><span class="row"><button class="rm" data-act="ppEdit" data-id="${esc(x.id)}">Edit</button><button class="rm" data-act="ppDel" data-id="${esc(x.id)}">${armed==='Y'+x.id?'Confirm remove':'Remove'}</button></span></div>`).join('')}</div>`}
+    :`<div class="plpay"><span><b>${esc(fmt(x.amount,cur))}</b> · ${esc(fdate(x.date))}${multi?' · '+esc(o.fee?'Plan fee':o.kind==='iou'?(o.note||'IOU'):o.name):''}${x.note?`<small>${esc(x.note)}</small>`:''}</span><span class="row"><button class="icb ic-pen" data-act="ppEdit" data-id="${esc(x.id)}" aria-label="Edit payment" title="Edit"></button>${armed==='Y'+x.id?`<button class="rm armed" data-act="ppDel" data-id="${esc(x.id)}">Confirm remove</button>`:`<button class="icb ic-bin" data-act="ppDel" data-id="${esc(x.id)}" aria-label="Remove payment" title="Remove"></button>`}</span></div>`).join('')}</div>`}
 function planPill(r,cur){const m={paid:['Paid','Paid'],overdue:['Overdue','Unpaid'],due:['Due','Partial'],upcoming:['Upcoming','Up']}[r.status];return `<span class="pill ${m[1]}">${m[0]}${r.paid>0.004&&r.status!=='paid'?' · '+esc(fmt(r.paid,cur))+' paid':''}</span>`}
 function plansCard(){
   if(ROLE!=='owner')return '';
@@ -848,6 +860,8 @@ function paymentsHTML(v,payCard){
   const top=due.length?(CLM?`<div class="card">${payFormHTML(v)}</div>`:`<button class="pri paynow" data-vact="paynow"${PREVIEW?' disabled title="Preview only"':''}>Pay now</button>`):'';
   return payCard+top+seg+body;
 }
+function flipBal(el){BFLIP=!BFLIP;el.classList.toggle('flipped',BFLIP);el.setAttribute('aria-pressed',BFLIP);el.setAttribute('aria-label','Balance card. '+(BFLIP?'Showing the breakdown. Tap to go back.':'Tap for the breakdown.'));const f=el.querySelector('.ffront'),b=el.querySelector('.fback');if(f&&b){f.toggleAttribute('aria-hidden',BFLIP);b.toggleAttribute('aria-hidden',!BFLIP)}}
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.flipwrap');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flipBal(el)}});
 function balanceCard(v){
   const tally=key=>{const by={};for(const o of v.outings||[])for(const d of o.debts||[]){if(!d[key]||d.left<=0.004)continue;const p=(by[d.other]=by[d.other]||{name:d.other,amt:{}});p.amt[o.cur]=(p.amt[o.cur]||0)+d.left}
     const people=Object.values(by),tot={};for(const p of people)for(const c in p.amt)tot[c]=(tot[c]||0)+p.amt[c];
@@ -857,7 +871,20 @@ function balanceCard(v){
   const rows=t=>`<ul class="plist">${t.people.map(p=>`<li><span>${esc(p.name)}</span><i aria-hidden="true"></i><b>${amts(p)}</b></li>`).join('')}</ul>`;
   const head=owe.curs.length?`<div class="tlabel">You owe</div><div class="big">${esc(fmt(owe.tot[owe.curs[0]],owe.curs[0]))}</div>${owe.curs.length>1?`<div class="tplus">plus ${owe.curs.slice(1).map(c=>esc(fmt(owe.tot[c],c))).join(' and ')}</div>`:''}${rows(owe)}`
     :`<div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>You\u2019re all paid up</b><small>You don\u2019t owe anyone right now</small></span></div>`;
-  return `<div class="tot vcard"><div class="totbar"><span>Your balance</span>${owe.people.length?`<span>${owe.people.length} ${owe.people.length>1?'people':'person'}</span>`:''}</div><div class="totbody">${head}${owed.people.length?`<div class="osec"><div class="tlabel">Owed to you</div>${rows(owed)}</div>`:''}</div></div>`;
+  const plans=(v.plans||[]).filter(p=>p.rows&&p.rows.length),flip=plans.length>0&&v.access!=='public';
+  const front=`<div class="totbar"><span>Your balance</span>${flip?'<span class="fliphint">Tap for details</span>':owe.people.length?`<span>${owe.people.length} ${owe.people.length>1?'people':'person'}</span>`:''}</div><div class="totbody">${head}${owed.people.length?`<div class="osec"><div class="tlabel">Owed to you</div>${rows(owed)}</div>`:''}</div>`;
+  if(!flip)return `<div class="tot vcard">${front}</div>`;
+  // Back: trips and splits on their own, then each payment plan.
+  const tr={};for(const o of v.outings||[]){if(o.plan||o.fee)continue;for(const d of o.debts||[])if(d.iOwe&&d.left>0.004)tr[o.cur]=r2((tr[o.cur]||0)+d.left)}
+  const trc=ord.filter(c=>tr[c]).concat(Object.keys(tr).filter(c=>!ord.includes(c)));
+  const live=plans.filter(p=>!p.done),bal={};for(const p of live)bal[p.cur]=r2((bal[p.cur]||0)+Math.max(0,p.total-p.paid));
+  const pline=p=>{const left=r2(Math.max(0,p.total-p.paid));let sub;if(p.done)sub='Paid off';else if(p.overdue>0.004)sub=`<span class="bover">${esc(fmt(p.overdue,p.cur))} overdue</span>`;else if(p.next)sub=`Next ${esc(fmt(r2(p.next.amount-p.next.paid),p.cur))} due ${esc(fdate(p.next.due))}`;else sub='';
+    return `<li><span>${esc(p.label)}${sub?`<small>${sub}</small>`:''}</span><i aria-hidden="true"></i><b>${p.done?'\u2713':esc(fmt(left,p.cur))}</b></li>`};
+  const back=`<div class="totbar"><span>Breakdown</span><span class="fliphint">Tap to go back</span></div><div class="totbody">
+    <div class="tlabel">Trips and splits</div><div class="bsum">${trc.length?trc.map(c=>esc(fmt(tr[c],c))).join(' \u00b7 '):'Nothing owed'}</div>
+    <div class="osec"><div class="tlabel">Payment plans${live.length?' \u00b7 balance left':''}</div>${live.length?'':`<div class="bsum bdone">Plans paid off</div>`}<ul class="plist bplans">${plans.map(pline).join('')}</ul>
+    ${live.length>1?`<div class="btot"><span>Plan balance</span><b>${Object.keys(bal).map(c=>esc(fmt(bal[c],c))).join(' \u00b7 ')}</b></div>`:''}</div></div>`;
+  return `<div class="flipwrap${BFLIP?' flipped':''}" data-vact="flip" role="button" tabindex="0" aria-pressed="${BFLIP}" aria-label="Balance card. ${BFLIP?'Showing the breakdown. Tap to go back.':'Tap for the breakdown.'}"><div class="flipin"><div class="tot vcard face ffront"${BFLIP?' aria-hidden="true"':''}>${front}</div><div class="tot vcard face fback"${BFLIP?'':' aria-hidden="true"'}>${back}</div></div></div>`;
 }
 function tripBodyHTML(o){return `<div class="tripbody">  <h3 class="vh">${o.kind==='iou'?'Repayments':o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
   ${(o.debts||[]).length?`<div class="tw"><table class="vt"><thead><tr><th>Who</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
@@ -964,7 +991,7 @@ function renderViewer(){
 /* ---------- events ---------- */
 const num=v=>r2(String(v).replace(/[^0-9.\-]/g,''));
 document.addEventListener('click',e=>{
-  const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='fillOldest'){let left=num(($('#clAmt')||{}).value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)});return updAlloc()}if(k==='vtab'){VTAB=va.dataset.k;try{localStorage.setItem('galaVT',VTAB)}catch(err){}window.scrollTo({top:0});return renderViewer()}
+  const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='flip'){flipBal(va);return}if(k==='fillOldest'){let left=num(($('#clAmt')||{}).value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)});return updAlloc()}if(k==='vtab'){VTAB=va.dataset.k;try{localStorage.setItem('galaVT',VTAB)}catch(err){}window.scrollTo({top:0});return renderViewer()}
   if(k==='prOpen'){VPR=true;return renderViewer()}
   if(k==='prCancel'){VPR=false;return renderViewer()}
   if(k==='hx'){const id=va.dataset.k,find=()=>[...document.querySelectorAll('[data-vact=hx]')].find(b=>b.dataset.k===id)?.closest('li')?.querySelector('.hbody');
