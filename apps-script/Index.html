@@ -267,6 +267,13 @@ body.noscroll{overflow:hidden}
 .mdone{min-height:48px;border-radius:999px}.mpays .pay{padding:8px 0;border-bottom:1px solid var(--line)}
 .mppl .chip[hidden]{display:none}
 .msheetexp{margin:0}.msheetexp tr{border-bottom:0!important}
+
+/* An outing is one card; its sections are separated by dividers. */
+.onecard,fieldset.lockfs.onecard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 20px;margin:0 0 16px}
+.onecard>.card{background:none;border:0;border-radius:0;margin:0!important;padding:20px 0;border-top:1px solid var(--line);box-shadow:none}
+.onecard>.card:first-child{border-top:0}
+.onecard>.delrow{margin:0;padding:16px 0 20px}
+.mone{padding:0 16px}.mone>.card{padding:16px 0}.mone>.mlist{padding:4px 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -392,7 +399,7 @@ function outingsView(){
   if(!list.some(o=>o.id===sel))sel=list[0]?.id||null;
   const filt=all.length?`<div class="pills ofilt" role="group" aria-label="Filter outings">${[['all','All',all.length],['open','Open',nOpen],['closed','Closed',nClosed]].map(([k,l,n])=>`<button type="button" class="pillbtn${OF===k?' on':''}" data-act="oflt" data-id="${k}" aria-pressed="${OF===k}">${l} <span class="mut">${n}</span></button>`).join('')}</div><button type="button" class="osort" data-act="osort" aria-label="Sort by date, ${OS==='old'?'oldest':'newest'} first. Tap to switch.">${OS==='old'?'Oldest first ↑':'Newest first ↓'}</button>`:'';
   if(!all.length)return claimsCard()+(ROLE==='editor'?`<div class="card empty"><h2>No trips yet</h2><p class="mut">No trips have been shared with you for editing yet.</p></div>`:`<div class="card empty"><h2>No outings yet</h2><p class="mut">Add your first gala or trip, pick who went, then log what you paid for.</p><div class="newrow" style="justify-content:center"><button class="pri" data-act="newOuting">+ New outing</button>${S.iou?'<button data-act="newIou">+ New IOU</button>':''}</div></div>`);
-  return claimsCard()+`<div class="split"><aside class="olist">${ROLE==='editor'?'':`<div class="newrow"><button class="pri" data-act="newOuting">+ New outing</button>${S.iou?'<button data-act="newIou">+ New IOU</button>':''}</div>`}${filt}${list.length?`<label class="opick">Outing<select id="oPick">${list.map(o=>{const l=calc(o).debts.reduce((a,d)=>a+Math.max(0,d.left),0);return `<option value="${esc(o.id)}"${o.id===sel?' selected':''}>${esc(o.fee?'Plan fee \u00b7 '+nm(o.people[0]||''):o.kind==='iou'?'Borrow \u00b7 '+(o.people[0]?nm(o.people[0]):''):o.name||'Untitled outing')} \u00b7 ${esc(fdate(o.date))}${l>0.004?' \u00b7 '+esc(fmt(l,o.currency))+' left':' \u00b7 settled'}</option>`}).join('')}</select></label>`:`<p class="mut" style="font-size:14px;margin:8px 4px">No ${OF} outings.</p>`}${list.map(o=>{
+  return claimsCard()+`<div class="split"><aside class="olist">${ROLE==='editor'?'':`<div class="newrow"><button class="pri" data-act="newOuting">+ New outing</button>${S.iou?'<button data-act="newIou">+ New IOU</button>':''}</div>`}${filt}${list.length?`<label class="opick">Outing<select id="oPick">${list.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(o=>{const l=calc(o).debts.reduce((a,d)=>a+Math.max(0,d.left),0);return `<option value="${esc(o.id)}"${o.id===sel?' selected':''}>${esc(fdate(o.date))} \u00b7 ${esc(o.fee?'Plan fee \u00b7 '+nm(o.people[0]||''):o.kind==='iou'?'Borrow \u00b7 '+(o.people[0]?nm(o.people[0]):''):o.name||'Untitled outing')}${l>0.004?' \u00b7 '+esc(fmt(l,o.currency))+' left':' \u00b7 settled'}</option>`}).join('')}</select></label>`:`<p class="mut" style="font-size:14px;margin:8px 4px">No ${OF} outings.</p>`}${list.map(o=>{
     const c=calc(o),left=c.debts.reduce((a,d)=>a+Math.max(0,d.left),0);
     return `<button class="oitem" data-act="pick" data-id="${o.id}" aria-current="${o.id===sel}"><b>${o.fee?'Plan fee':o.kind==='iou'?'Borrow':esc(o.name||'Untitled outing')}${o.kind==='iou'?'<span class="badge">IOU</span>':''}${c.debts.length?(left>0.004?'<span class="badge">Open</span>':'<span class="badge closed">Closed</span>'):''}</b><span>${o.kind==='iou'?esc((o.people[0]?(o.dir==='borrowed'?'You owe '+nm(o.people[0]):nm(o.people[0])+' owes you'):'Pick a friend')+(o.note?' \u00b7 '+o.note:''))+' · ':''}${esc(fdate(o.date))}${left>0.004?' · '+esc(fmt(left,o.currency))+' left':''}</span></button>`}).join('')}</aside><section>${cur()?(PHONE()&&cur().kind!=='iou'?mDetail(cur()):detail(cur())):''}</section></div>`;
 }
@@ -407,13 +414,13 @@ function mDetail(o){
   const row=(act,id,main,sub,right,dot)=>`<button type="button" class="mrow" data-act="${act}" data-id="${esc(id)}">${dot?`<span class="mdot" style="background:${dot}"></span>`:''}<span class="mmain">${main}${sub?`<small>${sub}</small>`:''}</span>${right!=null?`<b>${right}</b>`:''}<i class="mchev" aria-hidden="true"></i></button>`;
   const exps=stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length)return '';return `${(o.stops||[]).length?`<div class="mgrp">${esc(g.name)} · ${esc(fmt(ge.reduce((a,e)=>a+amt(e,o),0),C))}</div>`:''}`+ge.map(e=>row('msh','exp:'+e.id,esc(e.name||'Expense'),esc(expSummary(o,c,e)),esc(fmt(amt(e,o),C)))).join('')}).join('');
   const debts=c.debts.map(d=>row('msh','pay:'+d.from+'>'+d.to,esc(owes(d,nm,MEV())),d.left>0.004?(d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):''):'Paid',d.left>0.004?esc(fmt(d.left,C)):'<span class="mut">'+esc(fmt(0,C))+'</span>',dotC[d.status])).join('');
-  return `<div class="mout">
+  return `<div class="mout"><div class="card onecard mone">
   <div class="card msum"><div class="msumtop"><div><h2>${esc(o.name||'Untitled outing')}</h2><p class="sub">${esc(fdate(o.date))} · ${c.people.length} ${c.people.length===1?'person':'people'} · ${o.shared?'Shared':'Private'}${o.locked?' · <b>Locked</b>':''}</p></div><button type="button" class="msmall" data-act="msh" data-id="details">Edit</button></div>
   <div class="mstats"><div>Spent<b>${esc(fmt(total,C))}</b></div><div>Still owed<b>${esc(fmt(left,C))}</b></div></div></div>
   <div class="card mlist"><div class="mhead"><h3>Expenses</h3><span>${o.expenses.length}</span></div>${exps||'<p class="mut" style="margin:4px 0 12px">No expenses yet. Tap + Expense to add the first one.</p>'}</div>
   <div class="card mlist"><div class="mhead"><h3>Who went</h3><span>${c.people.length}</span></div><div class="chips" style="padding:4px 0 12px"><span class="chip on me">You</span>${o.people.filter(fr).map(p=>`<span class="chip on me">${esc(nm(p))}</span>`).join('')}${o.locked?'':`<button type="button" class="chip madd" data-act="msh" data-id="people">+ Add people</button>`}</div>
   ${row('msh','covers','Covered shares',o.covers.length?o.covers.length+' set up':'Someone treating someone',null)}</div>
-  <div class="card mlist"><div class="mhead"><h3>Who owes whom</h3><span>${c.debts.length?'Tap to record a payment':''}</span></div>${debts||'<p class="mut" style="margin:4px 0 12px">No one owes anyone yet.</p>'}</div>
+  <div class="card mlist"><div class="mhead"><h3>Who owes whom</h3><span>${c.debts.length?'Tap to record a payment':''}</span></div>${debts||'<p class="mut" style="margin:4px 0 12px">No one owes anyone yet.</p>'}</div></div>
   <button type="button" class="mhelp" data-act="msh" data-id="help">How splitting works</button>
   <div style="height:88px"></div>
   ${o.locked?'':`<div class="mbar"><button type="button" class="pri" data-act="msh" data-id="add">+ Expense</button><button type="button" class="msoft" data-act="msh" data-id="pick"${c.debts.some(d=>d.left>0.004)?'':' disabled'}>Record payment</button></div>`}
@@ -476,7 +483,7 @@ function detail(o){
   const total=o.expenses.reduce((a,e)=>a+amt(e,o),0);
   const settled=o.expenses.length&&c.debts.every(d=>d.left<=0.004);
   return (ROLE==='editor'?(o.locked?`<div class="lockbar on"><span><b>Locked by ${esc(S.ownerName||'the owner')}.</b> This trip can't be edited.</span></div>`:''):`<div class="lockbar${o.locked?' on':''}"><span>${o.locked?'<b>Locked.</b> This trip can\'t be edited until you unlock it.':settled?'<b>Everyone has settled up.</b> Lock this trip to protect it from accidental edits.':'Lock a trip once it\'s settled to protect it from accidental edits.'}</span><button data-act="lock"${o.locked?' class="pri"':''}>${o.locked?'Unlock trip':'Lock trip'}</button></div>`)+`
-  <fieldset class="lockfs"${o.locked?' disabled':''}>
+  <fieldset class="lockfs onecard"${o.locked?' disabled':''}>
   ${o.kind==='iou'?iouCard(o,c):`  <div class="card"><h2>${esc(o.name||'Untitled outing')}</h2><p class="sub">${esc(fmt(total,C))} spent · ${c.people.length} people</p>
   <div class="grid4"><label>Name<input data-f="name" value="${esc(o.name)}"></label><label>Date<input type="date" data-f="date" value="${esc(o.date)}"></label>
   <label>Currency<input data-f="currency" list="curs" maxlength="3" value="${esc(C)}"></label>
