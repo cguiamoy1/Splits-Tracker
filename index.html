@@ -156,6 +156,10 @@ main.vmain{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .arow span{display:grid;gap:2px}.arow small{font-size:13px;color:var(--mut)}.arow .alc{width:112px;flex:none;text-align:right;font-variant-numeric:tabular-nums}.arow .alc[aria-invalid=true]{border-color:var(--warn)}
 .arow.sumrow{border-bottom:0;font-size:13px}.arow.sumrow .ghost{min-height:36px;padding:0 12px;font-size:13px}
 .claimparts{margin-top:8px;font-size:14px}.claimparts span,.claimparts b{color:var(--ink)}.claimparts i{border-color:var(--line)}
+.sumbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+.sw{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-size:14px}.sw:hover:not(:disabled){border-color:transparent}.sw:active:not(:disabled){transform:none}
+.sw-track{position:relative;width:44px;height:26px;border-radius:999px;background:var(--line);transition:background-color .2s var(--ease);flex:none}.sw-knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);transition:transform .2s var(--ease)}
+.sw[aria-checked=true] .sw-track{background:var(--ruby)}.sw[aria-checked=true] .sw-knob{transform:translateX(18px)}
 .newrow{display:flex;gap:8px;flex-wrap:wrap}.newrow button{flex:1 1 auto}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
@@ -177,7 +181,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let PVF=null,OF=null,XV=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let PVF=null,OF=null,HS=null,XV=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -429,9 +433,11 @@ function summaryView(){
   for(const o of S.outings)for(const d of calc(o).debts){const k=d.from+'>'+d.to,b=(by[o.currency]=by[o.currency]||{}),t=(b[k]=b[k]||{from:d.from,to:d.to,amount:0,paid:0,left:0,n:0,open:0});t.amount+=d.amount;t.paid+=d.paid;t.left+=d.left;t.n++;if(d.left>0.004)t.open++}
   const curs=Object.keys(by);
   if(!curs.length)return '<div class="card empty"><h2>Nothing to summarize yet</h2><p class="mut">Balances show up here once outings have expenses.</p></div>';
-  return oneCurrency(by,curs)+curs.map(C=>{const rows=Object.values(by[C]).sort((a,b)=>b.left-a.left),inn=rows.filter(r=>r.to===ME).reduce((a,r)=>a+r.left,0),out=rows.filter(r=>r.from===ME).reduce((a,r)=>a+r.left,0);
-    return `<div class="card"><h3>${esc(C)} balances</h3><p class="sub">Owed to you: <b>${esc(fmt(r2(inn),C))}</b> · You owe: <b>${esc(fmt(r2(out),C))}</b></p><table class="stack"><thead><tr><th>Who</th><th class="num">Outings</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td><b>${esc(owes(r,nm,MEV()))}</b></td><td class="num">${r.n}${r.open?` <span class="mut">(${r.open} open)</span>`:''}</td><td class="num">${esc(fmt(r.amount,C))}</td><td class="num">${esc(fmt(r.paid,C))}</td><td class="num"><b>${esc(fmt(r2(r.left),C))}</b></td></tr>`).join('')}</tbody></table></div>`}).join('');
+  if(HS===null){try{HS=localStorage.getItem('galaHideSettled')==='1'}catch(e){HS=false}}
+  const hideBar=`<div class="sumbar"><button type="button" class="sw" role="switch" data-act="hideSettled" aria-checked="${HS}"><span class="sw-track"><span class="sw-knob"></span></span>Hide settled people</button></div>`;
+  return hideBar+oneCurrency(by,curs)+curs.map(C=>{const all=Object.values(by[C]).sort((a,b)=>b.left-a.left),rows=HS?all.filter(r=>r.left>0.004):all,inn=rows.filter(r=>r.to===ME).reduce((a,r)=>a+r.left,0),out=rows.filter(r=>r.from===ME).reduce((a,r)=>a+r.left,0);
+    return `<div class="card"><h3>${esc(C)} balances</h3><p class="sub">Owed to you: <b>${esc(fmt(r2(inn),C))}</b> · You owe: <b>${esc(fmt(r2(out),C))}</b></p>${!rows.length?'<p class="mut" style="margin:0">Everyone is settled in '+esc(C)+'.</p>':''}${rows.length?`<table class="stack"><thead><tr><th>Who</th><th class="num">Outings</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td><b>${esc(owes(r,nm,MEV()))}</b></td><td class="num">${r.n}</td><td class="num">${esc(fmt(r.amount,C))}</td><td class="num">${esc(fmt(r.paid,C))}</td><td class="num"><b>${esc(fmt(r2(r.left),C))}</b></td></tr>`).join('')}</tbody></table>`:''}</div>`}).join('');
 }
 function trashView(){
   const tr=(S.trash||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)),on=id=>(S.outings.find(o=>o.id===id)||{}).name;
@@ -583,6 +589,7 @@ document.addEventListener('click',e=>{
   if(a==='delOrg'){if(armed!=='O'+id){armed='O'+id;return render()}armed=null;S.organizers=S.organizers.filter(x=>x.id!==id);return commit()}
   if(!['delExp','delOuting','delFriend','delPay','delStop','purge','restoreBk','claimNo','orgLink','delOrg'].includes(a))armed=null;
   if(a==='tab'){tab=id;return render()}
+  if(a==='hideSettled'){HS=!HS;try{localStorage.setItem('galaHideSettled',HS?'1':'0')}catch(err){}return render()}
   if(a==='oflt'){OF=id;try{localStorage.setItem('galaOF',OF)}catch(err){}return render()}
   if(a==='pick'){sel=id;return render()}
   if(a==='newOuting'){const n={id:nid(),name:'New outing',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
