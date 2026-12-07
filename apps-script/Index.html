@@ -1088,9 +1088,9 @@ function historyHTML(v,as){const PH1=true;if(!as)HSHEET='';
       if(Math.abs(raw)>=0.005)g.ev.push({oid:o.id,date:dt,ord:0,trip,amount:Math.abs(raw),delta:raw,title:iou?(raw>0?I+' borrowed':esc(who)+' borrowed'):(raw>0?My+' share':esc(who)+'’s share'),kind:'add'});
       const cv=(o.covFor||[]).filter(x=>x.payer===who);
       if(cv.length>1){const tot=r2(cv.reduce((t,x)=>t+x.amount,0)),nms=cv.map(x=>x.by==='You'?I:esc(x.by));
-        g.ev.push({oid:o.id,date:dt,ord:0.5,trip:trip+' · covered '+my+' share',amount:tot,delta:-tot,title:nms.slice(0,-1).join(', ')+' and '+nms[nms.length-1]+' paid for '+me,kind:'pay',st:'ok',cover:true,ptitle:'Who paid for '+me,parts:cv.map(x=>({trip:x.by==='You'?I:x.by,amount:x.amount}))})}
-      else for(const x of cv)g.ev.push({oid:o.id,date:dt,ord:0.5,trip:trip+' · covered '+my+' share',amount:x.amount,delta:-x.amount,title:x.by==='You'?I+' covered it':esc(x.by)+' paid for '+me,kind:'pay',st:'ok'});
-      for(const x of (o.covBy||[]).filter(x=>x.payer===who))g.ev.push({oid:o.id,date:dt,ord:0.5,trip:trip+' · covered '+esc(x.who)+'’s share',amount:x.amount,delta:x.amount,title:I+' paid for '+esc(x.who),kind:'add'})}
+        g.ev.push({oid:o.id,date:dt,ord:0.5,trip:trip,amount:tot,delta:-tot,title:nms.slice(0,-1).join(', ')+' and '+nms[nms.length-1]+' paid for '+me,kind:'pay',st:'ok',cover:true,ptitle:'Who paid for '+me,parts:cv.map(x=>({trip:x.by==='You'?I:x.by,amount:x.amount}))})}
+      else for(const x of cv)g.ev.push({oid:o.id,date:dt,ord:0.5,trip:trip,amount:x.amount,delta:-x.amount,title:x.by==='You'?I+' covered it':esc(x.by)+' paid for '+me,kind:'pay',st:'ok'});
+      for(const x of (o.covBy||[]).filter(x=>x.payer===who))g.ev.push({oid:o.id,date:dt,ord:0.5,trip:trip,amount:x.amount,delta:x.amount,title:I+' paid for '+esc(x.who),kind:'add'})}
     for(const x of o.pays||[]){const who=x.mine?x.to:x.from,gg=grp(who,o.cur);
       const same=x.batch&&gg.ev.find(e=>e.batch===x.batch&&e.kind==='pay');
       if(same){same.amount=r2(same.amount+x.amount);same.delta=r2(same.delta+(x.mine?-x.amount:x.amount));same.parts.push({trip,amount:x.amount,oid:o.id});same.oid='';continue}
