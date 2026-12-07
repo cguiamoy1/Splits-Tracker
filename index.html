@@ -185,6 +185,11 @@ tr.sumsub td:first-child{padding-left:28px}tr.sumsub td{font-size:12px}.sumlink{
 .sw{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-size:14px}.sw:hover:not(:disabled){border-color:transparent}.sw:active:not(:disabled){transform:none}
 .sw-track{position:relative;width:44px;height:26px;border-radius:999px;background:var(--line);transition:background-color .2s var(--ease);flex:none}.sw-knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);transition:transform .2s var(--ease)}
 .sw[aria-checked=true] .sw-track{background:var(--ruby)}.sw[aria-checked=true] .sw-knob{transform:translateX(18px)}
+.hist h2{font-size:20px;margin:0}.hist .sub{margin:4px 0 0}
+.hlist{list-style:none;margin:16px 0 0;padding:0}.hlist li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.hlist time{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;padding-top:2px}.hmain{display:grid;gap:2px}.hmain b{font-weight:500}.hmain small{font-size:13px;color:var(--mut)}
+.hamt{display:grid;justify-items:end;gap:4px;font-variant-numeric:tabular-nums}.hamt .pill{font-size:12px}.strike{text-decoration:line-through;color:var(--mut)}
+@media(max-width:600px){.hlist li{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.hlist time{grid-column:1/-1;padding:0;font-size:12px}}
 .paynow-fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;min-height:48px;padding:0 32px;border-radius:999px;font-size:16px;box-shadow:var(--shadow-card)}.paynow-fab:active:not(:disabled){transform:translateX(-50%) scale(.98)}
 .modal{position:fixed;inset:0;z-index:60;display:grid;align-items:end;justify-items:center}.scrim{position:absolute;inset:0;background:rgba(10,8,6,.45)}
 .dlg{position:relative;width:min(100%,560px);max-height:calc(100dvh - 64px);overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.2)}
@@ -585,20 +590,33 @@ function balanceCard(v){
     :`<div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>You\u2019re all paid up</b><small>You don\u2019t owe anyone right now</small></span></div>`;
   return `<div class="tot vcard"><div class="totbar"><span>Your balance</span>${owe.people.length?`<span>${owe.people.length} ${owe.people.length>1?'people':'person'}</span>`:''}</div><div class="totbody">${head}${owed.people.length?`<div class="osec"><div class="tlabel">Owed to you</div>${rows(owed)}</div>`:''}</div></div>`;
 }
+function historyHTML(v){
+  const rows=[];
+  for(const o of v.outings){const trip=o.name||'Outing';
+    for(const x of o.pays||[])rows.push({date:String(x.date||''),trip,cur:o.cur,amount:x.amount,mine:x.mine,who:x.mine?x.to:x.from,st:'ok'});
+    for(const x of o.claims||[])rows.push({date:String(x.at||'').slice(0,10),trip,cur:o.cur,amount:x.amount,mine:true,who:x.to,st:x.status==='rejected'?'rej':'wait'})}
+  rows.sort((a,b)=>b.date.localeCompare(a.date));
+  if(!rows.length)return '<div class="card empty"><h2>No payments yet</h2><p class="mut">Payments you send with Pay now, and payments made to you, show up here with their dates.</p></div>';
+  const tot={};for(const r of rows)if(r.mine&&r.st==='ok')tot[r.cur]=r2((tot[r.cur]||0)+r.amount);
+  const tl=Object.entries(tot).map(([c,n])=>fmt(n,c)).join(' + ');
+  const lab={ok:['Confirmed','Paid'],wait:['Waiting','Partial'],rej:['Not accepted','Unpaid']};
+  return `<div class="card hist"><h2>Payment history</h2><p class="sub">${tl?'You’ve paid <b>'+esc(tl)+'</b> so far (confirmed).':'Nothing confirmed yet.'}</p>
+  <ul class="hlist">${rows.map(r=>`<li><time>${esc(fdate(r.date))}</time><span class="hmain"><b>${r.mine?'You paid '+esc(r.who==='You'?'':r.who):esc(r.who)+' paid you'}</b><small>${esc(r.trip)}</small></span><span class="hamt"><b${r.st==='rej'?' class="strike"':''}>${r.mine?'':'+'}${esc(fmt(r.amount,r.cur))}</b><span class="pill ${lab[r.st][1]}">${lab[r.st][0]}</span></span></li>`).join('')}</ul></div>`;
+}
 function renderViewer(){
   const v=V;
   if(!v||v.access==='none'||!v.outings.length){$('#app').innerHTML=heroHTML('KKB Club','Nothing has been shared with you yet.',[],'')+'<main><div class="card empty"><h2>Nothing to show yet</h2><p class="mut">Once an outing is shared with you, your balance will appear here.</p></div></main>';return}
   const T=Array.isArray(v.totals)?{owe:[],owed:[]}:(v.totals||{owe:[],owed:[]}),owe=(T.owe||[]).filter(t=>t[1]>0.004),owed=(T.owed||[]).filter(t=>t[1]>0.004);
   if(VS===null){try{VS=localStorage.getItem('galaScope')||'all';VP=localStorage.getItem('galaPay')||'all'}catch(e){VS='all';VP='all'}}
   const anyFull=v.outings.some(o=>o.full);
-  const outs=v.outings.map(o=>{let d=o.debts||[],ex=o.expenses||[];if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:!o.full,myDebts:(o.debts||[]).filter(x=>x.you)}}).filter(o=>{if(VP==='all')return true;const m=o.myDebts||[];return VP==='unpaid'?m.some(x=>x.left>0.004):m.length>0&&m.every(x=>x.left<=0.004)});
-  const ctl=`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
+  const outs=v.outings.map(o=>{let d=o.debts||[],ex=o.expenses||[];if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:!o.full,myDebts:(o.debts||[]).filter(x=>x.you)}}).filter(o=>{if(VP==='all'||VP==='history')return true;const m=o.myDebts||[];return VP==='unpaid'?m.some(x=>x.left>0.004):m.length>0&&m.every(x=>x.left<=0.004)});
+  const ctl=`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid'],['history','History']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
   const who=String(v.title||'').replace(/^Hi /,''),pub=v.access==='public';
   const sub=pub?'Shared outings':'Splits from outings with '+(v.owner||'friends');
   if(v.pay&&PAYV===null){PAYV={};gs({action:'payinfo',token:BOOT.token}).then(r=>{PAYV={text:r.text||'',image:okImg(r.image)?r.image:''};renderViewer()}).catch(()=>{})}
   const payCard=owe.length&&PAYV&&(PAYV.text||PAYV.image)?`<div class="card paycard"><div><h3>How to pay ${esc(v.owner||'')}</h3>${PAYV.text?`<p style="white-space:pre-line;margin:6px 0 0">${esc(PAYV.text)}</p>`:''}<p class="sub" style="margin:10px 0 0">After paying, tap <b>Pay now</b>, pick the trips it's for and attach a screenshot.</p></div>${PAYV.image?`<img class="qr" src="${PAYV.image}" alt="Payment QR code">`:''}</div>`:'';
   $('#app').innerHTML=heroHTML(pub?v.title:who+'\u2019s tab',sub,[],'','',pub?'':balanceCard(v))+
-  `<main class="vmain">${PREVIEW?`<div class="note">Preview of ${esc(String(v.title||'').replace(/^Hi /,''))}\u2019s page. Read-only.</div>`:''}${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}<div class="vbar">${ctl}</div>${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>{const open=XV.has(o.id);return `<div class="card trip${open?' open':''}"><button type="button" class="triphead" data-vact="toggle" data-o="${esc(o.id)}" aria-expanded="${open}"><span><h2>${esc(o.name||'Outing')}</h2><p class="sub">${esc(fdate(o.date))}${o.kind==='iou'?(o.total?` · ${esc(fmt(o.total,o.cur))}`:''):o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p></span><span class="chev" aria-hidden="true"></span></button>
+  `<main class="vmain">${PREVIEW?`<div class="note">Preview of ${esc(String(v.title||'').replace(/^Hi /,''))}\u2019s page. Read-only.</div>`:''}${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}<div class="vbar">${ctl}</div>${VP==='history'?historyHTML(v):''}${VP!=='history'&&!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${(VP==='history'?[]:outs).map(o=>{const open=XV.has(o.id);return `<div class="card trip${open?' open':''}"><button type="button" class="triphead" data-vact="toggle" data-o="${esc(o.id)}" aria-expanded="${open}"><span><h2>${esc(o.name||'Outing')}</h2><p class="sub">${esc(fdate(o.date))}${o.kind==='iou'?(o.total?` · ${esc(fmt(o.total,o.cur))}`:''):o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p></span><span class="chev" aria-hidden="true"></span></button>
   <ul class="tsum">${o.myDebts.length?o.myDebts.map(d=>`<li><span class="pill ${esc(d.status)}">${esc(d.label)}</span><i aria-hidden="true"></i><b>${d.left>0.004?esc(fmt(d.left,o.cur))+' left':'Paid'}</b></li>`).join(''):'<li class="none">Nothing owed on this trip</li>'}</ul>
   ${open?`<div class="tripbody">  <h3 class="vh">${o.kind==='iou'?'Repayments':o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
   ${(o.debts||[]).length?`<div class="tw"><table class="vt"><thead><tr><th>Who</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
