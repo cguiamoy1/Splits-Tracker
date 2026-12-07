@@ -67,7 +67,7 @@ button:disabled{opacity:.5;cursor:default}
 .tabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ruby)}
 .themebtn{line-height:1}
 .inst{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:50;background:#1f2a37;color:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.22);display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.4}.inst p{margin:0;flex:1}.inst button{min-height:36px;border-radius:999px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
-::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-old(root){z-index:0}::view-transition-new(root){z-index:1}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:ease-in-out}
 [data-theme=dark] .tot{box-shadow:0 0 0 1px var(--line)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tot{box-shadow:0 0 0 1px var(--line)}}
 @media(max-width:600px){.hero{padding-top:calc(20px + env(safe-area-inset-top))}.hero .in{grid-template-columns:1fr}.tot{min-width:0}}
 </style>
@@ -249,9 +249,8 @@ function syncThemeMeta(){const m=document.querySelector('meta[name=theme-color]'
 function setTheme(t,from){
   const go=()=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('galaTheme',t)}catch(e){}document.querySelectorAll('[data-theme-toggle]').forEach(b=>b.setAttribute('aria-checked',String(t==='dark')));syncThemeMeta()};
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!document.startViewTransition||still||!from)return go();
-  const r=from.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
-  document.startViewTransition(go).ready.then(()=>document.documentElement.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:800,easing:'cubic-bezier(.2,.8,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+  if(!document.startViewTransition||still)return go();
+  document.startViewTransition(go);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-theme-toggle]');if(b){e.stopPropagation();setTheme(isDark()?'light':'dark',b)}},true);
 syncThemeMeta();
