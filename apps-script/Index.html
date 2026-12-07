@@ -834,6 +834,14 @@ function friendPlansHTML(v){
       :`<div class="askplan"><span>Can’t pay it all at once?</span><button type="button" class="ghost" data-vact="prOpen">Ask for a payment plan</button></div>`}
   return cards+ask;
 }
+/* Smooth open/close for collapsible cards and rows on friends' pages. */
+const FOLD_E='cubic-bezier(.2,.8,.2,1)',noMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function foldOpen(el){if(!el||noMotion()||!el.animate)return;const cs=getComputedStyle(el),h=el.scrollHeight,mt=cs.marginTop;el.style.overflow='hidden';
+  const a=el.animate([{height:'0px',marginTop:'0px',opacity:0},{height:h+'px',marginTop:mt,opacity:1}],{duration:300,easing:FOLD_E});a.onfinish=a.oncancel=()=>{el.style.overflow=''};
+  const box=el.closest('.trip,.hlist li');if(box){box.classList.remove('open');requestAnimationFrame(()=>box.classList.add('open'))}}
+function foldClose(el,done){if(!el||noMotion()||!el.animate)return done();el.style.overflow='hidden';const mt=getComputedStyle(el).marginTop;
+  const a=el.animate([{height:el.offsetHeight+'px',marginTop:mt,opacity:1},{height:'0px',marginTop:'0px',opacity:0}],{duration:220,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});a.onfinish=done;
+  const box=el.closest('.trip,.hlist li');if(box)box.classList.remove('open')}
 function historyHTML(v,as){
   // as: a friend's name when the organizer reads someone else's history (third person, rows don't open).
   const I=as?esc(as):'You',My=as?esc(as)+'’s':'Your',my=as?esc(as)+'’s':'your',me=as?esc(as):'you';
@@ -898,8 +906,10 @@ const num=v=>r2(String(v).replace(/[^0-9.\-]/g,''));
 document.addEventListener('click',e=>{
   const va=e.target.closest('[data-vact]');if(va&&mode==='viewer'){const k=va.dataset.vact;if(k==='fillOldest'){let left=num(($('#clAmt')||{}).value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)});return updAlloc()}if(k==='prOpen'){VPR=true;return renderViewer()}
   if(k==='prCancel'){VPR=false;return renderViewer()}
-  if(k==='hx'){const id=va.dataset.k;HX.has(id)?HX.delete(id):HX.add(id);return renderViewer()}
-  if(k==='toggle'){const id=va.dataset.o;XV.has(id)?XV.delete(id):XV.add(id);return renderViewer()}if(k==='paynow'){CLM={key:'',amt:''};vmsg='';DLGIN=true}if(k==='claim'){const ox=(V.outings||[]).find(x=>x.id===va.dataset.o);CLM={key:va.dataset.to+'|'+(ox?ox.cur:''),pre:va.dataset.o,amt:va.dataset.amt};VT='payments';window.scrollTo(0,0);vmsg=''}if(k==='cancelClaim')return closePay();return renderViewer()}
+  if(k==='hx'){const id=va.dataset.k,find=()=>[...document.querySelectorAll('[data-vact=hx]')].find(b=>b.dataset.k===id)?.closest('li')?.querySelector('.hbody');
+    if(HX.has(id))return foldClose(find(),()=>{HX.delete(id);renderViewer()});HX.add(id);renderViewer();return foldOpen(find())}
+  if(k==='toggle'){const id=va.dataset.o,find=()=>[...document.querySelectorAll('[data-vact=toggle]')].find(b=>b.dataset.o===id)?.closest('.trip')?.querySelector('.tripbody');
+    if(XV.has(id))return foldClose(find(),()=>{XV.delete(id);renderViewer()});XV.add(id);renderViewer();return foldOpen(find())}if(k==='paynow'){CLM={key:'',amt:''};vmsg='';DLGIN=true}if(k==='claim'){const ox=(V.outings||[]).find(x=>x.id===va.dataset.o);CLM={key:va.dataset.to+'|'+(ox?ox.cur:''),pre:va.dataset.o,amt:va.dataset.amt};VT='payments';window.scrollTo(0,0);vmsg=''}if(k==='cancelClaim')return closePay();return renderViewer()}
   const pvb=e.target.closest('[data-pv]');if(pvb&&mode==='viewer'){PV=pvb.dataset.pv;return renderViewer()}
   const vtb=e.target.closest('[data-vt]');if(vtb&&mode==='viewer'){VT=vtb.dataset.vt;CLM=null;vmsg='';renderViewer();window.scrollTo(0,0);return}
   const vp=e.target.closest('[data-vp]');if(vp&&mode==='viewer'){VP=vp.dataset.vp;try{localStorage.setItem('galaPay',VP)}catch(err){}return renderViewer()}
