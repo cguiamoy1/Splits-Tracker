@@ -148,6 +148,34 @@ export class Tracker extends DurableObject {
     }
     return { ch: out, blocked };
   }
+  // What a friend still owes `to` on one trip (after confirmed payments).
+  owesOn(S, o, fid, to) {
+    L.setS(S);
+    return r2(L.calc(o).debts.filter(d => d.from === fid && d.to === to && !d.refund).reduce((t, d) => t + Math.max(0, d.left), 0));
+  }
+  // A friend's credit (money paid beyond everything they owed you) pays down whatever they owe you next, oldest first.
+  applyCredits(S) {
+    const lines = [];
+    for (const f of S.friends) {
+      const cr = f.credit || {};
+      for (const cur of Object.keys(cr)) {
+        let left = r2(+cr[cur] || 0); if (left <= 0.004) { delete cr[cur]; continue; }
+        const outs = S.outings.filter(o => o.currency === cur && (o.people || []).includes(f.id)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        for (const o of outs) {
+          if (left <= 0.004) break;
+          const owe = this.owesOn(S, o, f.id, 'me'); if (owe <= 0.004) continue;
+          const x = r2(Math.min(owe, left));
+          o.payments.push({ id: 'k' + uid(), personId: f.id, to: 'me', amount: x, date: today(), note: 'Paid from credit', credit: true });
+          o.rev = (o.rev || 0) + 1; left = r2(left - x); lines.push('Used ' + x + ' of ' + f.name + '\u2019s credit on ' + (o.name || o.note || 'a trip'));
+        }
+        if (left <= 0.004) delete cr[cur]; else cr[cur] = left;
+        f.credit = cr; f.rev = (f.rev || 0) + 1;
+      }
+      if (f.credit && !Object.keys(f.credit).length) delete f.credit;
+    }
+    return lines;
+  }
+
   applyChanges(list, map, conflicts) {
     for (const id in map) {
       const ch = map[id], i = list.findIndex(x => x.id === id), curRev = i >= 0 ? (list[i].rev || 0) : 0;
@@ -240,15 +268,35 @@ export class Tracker extends DurableObject {
       const to = String(req.to || 'me');
       const allocs = (Array.isArray(req.allocs) && req.allocs.length ? req.allocs : [{ outingId: req.outingId, amount: req.amount }])
         .map(a => ({ o: S.outings.find(x => x.id === a.outingId), amount: r2(a.amount) })).filter(a => a.amount > 0);
-      if (!allocs.length) throw new Error('Enter the amount you paid.');
+      if (!allocs.length && !(Number(req.extra) > 0)) throw new Error('Enter the amount you paid.');
       if (allocs.length > 20) throw new Error('Split the payment across fewer trips.');
       for (const a of allocs) if (!a.o || !a.o.shared || !a.o.people.includes(friend.id)) throw new Error('This payment could not be recorded.');
       if (new Set(allocs.map(a => a.o.currency)).size > 1) throw new Error('A payment can only cover trips in one currency.');
-      const group = allocs.length > 1 ? uid() : '', base = { from: friend.id, to, method: String(req.method || '').slice(0, 30), note: String(req.note || '').slice(0, 200), at: now(), status: 'pending', proof: false };
-      const made = allocs.map(a => Object.assign({ id: uid(), outingId: a.o.id, amount: a.amount }, base, group ? { group, total: r2(allocs.reduce((t, x) => t + x.amount, 0)) } : {}));
+      // Anything paid beyond the trips they picked goes to the rest of what they owe this person, oldest first; past that it's credit (only when paying the owner).
+      const cur = allocs.length ? allocs[0].o.currency : String(req.cur || '').slice(0, 3);
+      let extra = r2(Math.max(0, Number(req.extra) || 0));
+      if (extra > 0) {
+        if (!cur) throw new Error('This payment could not be recorded.');
+        const outs = S.outings.filter(o => o.shared && o.currency === cur && (o.people || []).includes(friend.id)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        for (const o of outs) {
+          if (extra <= 0.004) break;
+          const taken = allocs.filter(a => a.o.id === o.id).reduce((t, a) => t + a.amount, 0);
+          const room = r2(this.owesOn(S, o, friend.id, to) - taken); if (room <= 0.004) continue;
+          const x = r2(Math.min(room, extra)); const ex = allocs.find(a => a.o.id === o.id);
+          if (ex) ex.amount = r2(ex.amount + x); else allocs.push({ o, amount: x });
+          extra = r2(extra - x);
+        }
+        if (extra > 0.004 && to !== 'me') throw new Error('That\u2019s more than you owe this person.');
+      }
+      if (allocs.length + (extra > 0.004 ? 1 : 0) > 20) throw new Error('Split the payment across fewer trips.');
+      const parts = allocs.length + (extra > 0.004 ? 1 : 0);
+      const group = parts > 1 ? uid() : '', base = { from: friend.id, to, method: String(req.method || '').slice(0, 30), note: String(req.note || '').slice(0, 200), at: now(), status: 'pending', proof: false };
+      const total = r2(allocs.reduce((t, x) => t + x.amount, 0) + (extra > 0.004 ? extra : 0));
+      const made = allocs.map(a => Object.assign({ id: uid(), outingId: a.o.id, amount: a.amount }, base, group ? { group, total } : {}));
+      if (extra > 0.004) made.push(Object.assign({ id: uid(), outingId: '', credit: true, cur, amount: extra }, base, group ? { group, total } : {}));
       if (isImg(req.image)) { const key = group || made[0].id; this.put('proof:' + key, req.image); made.forEach(c => { c.proof = true; c.proofKey = key; }); }
       S.claims.push(...made); this.save(S);
-      this.log(friend.name + ' (friend)', made.map(c => 'Said they paid ' + c.amount + ' for ' + (S.outings.find(o => o.id === c.outingId) || {}).name));
+      this.log(friend.name + ' (friend)', made.map(c => 'Said they paid ' + c.amount + (c.credit ? ' extra (credit)' : ' for ' + (S.outings.find(o => o.id === c.outingId) || {}).name)));
       return { ok: true, view: this.view(S, req.token) };
     }
     if (role.kind === 'viewer') throw new Error('Only the owner or a co-organizer can make changes.');
@@ -265,17 +313,19 @@ export class Tracker extends DurableObject {
         if (v === null) { if (i >= 0) S.trash.splice(i, 1); } else if (i >= 0) S.trash[i] = v; else S.trash.push(v);
       }
       S.trash.sort((a, b) => (b.at || 0) - (a.at || 0)); S.trash = S.trash.slice(0, MAX_TRASH); this.prune(S);
+      const credLines = this.applyCredits(S);
       if (role.kind === 'owner' && ch.settings) { S.publicLevel = ch.settings.publicLevel || 'none'; S.ownerName = ch.settings.ownerName || 'Charlie'; }
       this.backup(); this.save(S);
-      this.log(role.who, this.summarize(before, ch));
+      this.log(role.who, this.summarize(before, ch).concat(credLines));
       return { state: this.forRole(S, role), conflicts };
     }
     if (req.action === 'views') return { ok: true };
     if (req.action === 'rate') return { rates: await this.rates(req.from, req.to), at: now() };
     if (req.action === 'resolve') {
       const first = S.claims.find(x => x.id === req.id);
-      if (!first || !allowed(first.outingId)) throw new Error('Payment claim not found.');
-      const list = first.group ? S.claims.filter(x => x.group === first.group && allowed(x.outingId) && x.status === 'pending') : [first], lines = [];
+      const okFor = c => c.credit ? role.kind === 'owner' : allowed(c.outingId);
+      if (!first || !okFor(first)) throw new Error('Payment claim not found.');
+      const list = first.group ? S.claims.filter(x => x.group === first.group && okFor(x) && x.status === 'pending') : [first], lines = [];
       // The organizer may correct what the friend typed before confirming.
       const fix = {};
       if (req.ok && req.amounts && typeof req.amounts === 'object') {
@@ -294,6 +344,11 @@ export class Tracker extends DurableObject {
           c.amount = fix[c.id];
         }
         if (req.ok && c.status !== 'confirmed' && c.amount <= 0) { c.status = 'confirmed'; c.resolvedAt = now(); c.resolvedBy = role.who; continue; }
+        if (c.credit) {
+          if (req.ok && c.status !== 'confirmed') { const f = S.friends.find(x => x.id === c.from); if (f) { f.credit = f.credit || {}; f.credit[c.cur] = r2((+f.credit[c.cur] || 0) + c.amount); f.rev = (f.rev || 0) + 1; } c.status = 'confirmed'; }
+          else if (!req.ok) c.status = 'rejected';
+          c.resolvedAt = now(); c.resolvedBy = role.who; lines.push((req.ok ? 'Confirmed' : 'Rejected') + ' ' + c.amount + ' extra as credit'); continue;
+        }
         const o = S.outings.find(x => x.id === c.outingId);
         if (req.ok && c.status !== 'confirmed') {
           if (!o) continue;
@@ -303,6 +358,7 @@ export class Tracker extends DurableObject {
         c.resolvedAt = now(); c.resolvedBy = role.who;
         lines.push((req.ok ? 'Confirmed' : 'Rejected') + ' a payment of ' + c.amount + (o ? ' for ' + o.name : ''));
       }
+      lines.push(...this.applyCredits(S));
       this.save(S);
       this.log(role.who, lines);
       return { state: this.forRole(S, role) };
