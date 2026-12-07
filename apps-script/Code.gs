@@ -119,7 +119,7 @@ function load_() {
   for (let i = 1; i < v.length; i++) {
     const [r, id, , name, date, cur, , , d] = v[i], D = det(d);
     if (r === 'Friend') S.friends.push({ id: String(id), name: String(name), access: D.access || 'own', token: D.token || '', rev: D.rev || 0 });
-    else if (r === 'Outing') { const o = { id: String(id), name: String(name), date: day(date), currency: String(cur || 'CAD'), shared: !!D.shared, locked: !!D.locked, access: D.access || {}, stops: D.stops || [], rev: D.rev || 0, people: [], expenses: [], covers: [], payments: [] }; S.outings.push(o); O[o.id] = o; }
+    else if (r === 'Outing') { const o = { id: String(id), name: String(name), date: day(date), currency: String(cur || 'CAD'), shared: !!D.shared, locked: !!D.locked, access: D.access || {}, stops: D.stops || [], rev: D.rev || 0, people: [], expenses: [], covers: [], payments: [] }; if (D.kind === 'iou') { o.kind = 'iou'; o.dir = D.dir === 'borrowed' ? 'borrowed' : 'lent'; o.note = String(D.note || ''); } S.outings.push(o); O[o.id] = o; }
     else if (r === 'Organizer') S.organizers.push({ id: String(id), name: String(name), token: D.token || '', trips: D.trips || [], rev: D.rev || 0 });
     else if (r === 'Claim' && D.id) S.claims.push(D);
     else if (r === 'Trash' && D.id) S.trash.push(D);
@@ -135,6 +135,7 @@ function load_() {
     else if (r === 'Payment') o.payments.push(Object.assign({ id: String(id), personId: String(person), to: D.to || 'me', amount: Number(amt) || 0, date: day(date) }, D.claimId ? { claimId: D.claimId } : {}));
   }
   S.hasPay = PropertiesService.getScriptProperties().getProperty('HAS_PAY') === '1';
+  S.iou = true; // tells the page this server can store IOUs
   return S;
 }
 
@@ -146,7 +147,7 @@ function save_(S) {
   for (const f of S.friends) rows.push(['Friend', f.id, '', f.name, '', '', '', '', JSON.stringify({ access: f.access, token: f.token, rev: f.rev || 0 })]);
   for (const g of S.organizers || []) rows.push(['Organizer', g.id, '', g.name, '', '', '', '', JSON.stringify({ token: g.token, trips: g.trips || [], rev: g.rev || 0 })]);
   for (const o of S.outings) {
-    rows.push(['Outing', o.id, '', o.name, o.date, o.currency, '', '', JSON.stringify({ shared: !!o.shared, locked: !!o.locked, access: o.access || {}, stops: o.stops || [], rev: o.rev || 0 })]);
+    rows.push(['Outing', o.id, '', o.name, o.date, o.currency, '', '', JSON.stringify(Object.assign({ shared: !!o.shared, locked: !!o.locked, access: o.access || {}, stops: o.stops || [], rev: o.rev || 0 }, o.kind === 'iou' ? { kind: 'iou', dir: o.dir === 'borrowed' ? 'borrowed' : 'lent', note: String(o.note || '').slice(0, 60) } : {}))]);
     for (const p of o.people) rows.push(['Attendee', '', o.id, nm(p), '', '', '', p, '']);
     for (const e of o.expenses) rows.push(['Expense', e.id, o.id, e.name, '', o.currency, Number(e.amount) || 0, '', JSON.stringify(Object.assign(e.included ? { included: e.included } : { excluded: e.excluded || [] }, e.stop ? { stop: e.stop } : {}, e.paidBy && e.paidBy !== 'me' ? { paidBy: e.paidBy } : {}, xfields_(e)))]);
     for (const c of o.covers) rows.push(['Cover', c.id, o.id, 'Covers ' + nm(c.personId), '', o.currency, '', c.personId, JSON.stringify({ expenseId: c.expenseId || '', coverers: c.coverers || [], mode: c.mode, amounts: c.amounts || {} })]);

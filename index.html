@@ -129,6 +129,8 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--card);border
 .vt .who{display:block;font-weight:500}.vt .vmeta{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:4px}.vt .vmeta .pill{font-size:13px;color:var(--mut)}
 .vt .sm{min-height:32px;padding:0 14px;border-radius:999px;font-size:13px}.exsub{display:block;font-size:12px;line-height:1.4;color:var(--mut);margin-top:2px}.vt td.num .exsub{white-space:nowrap}
 @media(max-width:600px){.vt{font-size:13px}.vt th{font-size:12px}.vt th,.vt td{padding:10px 6px}.tw{margin:0 -6px}.vt .xitems{padding-left:16px}}
+.vnote{font-size:13px;color:var(--mut);flex:1 1 100%;order:3}
+.newrow{display:flex;gap:8px;flex-wrap:wrap}.newrow button{flex:1 1 auto}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 </style>
@@ -180,7 +182,7 @@ function mergeServer(st,sent,conf){
     S[k]=res}
   const lt=byId(S.trash);S.trash=(st.trash||[]).filter(t=>!(sent.t[t.id]&&!lt[t.id])).concat((S.trash||[]).filter(t=>!(st.trash||[]).some(x=>x.id===t.id)&&!sent.t[t.id]));
   if(S.publicLevel===sent.s.publicLevel)S.publicLevel=st.publicLevel;if((S.ownerName||'Charlie')===sent.s.ownerName)S.ownerName=st.ownerName;
-  S.claims=st.claims||[];S.hasPay=st.hasPay;
+  S.claims=st.claims||[];S.hasPay=st.hasPay;S.iou=st.iou;
   saved=clone(st);
   if(conf.length){const names=conf.map(id=>(st.outings.find(o=>o.id===id)||st.friends.find(f=>f.id===id)||{}).name||'an item').join(', ');
     note=`Your latest change to ${names} wasn't saved because someone else changed it at the same time${ROLE==='editor'?' or the trip is locked':''}. You're seeing the current version now, so redo your change if it's still needed.`}
@@ -236,17 +238,37 @@ function render(){
   const yo=outstanding('out');
   if(ROLE==='editor'){$('#app').innerHTML=heroHTML('Gala Payment Tracker','Co-organizer: '+(S.me||'')+'. You can edit the trips '+(S.ownerName||'the owner')+' shared with you.',[],'')+`<main>${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${outingsView()}</main>`;return}
   if(tab==='friends'&&PAY===null&&!payLoading)loadPay();
-  $('#app').innerHTML=heroHTML('Gala Payment Tracker',(n?`${n} outing${n>1?'s':''} · ${S.friends.length} friend${S.friends.length===1?'':'s'}`:'Track who came, what it cost and who has paid whom back')+(yo.length?' · You owe '+yo.map(([c,v])=>fmt(v,c)).join(' + '):''),outstanding('in'),'Still owed to you')+
+  $('#app').innerHTML=heroHTML('Gala Payment Tracker',(n?`${[[S.outings.filter(o=>o.kind!=='iou').length,'outing'],[S.outings.filter(o=>o.kind==='iou').length,'IOU']].filter(([k])=>k).map(([k,w])=>k+' '+w+(k>1?'s':'')).join(' · ')} · ${S.friends.length} friend${S.friends.length===1?'':'s'}`:'Track who came, what it cost and who has paid whom back')+(yo.length?' · You owe '+yo.map(([c,v])=>fmt(v,c)).join(' + '):''),outstanding('in'),'Still owed to you')+
     `<main>${pendingOffer?`<div class="note"><b>You have changes from ${esc(new Date(pendingOffer.at).toLocaleString())} that never synced.</b><div class="row" style="margin-top:8px"><button class="pri" data-act="syncPending">Sync them now</button><button data-act="dropPending">Discard them</button></div></div>`:''}${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${tab==='outings'?outingsView():tab==='summary'?summaryView():tab==='trash'?trashView():friendsView()}</main>`;
   resolveNames();
 }
 function outingsView(){
   const list=S.outings.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   if(!cur())sel=list[0]?.id||null;
-  if(!list.length)return claimsCard()+(ROLE==='editor'?`<div class="card empty"><h2>No trips yet</h2><p class="mut">No trips have been shared with you for editing yet.</p></div>`:`<div class="card empty"><h2>No outings yet</h2><p class="mut">Add your first gala or trip, pick who went, then log what you paid for.</p><button class="pri" data-act="newOuting">+ New outing</button></div>`);
-  return claimsCard()+`<div class="split"><aside class="olist">${ROLE==='editor'?'':'<button class="pri" data-act="newOuting">+ New outing</button>'}${list.map(o=>{
+  if(!list.length)return claimsCard()+(ROLE==='editor'?`<div class="card empty"><h2>No trips yet</h2><p class="mut">No trips have been shared with you for editing yet.</p></div>`:`<div class="card empty"><h2>No outings yet</h2><p class="mut">Add your first gala or trip, pick who went, then log what you paid for.</p><div class="newrow" style="justify-content:center"><button class="pri" data-act="newOuting">+ New outing</button>${S.iou?'<button data-act="newIou">+ New IOU</button>':''}</div></div>`);
+  return claimsCard()+`<div class="split"><aside class="olist">${ROLE==='editor'?'':`<div class="newrow"><button class="pri" data-act="newOuting">+ New outing</button>${S.iou?'<button data-act="newIou">+ New IOU</button>':''}</div>`}${list.map(o=>{
     const c=calc(o),left=c.debts.reduce((a,d)=>a+Math.max(0,d.left),0);
-    return `<button class="oitem" data-act="pick" data-id="${o.id}" aria-current="${o.id===sel}"><b>${esc(o.name||'Untitled outing')}${o.shared?'<span class="badge">Shared</span>':''}</b><span>${esc(fdate(o.date))} · ${left>0?esc(fmt(left,o.currency))+' left':'Settled'}</span></button>`}).join('')}</aside><section>${detail(cur())}</section></div>`;
+    return `<button class="oitem" data-act="pick" data-id="${o.id}" aria-current="${o.id===sel}"><b>${esc(o.kind==='iou'?iouTitle(o):o.name||'Untitled outing')}${o.kind==='iou'?'<span class="badge">IOU</span>':o.shared?'<span class="badge">Shared</span>':''}</b><span>${esc(fdate(o.date))} · ${left>0?esc(fmt(left,o.currency))+' left':'Settled'}</span></button>`}).join('')}</aside><section>${detail(cur())}</section></div>`;
+}
+/* ---------- IOUs: a loan between you and one friend, outside any outing ---------- */
+const iouTitle=o=>{const e=o.expenses[0]||{},n=o.people[0]?nm(o.people[0]):'Pick a friend',you=ROLE==='editor'?nm(ME):'you';return ((o.dir==='borrowed'?(ROLE==='editor'?nm(ME):'You')+' borrowed from '+n:n+' borrowed from '+you))+(o.note?' \u00b7 '+o.note:'')};
+function syncIou(o){
+  const fid=o.people[0]||'';if(!o.expenses[0])o.expenses[0]={id:nid(),name:'Loan',amount:0};const e=o.expenses[0];
+  e.name=o.note||(o.dir==='borrowed'?'Borrowed':'Loan');e.paidBy=o.dir==='borrowed'?fid:ME;e.included=o.dir==='borrowed'?[ME]:[fid];delete e.excluded;delete e.mode;
+  o.name=iouTitle(o);if(o.shared&&fid)o.access={[fid]:'own'};
+}
+function iouCard(o,c){
+  const e=o.expenses[0]||{},fid=o.people[0]||'',f=fr(fid),C=o.currency;
+  return `<div class="card"><h2>${esc(iouTitle(o))}</h2><p class="sub">${esc(fdate(o.date))}${+e.amount?' \u00b7 '+esc(fmt(+e.amount,C)):''}</p>
+  <div class="grid4">
+  <label>Friend<select data-iou="friend">${fid?'':'<option value="">Pick a friend</option>'}${S.friends.map(x=>`<option value="${x.id}"${x.id===fid?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <label>Who borrowed<select data-iou="dir"><option value="lent">They borrowed from you</option><option value="borrowed"${o.dir==='borrowed'?' selected':''}>You borrowed from them</option></select></label>
+  <label>Amount<input data-iou="amount" inputmode="decimal" value="${esc(+e.amount?e.amount:'')}" placeholder="0"></label>
+  <label>Currency<input data-f="currency" list="curs" maxlength="3" value="${esc(C)}"></label>
+  <label>Date<input type="date" data-f="date" value="${esc(o.date)}"></label>
+  <label>What for (optional)<input data-iou="note" maxlength="60" value="${esc(o.note||'')}" placeholder="e.g. Concert tickets"></label>
+  ${ROLE==='editor'?'':`<label>Who can see it<select data-f="shared"><option value="0"${o.shared?'':' selected'}>Private, only you</option><option value="1"${o.shared?' selected':''}>Shared with ${esc(f?f.name:'them')}</option></select></label>`}</div>
+  ${ROLE==='editor'?'':`<form class="row" data-form="iouFriend" style="margin-top:12px"><input name="n" placeholder="Not listed? Add a friend" maxlength="40"><button>Add friend</button></form>`}</div>`;
 }
 function detail(o){
   if(pendFor!==o.id){pend=[];pendFor=o.id}
@@ -255,7 +277,7 @@ function detail(o){
   const settled=o.expenses.length&&c.debts.every(d=>d.left<=0.004);
   return (ROLE==='editor'?(o.locked?`<div class="lockbar on"><span><b>Locked by ${esc(S.ownerName||'the owner')}.</b> This trip can't be edited.</span></div>`:''):`<div class="lockbar${o.locked?' on':''}"><span>${o.locked?'<b>Locked.</b> This trip can\'t be edited until you unlock it.':settled?'<b>Everyone has settled up.</b> Lock this trip to protect it from accidental edits.':'Lock a trip once it\'s settled to protect it from accidental edits.'}</span><button data-act="lock"${o.locked?' class="pri"':''}>${o.locked?'Unlock trip':'Lock trip'}</button></div>`)+`
   <fieldset class="lockfs"${o.locked?' disabled':''}>
-  <div class="card"><h2>${esc(o.name||'Untitled outing')}</h2><p class="sub">${esc(fmt(total,C))} spent · ${c.people.length} people</p>
+  ${o.kind==='iou'?iouCard(o,c):`  <div class="card"><h2>${esc(o.name||'Untitled outing')}</h2><p class="sub">${esc(fmt(total,C))} spent · ${c.people.length} people</p>
   <div class="grid4"><label>Name<input data-f="name" value="${esc(o.name)}"></label><label>Date<input type="date" data-f="date" value="${esc(o.date)}"></label>
   <label>Currency<input data-f="currency" list="curs" maxlength="3" value="${esc(C)}"></label>
   ${ROLE==='editor'?'':`<label>Who can see it<select data-f="shared"><option value="0"${o.shared?'':' selected'}>Private, only you</option><option value="1"${o.shared?' selected':''}>Shared with friends</option></select></label>`}</div>
@@ -278,14 +300,15 @@ function detail(o){
   <button data-act="addCover"${friends.length?'':' disabled'}>+ Cover someone's share</button></div>
 
   ${(o.stops||[]).length&&o.expenses.length?stopTally(o,c):''}
-  <div class="card"><h3>Balances</h3>
-  <table class="stack"><thead><tr><th>Person</th><th class="num">Share</th><th class="num">Paid for the group</th></tr></thead><tbody>
+`}
+  <div class="card"><h3>${o.kind==='iou'?'Repayments':'Balances'}</h3>
+  ${o.kind==='iou'?'':`<table class="stack"><thead><tr><th>Person</th><th class="num">Share</th><th class="num">Paid for the group</th></tr></thead><tbody>
   ${c.people.map(p=>`<tr><td><b>${esc(nm(p))}</b></td><td class="num">${esc(fmt(c.rows[p].owed,C))}</td><td class="num">${esc(fmt(c.rows[p].spent,C))}</td></tr>`).join('')}</tbody></table>
-  <h3 class="vh">Who owes whom</h3>
+  <h3 class="vh">Who owes whom</h3>`}
   ${c.debts.length?`<table class="stack"><thead><tr><th>Who</th><th class="num">Owes</th><th class="num">Paid</th><th class="num">Left</th><th>Status</th><th>Record payment</th></tr></thead><tbody>${c.debts.map(d=>{const pays=o.payments.filter(x=>(x.personId===d.from&&payTo(x)===d.to)||(x.personId===d.to&&payTo(x)===d.from));return `<tr><td><b>${esc(owes(d,nm,MEV()))}</b>${pays.length?`<div class="pays">${pays.map(x=>`<span class="pay">${esc(fmt(x.amount,C))} · ${esc(fdate(x.date))}${x.personId!==d.from?' (reverse)':''} <button class="rm" data-act="delPay" data-id="${x.id}">${armed===x.id?'Confirm remove':'Remove'}</button></span>`).join('')}</div>`:''}</td>
   <td class="num">${esc(fmt(d.amount,C))}</td><td class="num">${esc(fmt(d.paid,C))}</td><td class="num"><b>${esc(fmt(d.left,C))}</b></td><td><span class="pill ${d.status}">${d.status}</span></td>
   <td>${d.left>0.004?`<form class="row" data-form="pay" data-p="${d.from}" data-to="${d.to}"><input name="a" inputmode="decimal" placeholder="Amount" style="flex:1 1 90px"><button>Log</button><button type="button" class="pri" data-act="payFull" data-p="${d.from}" data-to="${d.to}">Paid in full</button></form>`:'<span class="mut">Settled</span>'}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">No one owes anyone yet.</p>'}</div>
-  ${ROLE==='editor'?'':`<button class="ghost danger" data-act="delOuting" data-id="${o.id}">${armed===o.id?'Confirm: move to trash':'Delete outing'}</button>`}</fieldset>`;
+  ${ROLE==='editor'?'':`<button class="ghost danger" data-act="delOuting" data-id="${o.id}">${armed===o.id?'Confirm: move to trash':o.kind==='iou'?'Delete IOU':'Delete outing'}</button>`}</fieldset>`;
 }
 function expRow(o,c,e){
   const C=o.currency,ec=ecur(e,o),md=e.mode||'equal',sh=sharers(e,c.people),sp=c.per[e.id]||{},id=e.id;
@@ -410,14 +433,14 @@ function renderViewer(){
   if(VS===null){try{VS=localStorage.getItem('galaScope')||'all';VP=localStorage.getItem('galaPay')||'all'}catch(e){VS='all';VP='all'}}
   const anyFull=v.outings.some(o=>o.full),mineOnly=VS==='mine'||!anyFull;
   const outs=v.outings.map(o=>{let d=o.debts||[],ex=o.expenses||[];if(mineOnly){d=d.filter(x=>x.you);ex=ex.filter(x=>x.mine!==false)}if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:mineOnly||!o.full}}).filter(o=>VP==='all'||o.debts.length);
-  const ctl=(anyFull?`<label class="vf">Show<select id="vs"><option value="all">All splits</option><option value="mine"${VS==='mine'?' selected':''}>My splits</option></select></label>`:'')+`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
+  const ctl=`<label class="vf">Show<select id="vs"><option value="all">All splits</option><option value="mine"${VS==='mine'&&anyFull?' selected':''}>My splits</option></select></label>`+(anyFull?'':`<span class="vnote">Only your own splits are shared with you</span>`)+`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
   const sub=owed.length?'Owed to you: '+owed.map(([c,x])=>fmt(x,c)).join(' + '):'Your balances from our outings.';
   if(v.pay&&PAYV===null){PAYV={};gs({action:'payinfo',token:BOOT.token}).then(r=>{PAYV={text:r.text||'',image:okImg(r.image)?r.image:''};renderViewer()}).catch(()=>{})}
   const payCard=owe.length&&PAYV&&(PAYV.text||PAYV.image)?`<div class="card paycard"><div><h3>How to pay ${esc(v.owner||'')}</h3>${PAYV.text?`<p style="white-space:pre-line;margin:6px 0 0">${esc(PAYV.text)}</p>`:''}<p class="sub" style="margin:10px 0 0">After paying, tap <b>I paid</b> next to the amount and attach a screenshot.</p></div>${PAYV.image?`<img class="qr" src="${PAYV.image}" alt="Payment QR code">`:''}</div>`:'';
   $('#app').innerHTML=heroHTML(v.title,sub,owe.length?owe:[],owe.length?'You still owe':(owed.length?'You owe nothing':''))+
   `<main>${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}<div class="vbar">${ctl}</div>${payCard}${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>`<div class="card"><h2>${esc(o.name||'Outing')}</h2>
-  <p class="sub">${esc(fdate(o.date))}${o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p>
-  <h3 class="vh">${o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
+  <p class="sub">${esc(fdate(o.date))}${o.kind==='iou'?(o.total?` · ${esc(fmt(o.total,o.cur))}`:''):o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p>
+  <h3 class="vh">${o.kind==='iou'?'Repayments':o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
   ${(o.debts||[]).length?`<div class="tw"><table class="vt"><thead><tr><th>Who</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
   ${o.debts.map(d=>`<tr${d.you?' class="me"':''}><td><span class="who">${esc(d.label)}</span><span class="vmeta"><span class="pill ${esc(d.status)}">${esc(d.status)}</span>${d.fromMe&&d.left>0.004?`<button class="pri sm" data-vact="claim" data-o="${esc(o.id)}" data-to="${esc(d.toId)}" data-amt="${d.left}">I paid</button>`:''}</span></td><td class="num mut">${esc(fmt(d.amount,o.cur))}</td><td class="num mut">${esc(fmt(d.paid,o.cur))}</td><td class="num"><b>${esc(fmt(d.left,o.cur))}</b></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">${VP==='all'?'Nothing owed on this outing.':'Nothing '+VP+' on this outing.'}</p>`}
   ${(o.claims||[]).length?`<ul class="clist">${o.claims.map(x=>`<li class="${x.status==='rejected'?'rej':''}">${x.status==='rejected'?'<b>Not accepted:</b>':'<b>Waiting for confirmation:</b>'} you said you paid ${esc(x.to==='You'?'':x.to)} ${esc(fmt(x.amount,o.cur))}${x.method?' via '+esc(x.method):''} on ${esc(String(x.at).slice(0,10))}.${x.status==='rejected'?' Please check with '+esc(x.to)+'.':''}</li>`).join('')}</ul>`:''}
@@ -428,7 +451,7 @@ function renderViewer(){
   <div class="row" style="margin-top:12px"><button class="pri" type="submit">Send</button><button type="button" class="ghost" data-vact="cancelClaim">Cancel</button><span id="clMsg" class="warn"></span></div>
   <p class="sub" style="margin:8px 0 0">It shows as paid once it's confirmed.</p></form>`:''}
   ${o.covers?.length?`<ul class="covers">${o.covers.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-  ${o.expenses?.length?`<h3 class="vh">${o.mineOnly?'Your expenses':'Expenses'}</h3><div class="tw"><table class="vt"><thead><tr><th>Expense</th><th class="num">${o.expenses.every(e=>e.each!=null)?'Each':'Your share'}</th><th class="num">Total</th></tr></thead><tbody>${o.expenses.map(e=>`<tr><td><span class="who">${esc(e.name)}</span>${e.stop?`<span class="exsub">${esc(e.stop)}</span>`:''}${e.payer?`<span class="exsub">Paid by ${esc(e.payer)}</span>`:''}<span class="exsub">Split between ${esc(e.who?e.who.join(', '):e.n+' people')}${e.mode==='shares'?' (by shares)':''}</span>${e.items&&e.items.length?`<ul class="xitems">${e.items.map(i=>`<li>${esc(i.name)} ${esc(fmt(i.amount,e.orig?e.orig.cur:o.cur))}${i.who.length?' \u00b7 '+esc(i.who.join(', ')):''}</li>`).join('')}${e.fees?`<li>Tax, service and tip ${esc(fmt(e.fees,e.orig?e.orig.cur:o.cur))}, split equally</li>`:''}</ul>`:''}</td><td class="num">${e.each!=null?esc(fmt(e.each,o.cur)):e.yours!=null?esc(fmt(e.yours,o.cur)):'<span class="mut">Varies</span>'}</td><td class="num">${esc(fmt(e.amount,o.cur))}${e.orig?`<span class="exsub">${esc(fmt(e.orig.amount,e.orig.cur))} at ${esc(String(e.orig.rate))}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`).join('')}</main>`;
+  ${o.expenses?.length&&o.kind!=='iou'?`<h3 class="vh">${o.mineOnly?'Your expenses':'Expenses'}</h3><div class="tw"><table class="vt"><thead><tr><th>Expense</th><th class="num">${o.expenses.every(e=>e.each!=null)?'Each':'Your share'}</th><th class="num">Total</th></tr></thead><tbody>${o.expenses.map(e=>`<tr><td><span class="who">${esc(e.name)}</span>${e.stop?`<span class="exsub">${esc(e.stop)}</span>`:''}${e.payer?`<span class="exsub">Paid by ${esc(e.payer)}</span>`:''}<span class="exsub">Split between ${esc(e.who?e.who.join(', '):e.n+' people')}${e.mode==='shares'?' (by shares)':''}</span>${e.items&&e.items.length?`<ul class="xitems">${e.items.map(i=>`<li>${esc(i.name)} ${esc(fmt(i.amount,e.orig?e.orig.cur:o.cur))}${i.who.length?' \u00b7 '+esc(i.who.join(', ')):''}</li>`).join('')}${e.fees?`<li>Tax, service and tip ${esc(fmt(e.fees,e.orig?e.orig.cur:o.cur))}, split equally</li>`:''}</ul>`:''}</td><td class="num">${e.each!=null?esc(fmt(e.each,o.cur)):e.yours!=null?esc(fmt(e.yours,o.cur)):'<span class="mut">Varies</span>'}</td><td class="num">${esc(fmt(e.amount,o.cur))}${e.orig?`<span class="exsub">${esc(fmt(e.orig.amount,e.orig.cur))} at ${esc(String(e.orig.rate))}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`).join('')}</main>`;
 }
 
 /* ---------- events ---------- */
@@ -473,6 +496,7 @@ document.addEventListener('click',e=>{
   if(a==='tab'){tab=id;return render()}
   if(a==='pick'){sel=id;return render()}
   if(a==='newOuting'){const n={id:nid(),name:'New outing',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
+  if(a==='newIou'){const n={id:nid(),kind:'iou',dir:'lent',note:'',name:'',date:today(),currency:S.outings[0]?.currency||'PHP',shared:true,access:{},people:[],expenses:[],covers:[],payments:[]};syncIou(n);S.outings.push(n);sel=n.id;tab='outings';return commit()}
   if(a==='togglePerson'){const i=o.people.indexOf(id);i<0?o.people.push(id):o.people.splice(i,1);return commit()}
   if(a==='toggleShare'){const x=o.expenses.find(z=>z.id===id),l=x.included?x.included:(x.excluded=x.excluded||[]),i=l.indexOf(p);i<0?l.push(p):l.splice(i,1);return commit()}
   if(a==='pendShare'){const i=pend.indexOf(p);i<0?pend.push(p):pend.splice(i,1);b.classList.toggle('on',i<0);const w=document.getElementById('pendMsg');if(w)w.textContent=pend.length?'':'Pick who shares this expense.';return}
@@ -497,6 +521,8 @@ document.addEventListener('change',e=>{
   if(t.id==='sumCur'){SUMC=t.value;SUMR=null;return render()}
   if(t.id==='vs'){VS=t.value;try{localStorage.setItem('galaScope',VS)}catch(err){}return renderViewer()}
   if(mode!=='owner')return;
+  if(d.iou){const e=o.expenses[0];if(d.iou==='friend'){o.people=t.value?[t.value]:[];o.payments=o.payments.filter(x=>[ME,t.value].includes(x.personId))}else if(d.iou==='dir'){const nd=t.value==='borrowed'?'borrowed':'lent';if(nd!==o.dir)o.payments.forEach(x=>{const f=x.personId;x.personId=payTo(x);x.to=f});o.dir=nd}else if(d.iou==='note')o.note=t.value.trim().slice(0,60);syncIou(o);if(d.iou==='amount')o.expenses[0].amount=num(t.value);return commit()}
+  if(d.f&&o.kind==='iou'&&d.f==='shared'){o.shared=t.value==='1';o.access=o.shared&&o.people[0]?{[o.people[0]]:'own'}:{};return commit()}
   if(d.f){if(d.f==='shared')o.shared=t.value==='1';else if(d.f==='currency')o.currency=(t.value.trim().toUpperCase()||'CAD').slice(0,3);else o[d.f]=t.value;return commit()}
   if(d.e){const x=o.expenses.find(z=>z.id===d.id);if(!x)return;
     if(d.e==='cur'){const c2=(t.value.toUpperCase().replace(/[^A-Z]/g,'')||o.currency).slice(0,3);if(c2===o.currency){delete x.cur;delete x.rate;delete x.rateAt}else{const was=ecur(x,o);x.cur=c2;if(was!==c2){delete x.rate;delete x.rateAt}commit();if(was!==c2)fetchRate(o.id,x.id);return}return commit()}
@@ -522,6 +548,7 @@ document.addEventListener('submit',async e=>{
   if(f.dataset.form==='addFriend'||f.dataset.form==='quickFriend'){const n=v('n');if(!n)return;const x={id:nid(),name:n,access:'own',token:tok()};S.friends.push(x);if(f.dataset.form==='quickFriend')o.people.push(x.id);return commit()}
   if(f.dataset.form==='addExp'){const a=num(v('a'));if(!a)return f.elements.a.focus();const ppl=calc(o).people,inc=pend.filter(p=>ppl.includes(p));if(!inc.length){const w=document.getElementById('pendMsg');if(w)w.textContent='Pick who shares this expense.';return}pendStop=v('s');pendPayer=v('pb')||ME;const ec=(v('c').toUpperCase().replace(/[^A-Z]/g,'')||o.currency).slice(0,3);pendCur=ec;const x={id:nid(),name:v('n')||'Expense',amount:a,included:inc,stop:pendStop,paidBy:pendPayer};if(ec!==o.currency)x.cur=ec;o.expenses.push(x);pend=[];commit();if(ec!==o.currency)fetchRate(o.id,x.id);return}
   if(f.dataset.form==='addItem'){const x=o.expenses.find(z=>z.id===f.dataset.id),a=num(v('a'));if(!x||!a)return f.elements.a.focus();x.items=x.items||[];x.items.push({id:nid(),name:v('n')||'Item',amount:a,who:[]});return commit()}
+  if(f.dataset.form==='iouFriend'){const n=v('n');if(!n)return;const x={id:nid(),name:n,access:'own',token:tok()};S.friends.push(x);o.people=[x.id];syncIou(o);return commit()}
   if(f.dataset.form==='addOrg'){const n=v('n');if(!n)return;S.organizers=S.organizers||[];S.organizers.push({id:nid(),name:n,token:tok(),trips:[]});return commit()}
   if(f.dataset.form==='addStop'){const n=v('n');if(!n)return;o.stops=o.stops||[];const s={id:nid(),name:n};o.stops.push(s);pendStop=s.id;return commit()}
   if(f.dataset.form==='pay'){const a=num(v('a'));if(!a)return;o.payments.push({id:nid(),personId:f.dataset.p,to:f.dataset.to||ME,amount:a,date:today()});return commit()}
