@@ -179,7 +179,7 @@ tr.sumsub td:first-child{padding-left:28px}tr.sumsub td{font-size:12px}.sumlink{
 .duerow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.dueamt{text-align:right;display:grid;gap:2px;font-variant-numeric:tabular-nums;white-space:nowrap}.dueamt b{font-size:18px;font-weight:600}.dueamt .mut{font-size:13px}
 .due .claimform{margin-top:12px}.paynow{width:100%;margin-bottom:16px}.paytog{margin:0 0 12px}.payform{margin:0;border:0;padding:0;background:none}.due .sm{min-height:36px;padding:0 16px;border-radius:999px;font-size:14px}
 .alloc{border-top:1px solid var(--line);margin-top:16px}.arow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px}
-.arow span{display:grid;gap:2px}.arow small{font-size:13px;color:var(--mut)}.arow .alc{width:112px;flex:none;text-align:right;font-variant-numeric:tabular-nums}.arow .alc[aria-invalid=true]{border-color:var(--warn)}
+.arow span{display:grid;gap:2px}.arow small{font-size:13px;color:var(--mut)}.arow .alc,.arow .rpa{width:112px;flex:none;text-align:right;font-variant-numeric:tabular-nums}.arow .alc[aria-invalid=true]{border-color:var(--warn)}
 .arow.sumrow{border-bottom:0;font-size:13px}.arow.sumrow .ghost{min-height:36px;padding:0 12px;font-size:13px}
 .claimparts{margin-top:8px;font-size:14px}.claimparts span,.claimparts b{color:var(--ink)}.claimparts i{border-color:var(--line)}
 .sumbar{display:flex;justify-content:flex-end;margin-bottom:12px}
@@ -205,7 +205,7 @@ tr.sumsub td:first-child{padding-left:28px}tr.sumsub td{font-size:12px}.sumlink{
 @keyframes dlgUp{from{transform:translateY(100vh)}}@keyframes dlgDown{to{transform:translateY(100vh)}}@keyframes scrimIn{from{opacity:0}}@keyframes scrimOut{to{opacity:0}}
 .dlgx{position:absolute;top:16px;right:16px;font-size:20px;line-height:1}
 .dlgpay{display:flex;gap:16px;align-items:center;padding:0 48px 20px 0;margin-bottom:20px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}.dlgpay .qr{width:96px;height:96px;flex:none}
-.payform{display:grid;gap:16px}.payform .alloc{border-top:0;margin-top:0}.payform h3{font-size:18px;margin:0;padding-right:48px}
+.payform{display:grid;gap:16px}.rpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}.rpcard .payform{margin-top:16px}.okmsg{color:color-mix(in srgb,var(--ok) 65%,var(--ink));font-size:14px}.payform .alloc{border-top:0;margin-top:0}.payform h3{font-size:18px;margin:0;padding-right:48px}
 .pf{display:grid;gap:8px;font-size:13px;color:var(--mut)}.pf input,.pf select{font-size:16px;color:var(--ink)}.pf input[type=file]{min-height:44px;padding:8px 12px}
 .pflab{font-size:13px;color:var(--mut)}.alist{border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .alist .arow{padding:12px;border-bottom:1px solid var(--line);margin:0}.alist .arow:last-child{border-bottom:0}
@@ -234,7 +234,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let PVF=null,OF=null,DLGIN=false,PF=null,HS=null,XV=new Set(),SX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let PVF=null,OF=null,DLGIN=false,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -431,6 +431,29 @@ function claimGroups(list){const out=[],seen={};for(const c of list){if(c.group)
 function pendingCount(){return claimGroups((S.claims||[]).filter(c=>c.status==='pending')).length}
 function claimsCard(){const n=pendingCount();if(!n)return '';
   return `<div class="card pendbar"><span><b>${n} payment${n>1?'s':''}</b> waiting for you to confirm</span><button class="pri" data-act="tab" data-id="payments">Review</button></div>`}
+function rpDebts(){const out=[];for(const o of S.outings)for(const d of calc(o).debts)if(d.left>0.004&&!d.refund)out.push({o,d});return out.sort((a,b)=>String(a.o.date||'').localeCompare(String(b.o.date||'')))}
+function recordCard(){
+  const all=rpDebts();if(!all.length)return '';
+  if(!RP)RP={from:'',to:'',cur:'',amt:'',date:today(),msg:''};
+  const froms=[...new Set(all.map(x=>x.d.from))].sort((a,b)=>(a===ME)-(b===ME)||nm(a).localeCompare(nm(b)));
+  if(!froms.includes(RP.from))RP.from=froms[0];
+  const tos=[...new Set(all.filter(x=>x.d.from===RP.from).map(x=>x.d.to))];if(!tos.includes(RP.to))RP.to=tos.includes(ME)?ME:tos[0];
+  const pair=all.filter(x=>x.d.from===RP.from&&x.d.to===RP.to),curs=[...new Set(pair.map(x=>x.o.currency))];if(!curs.includes(RP.cur))RP.cur=curs[0];
+  const list=pair.filter(x=>x.o.currency===RP.cur),due=r2(list.reduce((t,x)=>t+x.d.left,0)),who=p=>p===ME?(ROLE==='editor'?nm(ME):'You'):nm(p);
+  return `<div class="card rpcard"><h3>Record a payment</h3><p class="sub">Log a payment someone made outside the app (cash, GCash, bank). Pick who paid, then apply it to their trips.</p>
+  <form class="payform" data-form="recPay">
+  <div class="rpgrid"><label class="pf">Who paid<select id="rpFrom">${froms.map(p=>`<option value="${esc(p)}"${p===RP.from?' selected':''}>${esc(who(p))}</option>`).join('')}</select></label>
+  <label class="pf">Paid to<select id="rpTo">${tos.map(p=>`<option value="${esc(p)}"${p===RP.to?' selected':''}>${esc(who(p))}</option>`).join('')}</select></label>
+  ${curs.length>1?`<label class="pf">Currency<select id="rpCur">${curs.map(c=>`<option${c===RP.cur?' selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
+  <label class="pf">Amount (${esc(fmt(due,RP.cur))} owed)<input id="rpAmt" inputmode="decimal" placeholder="0.00" value="${esc(RP.amt)}"></label>
+  <label class="pf">Date paid<input id="rpDate" type="date" value="${esc(RP.date)}" max="${today()}"></label></div>
+  <div class="pf alloc"><div class="pflab">Apply it to</div><div class="alist">${list.map(({o,d})=>`<label class="arow"><span><b>${esc(o.name||(o.kind==='iou'?'IOU':'Outing'))}</b><small>${esc(fdate(o.date))} · ${esc(fmt(d.left,o.currency))} left</small></span><input class="rpa" data-o="${esc(o.id)}" data-max="${d.left}" inputmode="decimal" placeholder="0" aria-label="Amount for ${esc(o.name||'trip')}"></label>`).join('')}</div>
+  <div class="asum"><span id="rpSum" class="mut"></span><button type="button" class="ghost" data-act="rpFill">Fill oldest first</button></div></div>
+  <div class="pfact"><button class="pri" type="submit">Save payment</button><span id="rpMsg" class="${RP.ok?'okmsg':'warn'}">${esc(RP.msg||'')}</span></div></form></div>`;
+}
+function rpFill(){let left=num(($('#rpAmt')||{}).value||0);document.querySelectorAll('.rpa').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x);delete i.dataset.touched});rpSum()}
+function rpSum(){const el=$('#rpSum');if(!el)return;const a=num(($('#rpAmt')||{}).value||0),t=r2([...document.querySelectorAll('.rpa')].reduce((s,i)=>s+num(i.value||0),0)),d=r2(a-t);
+  el.textContent=!a?'':Math.abs(d)<0.005?'All of it is applied':d>0?fmt(d,RP.cur)+' left to apply':fmt(-d,RP.cur)+' more than they paid';el.className=Math.abs(d)<0.005||!a?'mut':'warn'}
 function paymentsView(){
   if(PF===null){try{PF=localStorage.getItem('galaPF')||'pending'}catch(e){PF='pending'}}
   const all=claimGroups((S.claims||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))));
@@ -439,7 +462,7 @@ function paymentsView(){
   const pills=`<div class="pills" role="group" aria-label="Show payments">${[['pending','To confirm'],['confirmed','Confirmed'],['rejected','Rejected'],['all','All']].map(([k,l])=>`<button type="button" class="pillbtn${PF===k?' on':''}" data-act="pflt" data-id="${k}" aria-pressed="${PF===k}">${l} <span class="mut">${cnt(k)}</span></button>`).join('')}</div>`;
   const empty={pending:'Nothing to confirm. When a friend taps Pay now, their payment shows up here.',confirmed:'No confirmed payments yet.',rejected:'No rejected payments.',all:'No payments sent through the app yet.'}[PF];
   const cur=c=>{const o=S.outings.find(x=>x.id===c.outingId);return o?o.currency:'PHP'};
-  return `<div class="card"><h3>Payments</h3><p class="sub">Payments friends sent with Pay now. Check each one against your GCash, Maya or bank app. Confirming adds it to the trip; rejecting tells your friend it wasn't accepted.</p>${pills}
+  return recordCard()+`<div class="card"><h3>Payments</h3><p class="sub">Payments friends sent with Pay now. Check each one against your GCash, Maya or bank app. Confirming adds it to the trip; rejecting tells your friend it wasn't accepted.</p>${pills}
   ${list.length?`<div class="paylist">${list.map(c=>{const o=S.outings.find(x=>x.id===c.outingId),to=c.to===ME?(ROLE==='editor'?nm(ME):'you'):nm(c.to),pend=c.status==='pending';
     return `<div class="claim"><div class="claimtop"><div><b>${esc(nm(c.from))}</b> paid ${esc(to)} <b>${esc(fmt(c.amount,cur(c)))}</b>${c.method?' via '+esc(c.method):''}
       <div class="mut" style="font-size:13px;margin-top:2px">${c.parts?'Split across '+c.parts.length+' trips':esc(o?o.name:'Deleted trip')} · ${esc(fdate(String(c.at).slice(0,10)))}</div></div>
@@ -693,6 +716,7 @@ document.addEventListener('click',e=>{
   if(a==='delOrg'){if(armed!=='O'+id){armed='O'+id;return render()}armed=null;S.organizers=S.organizers.filter(x=>x.id!==id);return commit()}
   if(!['delExp','delOuting','delFriend','delPay','delStop','purge','restoreBk','claimNo','orgLink','delOrg'].includes(a))armed=null;
   if(a==='tab'){tab=id;return render()}
+  if(a==='rpFill')return rpFill();
   if(a==='pflt'){PF=id;try{localStorage.setItem('galaPF',id)}catch(err){}return render()}
   if(a==='sumOpen'){sel=id;tab='outings';scrollTo(0,0);return render()}
   if(a==='sumx'){SX.has(id)?SX.delete(id):SX.add(id);return render()}
@@ -718,13 +742,15 @@ document.addEventListener('click',e=>{
   if(a==='payFull'){const to=b.dataset.to||ME,d=calc(o).debts.find(z=>z.from===p&&z.to===to),di=b.form&&b.form.elements.d,dt=di&&/^\d{4}-\d{2}-\d{2}$/.test(di.value)?di.value:today();if(d&&d.left>0)o.payments.push({id:nid(),personId:p,to,amount:d.left,date:dt});return commit()}
   if(a==='delPay'){if(armed!==id){armed=id;return render()}armed=null;const x=o.payments.find(z=>z.id===id);if(x)toTrash('payment',x,o.id);o.payments=o.payments.filter(z=>z.id!==id);return commit()}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.ca){const g=t.dataset.grp,el=document.getElementById('ct-'+g);if(el){const c=(S.claims||[]).find(x=>x.id===g),o=c&&S.outings.find(y=>y.id===c.outingId);const tot=[...document.querySelectorAll('[data-grp="'+g+'"]')].reduce((a,i)=>a+(parseFloat(i.value)||0),0);el.textContent='Total '+fmt(r2(tot),o?o.currency:'PHP')}return}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='rpAmt'){RP.amt=t.value;if(![...document.querySelectorAll('.rpa')].some(i=>i.dataset.touched))rpFill();else rpSum();return}if(t.classList&&t.classList.contains('rpa')){t.dataset.touched='1';return rpSum()}if(t.dataset&&t.dataset.ca){const g=t.dataset.grp,el=document.getElementById('ct-'+g);if(el){const c=(S.claims||[]).find(x=>x.id===g),o=c&&S.outings.find(y=>y.id===c.outingId);const tot=[...document.querySelectorAll('[data-grp="'+g+'"]')].reduce((a,i)=>a+(parseFloat(i.value)||0),0);el.textContent='Total '+fmt(r2(tot),o?o.currency:'PHP')}return}});
 document.addEventListener('input',e=>{const t=e.target;if(mode!=='viewer')return;if(t.classList.contains('alc'))t.dataset.touched='1';if(t.id==='clAmt'&&![...document.querySelectorAll('.alc')].some(i=>i.dataset.touched)){let left=num(t.value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)})}if(t.id==='clAmt'||t.classList.contains('alc'))updAlloc()});
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,o=cur();
   if(d.st&&mode==='owner'){const s=(o.stops||[]).find(z=>z.id===d.st);if(s)s.name=t.value.trim()||s.name;return commit()}
   if(d.oa&&mode==='owner'){o.access=o.access||{};if(t.value)o.access[d.oa]=t.value;else delete o.access[d.oa];return commit()}
   if(t.id==='payTo'&&mode==='viewer'){CLM={key:t.value,amt:($('#clAmt')||{}).value||''};return renderViewer()}
+  if(['rpFrom','rpTo','rpCur'].includes(t.id)){RP[{rpFrom:'from',rpTo:'to',rpCur:'cur'}[t.id]]=t.value;if(t.id==='rpFrom')RP.to='';RP.amt=($('#rpAmt')||{}).value||'';RP.date=($('#rpDate')||{}).value||RP.date;RP.msg='';render();if(num(RP.amt))rpFill();return}
+  if(t.id==='rpDate'){RP.date=t.value;return}
   if(t.id==='pvSel'){PVF=t.value;return render()}
   if(t.id==='sumCur'){SUMC=t.value;SUMR=null;return render()}
   if(t.id==='vs'){VS=t.value;try{localStorage.setItem('galaScope',VS)}catch(err){}return renderViewer()}
@@ -754,6 +780,15 @@ document.addEventListener('submit',async e=>{
       if(!al.length)throw new Error('enter how much goes to each trip.');const r=await gs({action:'claim',token:BOOT.token,outingId:al[0].outingId,to:e.target.dataset.to,amount:a,allocs:al.map(x=>({outingId:x.outingId,amount:x.amount})),method:'',note:$('#clNote').value,image});V=r.view||V;closePay(()=>{vmsg='Payment sent. It shows as paid once it\'s confirmed.'})}
     catch(err){btn.disabled=false;msg.textContent='Could not send: '+(err&&err.message||'check your connection and try again.')}return}
   if(mode!=='owner')return;
+  if(e.target.dataset.form==='recPay'){const a=num(($('#rpAmt')||{}).value||0),dt=($('#rpDate')||{}).value,ok=/^\d{4}-\d{2}-\d{2}$/.test(dt)?dt:today(),m=$('#rpMsg');
+    const parts=[...document.querySelectorAll('.rpa')].map(i=>({o:i.dataset.o,v:r2(num(i.value||0)),max:+i.dataset.max})).filter(x=>x.v>0);
+    const put=(t,cls)=>{if(m){m.textContent=t;m.className=cls||'warn'}};
+    if(!(a>0))return put('Enter the amount they paid.');
+    if(!parts.length)return put('Choose which trips it goes to.');
+    const tot=r2(parts.reduce((s,x)=>s+x.v,0));if(Math.abs(tot-a)>=0.005)return put('The trip amounts add up to '+fmt(tot,RP.cur)+', not '+fmt(a,RP.cur)+'.');
+    if(parts.some(x=>x.v-x.max>0.004))return put('One trip gets more than is owed on it.');
+    for(const x of parts){const oo=S.outings.find(z=>z.id===x.o);if(oo)oo.payments.push({id:nid(),personId:RP.from,to:RP.to,amount:x.v,date:ok})}
+    const by=RP.from;RP={from:by,to:'',cur:'',amt:'',date:today(),msg:'Saved: '+nm(by)+' paid '+fmt(a,RP.cur)+' on '+fdate(ok)+'.',ok:true};return commit()}
   const f=e.target,o=cur(),v=n=>(f.elements[n]?.value||'').trim();
   if(f.dataset.form==='addFriend'||f.dataset.form==='quickFriend'){const n=v('n');if(!n)return;const x={id:nid(),name:n,access:'own',token:tok()};S.friends.push(x);if(f.dataset.form==='quickFriend')o.people.push(x.id);return commit()}
   if(f.dataset.form==='addExp'){const a=num(v('a'));if(!a)return f.elements.a.focus();const ppl=calc(o).people,inc=pend.filter(p=>ppl.includes(p));if(!inc.length){const w=document.getElementById('pendMsg');if(w)w.textContent='Pick who shares this expense.';return}pendStop=v('s');pendPayer=v('pb')||ME;const ec=(v('c').toUpperCase().replace(/[^A-Z]/g,'')||o.currency).slice(0,3);pendCur=ec;const x={id:nid(),name:v('n')||'Expense',amount:a,included:inc,stop:pendStop,paidBy:pendPayer};if(ec!==o.currency)x.cur=ec;o.expenses.push(x);pend=[];commit();if(ec!==o.currency)fetchRate(o.id,x.id);return}
