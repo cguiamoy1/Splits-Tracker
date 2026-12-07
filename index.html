@@ -940,7 +940,7 @@ function historyHTML(v,as){
   const I=as?esc(as):'You',My=as?esc(as)+'’s':'Your',my=as?esc(as)+'’s':'your',me=as?esc(as):'you';
   // One ledger per person (and currency). bal>0: you owe them; bal<0: they owe you.
   const G={},grp=(who,cur)=>{const k=who+'|'+cur;return G[k]=G[k]||{who,cur,ev:[]}};
-  for(const o of v.outings){if(o.fee&&!as)continue;const trip=o.name||'Outing',iou=o.kind==='iou';
+  for(const o of v.outings){if((o.fee||o.plan)&&!as)continue;const trip=o.name||'Outing',iou=o.kind==='iou';
     // Shares: per person who paid the bills, before any covers; then one line per person who covered.
     const net={},cf={},cb={};
     for(const d of o.debts||[]){if(!d.you||d.refund||!(d.amount>0.004))continue;net[d.other]=(net[d.other]||0)+(d.iOwe?d.amount:-d.amount)}
