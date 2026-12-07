@@ -25,7 +25,7 @@ export default {
       const out = body ? await env.TRACKER.get(env.TRACKER.idFromName('main')).api(body) : JSON.stringify({ error: 'Bad request.' });
       return new Response(out, { headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors(req) } });
     }
-    return new Response('Splits Tracker data server is running.', { headers: { 'Content-Type': 'text/plain' } });
+    return new Response('KKB Club data server is running.', { headers: { 'Content-Type': 'text/plain' } });
   }
 };
 

@@ -1,4 +1,4 @@
-# Splits Tracker
+# KKB Club
 
 Phone app for the Gala Payment Tracker: who came on each outing, what it cost, and who has paid whom back.
 

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gala Payment Tracker</title>
+<title>KKB Club</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <script>try{const t=localStorage.getItem('galaTheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -67,7 +67,7 @@ button:disabled{opacity:.5;cursor:default}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-old(root){z-index:0}::view-transition-new(root){z-index:1}
 @media(max-width:600px){.hero{padding-top:calc(20px + env(safe-area-inset-top))}.hero .in{grid-template-columns:1fr}.tot{min-width:0}}
 </style>
-<div id="app"><header class="hero"><div class="in"><div><h1>Gala Payment Tracker</h1><p>Loading your outings…</p></div></div><div class="tabs"></div></header></div>
+<div id="app"><header class="hero"><div class="in"><div><h1>KKB Club</h1><p>Loading your outings…</p></div></div><div class="tabs"></div></header></div>
 <style>
 main{box-sizing:content-box;max-width:1240px;margin:auto;padding:24px max(5vw,16px) 64px}
 .note{background:var(--blush);border:1px solid var(--acc-line);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:15px}
@@ -252,9 +252,9 @@ function render(){
   if(mode==='viewer')return renderViewer();
   const n=S.outings.length;
   const yo=outstanding('out');
-  if(ROLE==='editor'){$('#app').innerHTML=heroHTML('Gala Payment Tracker','Co-organizer: '+(S.me||'')+'. You can edit the trips '+(S.ownerName||'the owner')+' shared with you.',[],'')+`<main>${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${outingsView()}</main>`;return}
+  if(ROLE==='editor'){$('#app').innerHTML=heroHTML('KKB Club','Co-organizer: '+(S.me||'')+'. You can edit the trips '+(S.ownerName||'the owner')+' shared with you.',[],'')+`<main>${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${outingsView()}</main>`;return}
   if(tab==='friends'&&PAY===null&&!payLoading)loadPay();
-  $('#app').innerHTML=heroHTML('Gala Payment Tracker',(n?`${[[S.outings.filter(o=>o.kind!=='iou').length,'outing'],[S.outings.filter(o=>o.kind==='iou').length,'IOU']].filter(([k])=>k).map(([k,w])=>k+' '+w+(k>1?'s':'')).join(' · ')} · ${S.friends.length} friend${S.friends.length===1?'':'s'}`:'Track who came, what it cost and who has paid whom back')+(yo.length?' · You owe '+yo.map(([c,v])=>fmt(v,c)).join(' + '):''),outstanding('in'),'Still owed to you')+
+  $('#app').innerHTML=heroHTML('KKB Club',(n?`${[[S.outings.filter(o=>o.kind!=='iou').length,'outing'],[S.outings.filter(o=>o.kind==='iou').length,'IOU']].filter(([k])=>k).map(([k,w])=>k+' '+w+(k>1?'s':'')).join(' · ')} · ${S.friends.length} friend${S.friends.length===1?'':'s'}`:'Track who came, what it cost and who has paid whom back')+(yo.length?' · You owe '+yo.map(([c,v])=>fmt(v,c)).join(' + '):''),outstanding('in'),'Still owed to you')+
     `<main>${pendingOffer?`<div class="note"><b>You have changes from ${esc(new Date(pendingOffer.at).toLocaleString())} that never synced.</b><div class="row" style="margin-top:8px"><button class="pri" data-act="syncPending">Sync them now</button><button data-act="dropPending">Discard them</button></div></div>`:''}${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${tab==='outings'?outingsView():tab==='summary'?summaryView():tab==='trash'?trashView():tab==='preview'?previewView():friendsView()}</main>`;
   resolveNames();
 }
@@ -486,7 +486,7 @@ function balanceCard(v){
 }
 function renderViewer(){
   const v=V;
-  if(!v||v.access==='none'||!v.outings.length){$('#app').innerHTML=heroHTML('Gala Payment Tracker','Nothing has been shared with you yet.',[],'')+'<main><div class="card empty"><h2>Nothing to show yet</h2><p class="mut">Once an outing is shared with you, your balance will appear here.</p></div></main>';return}
+  if(!v||v.access==='none'||!v.outings.length){$('#app').innerHTML=heroHTML('KKB Club','Nothing has been shared with you yet.',[],'')+'<main><div class="card empty"><h2>Nothing to show yet</h2><p class="mut">Once an outing is shared with you, your balance will appear here.</p></div></main>';return}
   const T=Array.isArray(v.totals)?{owe:[],owed:[]}:(v.totals||{owe:[],owed:[]}),owe=(T.owe||[]).filter(t=>t[1]>0.004),owed=(T.owed||[]).filter(t=>t[1]>0.004);
   if(VS===null){try{VS=localStorage.getItem('galaScope')||'all';VP=localStorage.getItem('galaPay')||'all'}catch(e){VS='all';VP='all'}}
   const anyFull=v.outings.some(o=>o.full);
@@ -618,7 +618,7 @@ gs({action:'load',admin:BOOT.admin,editor:BOOT.editor,token:BOOT.token}).then(r=
     if(!pendingOffer)setTimeout(flush,800)}
   else{V=r.view||null;mode='viewer'}
   render();
-}).catch(e=>{$('#app').innerHTML=heroHTML('Gala Payment Tracker','Could not load the tracker. Reload to try again.',[],'')+'<main><div class="note">'+esc(e?.message||'Unknown error')+'</div></main>'});
+}).catch(e=>{$('#app').innerHTML=heroHTML('KKB Club','Could not load the tracker. Reload to try again.',[],'')+'<main><div class="note">'+esc(e?.message||'Unknown error')+'</div></main>'});
 }
 </script>
 </body></html>
