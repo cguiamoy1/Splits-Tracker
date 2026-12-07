@@ -19,7 +19,7 @@ let ME_LABEL='You';
 const nm=id=>id===ME?ME_LABEL:(fr(id)?.name||'Removed friend');
 const sharers=(e,people)=>e.included?people.filter(p=>e.included.includes(p)):people.filter(p=>!(e.excluded||[]).includes(p));
 const stopName=(o,id)=>((o.stops||[]).find(s=>s.id===id)||{}).name||'';
-const stopGroups=o=>{const g=(o.stops||[]).map(s=>({id:s.id,name:s.name}));if(o.expenses.some(e=>!e.stop||!stopName(o,e.stop)))g.push({id:'',name:(o.stops||[]).length?'No stop':'Expenses'});return g};
+const stopGroups=o=>{const g=(o.stops||[]).map(s=>({id:s.id,name:s.name}));if(o.expenses.some(e=>!e.stop||!stopName(o,e.stop)))g.push({id:'',name:(o.stops||[]).length?'Others':'Expenses'});return g};
 const inGroup=(o,e,id)=>id?e.stop===id:(!e.stop||!stopName(o,e.stop));
 function calcStop(o,sid){
   const fil=o.expenses.filter(e=>inGroup(o,e,sid)),cl=o.covers.map(cv=>({...cv}));
