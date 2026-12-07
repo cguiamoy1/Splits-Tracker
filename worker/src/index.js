@@ -388,7 +388,7 @@ export class Tracker extends DurableObject {
       }
       S.trash.sort((a, b) => (b.at || 0) - (a.at || 0)); S.trash = S.trash.slice(0, MAX_TRASH); this.prune(S);
       const credLines = this.applyOffsets(S).concat(this.applyCredits(S));
-      if (role.kind === 'owner' && ch.settings) { S.publicLevel = ch.settings.publicLevel || 'none'; S.ownerName = ch.settings.ownerName || 'Charlie'; }
+      if (role.kind === 'owner' && ch.settings) { S.publicLevel = ch.settings.publicLevel || 'none'; S.ownerName = ch.settings.ownerName || 'Charlie'; S.dueDay = Math.max(0, Math.min(31, Math.round(+ch.settings.dueDay || 0))); }
       this.backup(); this.save(S);
       this.log(role.who, this.summarize(before, ch).concat(credLines));
       return { state: this.forRole(S, role), conflicts };
