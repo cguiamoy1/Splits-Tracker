@@ -103,7 +103,7 @@ function outingView(o,meId,full){
   const claims=(S.claims||[]).filter(x=>x.outingId===o.id&&meId&&x.from===meId&&x.status!=='confirmed').map(x=>({to:vn(x.to),toId:x.to,amount:x.amount,method:x.method||'',status:x.status,at:x.at}));
   const covFor=[],covBy=[];if(meId)for(const cv of o.covers){if(!c.people.includes(cv.personId))continue;for(const p in cv._by||{})for(const pb in cv._by[p]){const v=r2(cv._by[p][pb]);if(v<0.005||pb===meId&&cv.personId!==meId&&p===meId)continue;
     if(cv.personId===meId&&pb!==meId)covFor.push({by:vn(p),payer:vn(pb),amount:v});else if(p===meId&&pb!==meId)covBy.push({who:vn(cv.personId),payer:vn(pb),amount:v})}}
-  const iou=o.kind==='iou',fv=iou?vn(o.people[0]):'',oname=o.fee?'Payment plan fee':iou?(o.dir==='borrowed'?ON+' borrowed from '+(fv==='You'?'you':fv):fv+' borrowed from '+ON)+(o.note?' \u00b7 '+o.note:''):o.name;
+  const iou=o.kind==='iou',fv=iou?vn(o.people[0]):'',pln=!o.fee&&!!meId&&(S.plans||[]).find(p=>p.friend===meId&&(p.outingIds||[]).includes(o.id)),oname=o.fee?'Payment plan fee':pln?(String(pln.name||'').trim()||o.note||o.name||'Payment plan'):iou?(o.dir==='borrowed'?ON+' borrowed from '+(fv==='You'?'you':fv):fv+' borrowed from '+ON)+(o.note?' \u00b7 '+o.note:''):o.name;
   return {id:o.id,name:oname,kind:iou?'iou':'',fee:!!o.fee,plan:!!o.fee||(!!meId&&(S.plans||[]).some(p=>p.friend===meId&&(p.outingIds||[]).includes(o.id)&&o.people.length===1&&o.people[0]===meId)),note:o.note||'',date:o.date,cur:o.currency,total:r2(o.expenses.reduce((a,e)=>a+amt(e,o),0)),people:c.people.length,full:!!full,claims,pays,covFor,covBy,
     debts:c.debts.filter(d=>full||d.from===meId||d.to===meId).map(d=>({label:owes(d,vn,meId),amount:d.amount,paid:d.paid,left:d.left,status:d.status,you:!!meId&&(d.from===meId||d.to===meId),fromMe:!!meId&&d.from===meId&&!d.refund,toId:d.to,iOwe:!!meId&&d.from===meId,owedMe:!!meId&&d.to===meId,other:meId?vn(d.from===meId?d.to:d.from):''})),
     expenses:exps,covers};
@@ -126,7 +126,7 @@ function planInfo(p,td){
   // Payments made toward the plan (one line per batch), newest first, for the friend's view.
   const pm={};for(const o of outs)for(const x of o.payments)if(x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)){const k=x.batch||x.id;pm[k]=pm[k]||{date:x.date||'',amount:0};pm[k].amount=r2(pm[k].amount+(+x.amount||0))}
   const pays=Object.values(pm).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,pays,day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left};
+  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,pays,outingIds:(p.outingIds||[]).slice(),feeOuting:p.feeOuting||'',day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left};
 }
 function buildViews(){
   const shared=S.outings.filter(o=>o.shared).sort((a,b)=>(b.date||'').localeCompare(a.date||''));

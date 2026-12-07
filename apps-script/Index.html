@@ -836,7 +836,14 @@ function updAlloc(){const box=document.querySelector('.alloc'),out=$('#alSum');i
 function closePay(after){const m=document.querySelector('.modal'),done=()=>{CLM=null;if(after)after();renderViewer()};
   if(!m||m.classList.contains('closing')||matchMedia('(prefers-reduced-motion: reduce)').matches)return done();m.classList.add('closing');setTimeout(done,260)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='viewer'&&CLM)closePay()});
-const dueList=v=>{const out=[];for(const o of v.outings||[])for(const d of o.debts||[])if(d.iOwe&&d.left>0.004)out.push({o,d});return out};
+// What's due this cut-off: trips and splits in full, but for a payment plan only its overdue + next payment (not the whole balance).
+const planDueNow=p=>{if(!p.rows||p.done)return 0;const od=p.rows.filter(r=>r.status==='overdue').reduce((t,r)=>t+r.amount-r.paid,0),nx=p.rows.find(r=>r.status==='due');return r2(od+(nx?nx.amount-nx.paid:0))};
+const dueList=v=>{const out=[],inPlan=new Map();for(const p of v.plans||[])for(const id of p.outingIds||[])inPlan.set(id,p);
+  for(const o of v.outings||[]){if(inPlan.has(o.id))continue;for(const d of o.debts||[])if(d.iOwe&&d.left>0.004)out.push({o,d})}
+  for(const p of v.plans||[]){let need=planDueNow(p);if(need<=0.004)continue;const feeFirst=p.rows.some(r=>r.fee&&r.status!=='paid');
+    const os=(v.outings||[]).filter(o=>(p.outingIds||[]).includes(o.id)).sort((a,b)=>(feeFirst?(+!!b.fee)-(+!!a.fee):(+!!a.fee)-(+!!b.fee))||String(a.date).localeCompare(String(b.date)));
+    for(const o of os){if(need<=0.004)break;for(const d of o.debts||[]){if(!d.iOwe||d.toId!=='me'||d.left<=0.004||need<=0.004)continue;const x=r2(Math.min(d.left,need));need=r2(need-x);out.push({o:{...o,name:o.fee?p.label+' (fee)':p.label},d:{...d,left:x,planDue:true,label:'Payment plan \u00b7 due now'}})}}}
+  return out};
 const dueCount=v=>dueList(v).length;
 // Pay now: one payment to one person in one currency, applied across any of their open trips.
 const payGroups=v=>{const g={};for(const {o,d} of dueList(v)){const k=d.toId+'|'+o.cur;(g[k]=g[k]||{key:k,to:d.toId,name:d.other,cur:o.cur,items:[],total:0}).items.push({o,d});g[k].total+=d.left}
@@ -846,7 +853,7 @@ function payFormHTML(v){
   return `<form class="payform" data-vform="claim" data-to="${esc(g.to)}"><h3>Pay now</h3>
   <label class="pf">Paying to<select id="payTo">${gs2.map(x=>`<option value="${esc(x.key)}"${x.key===g.key?' selected':''}>${esc(x.name)} — ${esc(fmt(x.total,x.cur))} due</option>`).join('')}</select></label>
   <label class="pf">Amount paid<input id="clAmt" inputmode="decimal" placeholder="0.00" value="${esc(CLM.amt||'')}"></label>
-  <div class="pf alloc" data-cur="${esc(g.cur)}"><div class="pflab">Apply it to</div><div class="alist">${g.items.map(({o:x,d:y})=>`<label class="arow"><span><b>${esc(x.name||'Outing')}</b><small>${esc(fdate(x.date))} · ${esc(fmt(y.left,x.cur))} left</small></span><input class="alc" data-o="${esc(x.id)}" data-max="${y.left}" inputmode="decimal" placeholder="0" value="${CLM.pre===x.id&&+CLM.amt?r2(Math.min(+CLM.amt,y.left)):''}" aria-label="Amount for ${esc(x.name||'Outing')}"></label>`).join('')}</div>
+  <div class="pf alloc" data-cur="${esc(g.cur)}"><div class="pflab">Apply it to</div><div class="alist">${g.items.map(({o:x,d:y})=>`<label class="arow"><span><b>${esc(x.name||'Outing')}</b><small>${esc(fdate(x.date))} · ${esc(fmt(y.left,x.cur))} ${y.planDue?'due now':'left'}</small></span><input class="alc" data-o="${esc(x.id)}" data-max="${y.left}" inputmode="decimal" placeholder="0" value="${CLM.pre===x.id&&+CLM.amt?r2(Math.min(+CLM.amt,y.left)):''}" aria-label="Amount for ${esc(x.name||'Outing')}"></label>`).join('')}</div>
   <div class="asum"><span id="alSum" class="mut"></span><button type="button" class="ghost" data-vact="fillOldest">Fill oldest first</button></div></div>
   <label class="pf">Message (optional)<input id="clNote" maxlength="200" placeholder="Ref no. or a note for ${esc(own)}"></label>
   <label class="pf">Screenshot of your payment (optional)<input type="file" id="clFile" accept="image/*"></label>
