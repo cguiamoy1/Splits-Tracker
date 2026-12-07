@@ -269,7 +269,7 @@ export class Tracker extends DurableObject {
         const o = S.outings.find(x => x.id === c.outingId);
         if (req.ok && c.status !== 'confirmed') {
           if (!o) continue;
-          o.payments.push({ id: 'p' + c.id, personId: c.from, to: c.to, amount: c.amount, date: String(c.at).slice(0, 10), claimId: c.id });
+          o.payments.push(Object.assign({ id: 'p' + c.id, personId: c.from, to: c.to, amount: c.amount, date: String(c.at).slice(0, 10), claimId: c.id }, c.group ? { batch: c.group } : {}));
           o.rev = (o.rev || 0) + 1; c.status = 'confirmed';
         } else if (!req.ok) c.status = 'rejected';
         c.resolvedAt = now(); c.resolvedBy = role.who;
