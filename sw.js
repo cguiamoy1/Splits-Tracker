@@ -1,6 +1,6 @@
 // Keeps the app's screens on the phone so it opens instantly and works offline.
 // Your data is never cached here; it lives in your Google Sheet (and the app's own offline copy).
-const CACHE = 'gala-v20';
+const CACHE = 'gala-v21';
 const FILES = ['./', './index.html', './logic.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
