@@ -317,6 +317,8 @@ body.noscroll{overflow:hidden}
 
 .plmarkrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0 4px;font-size:14px}.plmarkrow button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px}.plmarkrow .armed{background:var(--ruby);color:var(--on-ruby);border-color:var(--ruby)}
 @media(max-width:600px){.plmarkrow button{min-height:44px}}
+
+.pldl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:14px}.pldl dt{color:var(--mut)}.pldl dd{margin:0;color:var(--ink)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -631,6 +633,7 @@ function planForm(){
   <label class="pf">Months<input id="plMonths" type="number" min="2" max="24" step="1" value="${n}"></label>
   <label class="pf">First payment month<input id="plStart" type="month" value="${esc(f.start)}"></label>
   <label class="pf">Due on day<input id="plDay" type="number" min="1" max="31" step="1" value="${esc(f.day)}"></label>
+  <label class="pf">Plan name (optional)<input id="plName" maxlength="60" value="${esc(f.name||'')}" placeholder="e.g. CGY > HKG tickets"></label>
   <label class="pf">Plan fee (optional)<input id="plFee" inputmode="decimal" placeholder="0.00" value="${esc(f.fee||'')}"></label></div>
   <div class="plprev"><b>${esc(fmt(tot,pick.cur))}</b> over ${n} months: <b>${esc(fmt(am[0],pick.cur))}</b> a month${am[n-1]!==am[0]?`, last month ${esc(fmt(am[n-1],pick.cur))}`:''}${fee?` <span class="mut">(includes a ${esc(fmt(fee,pick.cur))} plan fee)</span>`:''}<div class="mut">Due ${am.map((_,i)=>fdate(planDue({...pv},i))).filter((d,i)=>i<3||i===n-1).join(', ').replace(/,([^,]*)$/,n>4?', …,$1':',$1')}</div></div>
   <div class="pfact"><button class="pri" type="submit">Start plan</button><button type="button" class="ghost" data-act="plCancel">Cancel</button><span id="plMsg" class="warn"></span></div></form>`;
@@ -648,7 +651,7 @@ function plansCard(){
       <span class="pstat ${info.done?'confirmed':info.overdue?'rejected':'pending'}">${info.done?'Completed':info.overdue?esc(fmt(info.overdue,info.cur))+' overdue':info.next?'Next: '+esc(fmt(info.next.amount-info.next.paid,info.cur))+' on '+esc(fdate(info.next.due)):'On track'}</span></div>
       <div class="plbar" aria-hidden="true"><i style="width:${info.total?Math.min(100,info.paid/info.total*100).toFixed(1):0}%"></i></div>
       ${op?planRowsHTML(info,p.id):''}
-      ${ed?`<div class="rpgrid pledit"><label class="pf">Months<input class="pleMonths" type="number" min="1" max="36" value="${info.months}"></label><label class="pf">Due on day<input class="pleDay" type="number" min="1" max="31" value="${info.day}"></label><div class="pfact" style="align-self:end"><button class="pri" data-act="plSave" data-id="${esc(p.id)}">Save</button><button class="ghost" data-act="plEditX">Cancel</button><span class="warn pleMsg"></span></div></div><p class="mut" style="font-size:13px;margin:0">Changing the months keeps past months as they are and re-splits what’s left over the new remaining months.</p>`:''}
+      ${ed?`<div class="rpgrid pledit"><label class="pf">Name<input class="pleName" maxlength="60" value="${esc(p.name||'')}" placeholder="${esc(info.label)}"></label><label class="pf">Months<input class="pleMonths" type="number" min="1" max="36" value="${info.months}"></label><label class="pf">Due on day<input class="pleDay" type="number" min="1" max="31" value="${info.day}"></label><div class="pfact" style="align-self:end"><button class="pri" data-act="plSave" data-id="${esc(p.id)}">Save</button><button class="ghost" data-act="plEditX">Cancel</button><span class="warn pleMsg"></span></div></div><p class="mut" style="font-size:13px;margin:0">Changing the months keeps past months as they are and re-splits what’s left over the new remaining months.</p>`:''}
       <div class="row"><button data-act="plToggle" data-id="${esc(p.id)}">${op?'Hide schedule':'Schedule'}</button>${ed?'':`<button class="ghost" data-act="plEdit" data-id="${esc(p.id)}">Change</button>`}<span class="grow"></span><button class="ghost delpill${armed==='P'+p.id?' armed':''}" data-act="plDelete" data-id="${esc(p.id)}">${armed==='P'+p.id?'Confirm delete':'Delete'}</button></div></div>`}).join('');
   return `<div class="card plcard"><h3>Payment plans</h3><p class="sub">Spread a big balance over monthly payments. Friends see the schedule on their page; payments they make count toward it, and anything extra or short carries into the next month.</p>
   ${rq?`<div class="paylist">${rq}</div>`:''}${list?`<div class="paylist">${list}</div>`:''}
@@ -860,7 +863,7 @@ function planNudge(v){if(!hasPlanTab(v))return '';const p=(v.plans||[]).find(x=>
   return `<button type="button" class="pnudge${late?' late':''}" data-vact="vtab" data-k="plans"><span>${late?'Payment plan: <b>'+esc(fmt(p.overdue,p.cur))+' overdue</b>':'Payment plan: next <b>'+esc(fmt(r2(p.next.amount-p.next.paid),p.cur))+'</b> due '+esc(fdate(p.next.due))}</span><i class="mchev" aria-hidden="true"></i></button>`}
 function friendPlansHTML(v){
   const own=v.owner||'Charlie',plans=(v.plans||[]).filter(p=>p.rows&&p.rows.length);
-  const cards=plans.map(p=>`<div class="card fplan${p.overdue&&!p.done?' late':''}"><div class="claimtop"><div><h2>Payment plan</h2><p class="sub" style="margin:2px 0 0">${esc(p.label)} · ${p.months} months, due on day ${p.day}${p.fee?' · includes a '+esc(fmt(p.fee,p.cur))+' plan fee':''}</p></div><span class="pstat ${p.done?'confirmed':p.overdue?'rejected':'pending'}">${p.done?'Completed':p.overdue?esc(fmt(p.overdue,p.cur))+' overdue':'On track'}</span></div>
+  const cards=plans.map(p=>`<div class="card fplan${p.overdue&&!p.done?' late':''}"><div class="claimtop"><div><h2>Payment plan</h2><dl class="pldl"><dt>Description</dt><dd>${esc(p.label)}</dd><dt>Payment plan</dt><dd>${p.months} months, due on day ${p.day}</dd>${p.fee?`<dt>Fee</dt><dd>Includes a ${esc(fmt(p.fee,p.cur))} plan fee</dd>`:''}</dl></div><span class="pstat ${p.done?'confirmed':p.overdue?'rejected':'pending'}">${p.done?'Completed':p.overdue?esc(fmt(p.overdue,p.cur))+' overdue':'On track'}</span></div>
     <div class="fplsum"><span><b>${esc(fmt(p.paid,p.cur))}</b> of ${esc(fmt(p.total,p.cur))} paid</span>${!p.done&&p.next?`<span>Next: <b>${esc(fmt(r2(p.next.amount-p.next.paid),p.cur))}</b> ${p.next.status==='overdue'?'was due':'due'} ${esc(fdate(p.next.due))}</span>`:''}</div>
     <div class="plbar" aria-hidden="true"><i style="width:${p.total?Math.min(100,p.paid/p.total*100).toFixed(1):0}%"></i></div>
     <div class="tw">${planRowsHTML(p)}</div></div>`).join('');
@@ -1022,6 +1025,7 @@ document.addEventListener('click',e=>{
     if(!(dy>=1&&dy<=31)){msg.textContent='Pick a day from 1 to 31.';return}
     if(!(n>past&&n<=36)){msg.textContent=past?'Keep at least '+(past+1)+' months (the past '+past+' stay as they are).':'Pick 1 to 36 months.';return}
     if(n!==p.amounts.length){const keep=p.amounts.slice(0,past),tot=r2(p.amounts.reduce((x,y)=>x+y,0));p.amounts=keep.concat(splitMonths(r2(tot-keep.reduce((x,y)=>x+y,0)),n-past))}
+    const nmv=(box.querySelector('.pleName')||{}).value;if(nmv!==undefined){const t=nmv.trim().slice(0,60);if(t)p.name=t;else delete p.name}
     p.day=dy;PLE=null;return commit()}
   if(a==='plDelete'){if(armed!=='P'+id){armed='P'+id;return render()}armed=null;const p=(S.plans||[]).find(x=>x.id===id);if(!p)return;
     const fo=p.feeOuting&&S.outings.find(o=>o.id===p.feeOuting);if(fo&&!fo.payments.length){toTrash('outing',fo);S.outings=S.outings.filter(o=>o!==fo)}
@@ -1071,7 +1075,7 @@ document.addEventListener('change',e=>{
   if(d.oa&&mode==='owner'){o.access=o.access||{};if(t.value)o.access[d.oa]=t.value;else delete o.access[d.oa];return commit()}
   if(t.id==='payTo'&&mode==='viewer'){CLM={key:t.value,amt:($('#clAmt')||{}).value||''};return renderViewer()}
   if(['rpFrom','rpTo','rpCur'].includes(t.id)){RP[{rpFrom:'from',rpTo:'to',rpCur:'cur'}[t.id]]=t.value;if(t.id==='rpFrom')RP.to='';RP.amt=($('#rpAmt')||{}).value||'';RP.date=($('#rpDate')||{}).value||RP.date;RP.note=($('#rpNote')||{}).value||'';RP.msg='';render();if(num(RP.amt))rpFill();return}
-  if(PLF&&['plFriend','plCover','plMonths','plStart','plDay','plFee','plNk','plNn','plNd','plNa','plNc'].includes(t.id)){const g=x=>($('#'+x)||{}).value;if(t.id==='plFriend'){PLF.friend=t.value;PLF.cover=''}else PLF.cover=g('plCover');PLF.months=g('plMonths');PLF.start=g('plStart')||PLF.start;PLF.day=g('plDay');PLF.fee=g('plFee');for(const [k2,id2] of [['nk','plNk'],['nn','plNn'],['nd','plNd'],['na','plNa'],['nc','plNc']]){const v2=g(id2);if(v2!==undefined)PLF[k2]=v2}return render()}
+  if(PLF&&['plFriend','plCover','plMonths','plStart','plDay','plFee','plName','plNk','plNn','plNd','plNa','plNc'].includes(t.id)){const g=x=>($('#'+x)||{}).value;if(t.id==='plFriend'){PLF.friend=t.value;PLF.cover=''}else PLF.cover=g('plCover');PLF.months=g('plMonths');PLF.start=g('plStart')||PLF.start;PLF.day=g('plDay');PLF.fee=g('plFee');PLF.name=g('plName');for(const [k2,id2] of [['nk','plNk'],['nn','plNn'],['nd','plNd'],['na','plNa'],['nc','plNc']]){const v2=g(id2);if(v2!==undefined)PLF[k2]=v2}return render()}
   if(t.id==='rpDate'){RP.date=t.value;return}
   if(t.id==='phSel'){PH=t.value;return render()}
   if(t.id==='oPick'){SH=null;sel=t.value;return render()}
@@ -1122,7 +1126,7 @@ document.addEventListener('submit',async e=>{
     const cur=outs[0].o.currency,bal=r2(outs.reduce((t,x)=>t+x.left,0)),pid=nid(),ids=outs.map(x=>x.o.id);let feeId='';
     if(fee>0){feeId=nid();S.outings.push({id:feeId,kind:'iou',fee:pid,dir:'lent',note:'Payment plan fee',name:'Payment plan fee',date:today(),currency:cur,shared:true,access:{[f.friend]:'own'},locked:false,stops:[],rev:0,people:[f.friend],expenses:[{id:nid(),name:'Payment plan fee',amount:fee,paidBy:ME,included:[f.friend]}],covers:[],payments:[]});ids.push(feeId)}
     const base=outs.flatMap(x=>x.o.payments.map(y=>y.id));
-    S.plans=S.plans||[];S.plans.push({id:pid,friend:f.friend,scope:kind==='trip'?'trip':'all',outingIds:ids,cur,base,amounts:splitMonths(r2(bal+fee),n),start:f.start,day:dy,fee,feeOuting:feeId,created:today()});
+    const pn=String(g('plName')||'').trim().slice(0,60);S.plans=S.plans||[];S.plans.push({id:pid,...(pn?{name:pn}:{}),friend:f.friend,scope:kind==='trip'?'trip':'all',outingIds:ids,cur,base,amounts:splitMonths(r2(bal+fee),n),start:f.start,day:dy,fee,feeOuting:feeId,created:today()});
     if(f.reqId){const r=(S.planReqs||[]).find(x=>x.id===f.reqId);if(r)r.status='approved'}
     PLF=null;PLX.add(pid);return commit()}
   if(e.target.dataset.form==='recPay'){const ded=RP.kind==='deduction',note=(($('#rpNote')||{}).value||'').trim().slice(0,200),a=num(($('#rpAmt')||{}).value||0),dt=($('#rpDate')||{}).value,ok=/^\d{4}-\d{2}-\d{2}$/.test(dt)?dt:today(),m=$('#rpMsg');

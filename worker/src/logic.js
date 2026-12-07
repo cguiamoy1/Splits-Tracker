@@ -121,7 +121,7 @@ function planInfo(p,td){
   const amts=(p.amounts||[]).map(Number),total=r2(amts.reduce((a,b)=>a+b,0)),done=amts.length>0&&(left<=0.004||paidRaw>=total-0.004),paid=done?total:r2(Math.min(paidRaw,total));
   let cum=0,nextSet=false;const rows=amts.map((a,i)=>{const due=planDue(p,i),before=cum;cum=r2(cum+a);const got=r2(Math.max(0,Math.min(a,paid-before)));let st=got>=a-0.004?'paid':due&&due<td?'overdue':nextSet?'upcoming':'due';if(st==='due')nextSet=true;return {i,due,amount:a,paid:got,status:st}});
   const overdue=r2(rows.filter(r=>r.status==='overdue').reduce((t,r)=>t+r.amount-r.paid,0)),next=rows.find(r=>r.status==='due'||r.status==='overdue')||null;
-  const label=p.scope==='trip'?((outs.find(o=>!o.fee)||{}).name||'Trip'):'Whole balance';
+  const main=outs.find(o=>!o.fee)||{},label=String(p.name||'').trim()||(p.scope==='trip'?(main.kind==='iou'?(main.note||'IOU'):(main.name||'Trip')):'Whole balance');
   return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left};
 }
 function buildViews(){
