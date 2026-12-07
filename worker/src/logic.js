@@ -61,10 +61,10 @@ function calc(o){
     const cov=(c.coverers||[]).filter(p=>p!==c.personId&&people.includes(p));
     const tgt=c.expenseId?o.expenses.filter(e=>e.id===c.expenseId):o.expenses;
     const amt=tgt.reduce((a,e)=>a+(per[e.id][c.personId]||0),0);
-    c._amt=amt;c._diff=0; if(!cov.length||!amt)continue;
+    c._amt=amt;c._diff=0;c._by={}; if(!cov.length||!amt)continue;
     let given=0;
     for(const e of tgt){const a=per[e.id][c.personId]||0;if(!a)continue;const w=a/amt;let g=0;
-      for(const p of cov){const v=c.mode==='custom'?(+(c.amounts?.[p])||0)*w:a/cov.length;s[e.id][p]=(s[e.id][p]||0)+v;g+=v}
+      const pb=payer(e,people);for(const p of cov){const v=c.mode==='custom'?(+(c.amounts?.[p])||0)*w:a/cov.length;s[e.id][p]=(s[e.id][p]||0)+v;g+=v;const bp=(c._by[p]=c._by[p]||{});bp[pb]=(bp[pb]||0)+v}
       s[e.id][c.personId]-=g;given+=g}
     if(c.mode==='custom'){c._diff=r2(amt-given);if(Math.abs(c._diff)>=0.01)issues.push(c.id)}
   }
@@ -102,8 +102,10 @@ function outingView(o,meId,full){
     return `${cv.personId===meId?'Your':vn(cv.personId)+'\'s'} share${ex?' of '+ex.name:''} (${fmt(cv._amt,o.currency)}) is covered by ${cov.map(p=>p===meId?'you':vn(p)).join(', ')}${cv.mode==='custom'?'':' equally'}.`});
   const pays=meId?o.payments.filter(x=>x.personId===meId||payTo(x)===meId).map(x=>{const cl=x.claimId&&(S.claims||[]).find(c=>c.id===x.claimId);return {amount:+x.amount||0,date:x.date||'',from:vn(x.personId),to:vn(payTo(x)),mine:x.personId===meId,orig:cl&&cl.origAmount!==undefined?cl.origAmount:null}}):[];
   const claims=(S.claims||[]).filter(x=>x.outingId===o.id&&meId&&x.from===meId&&x.status!=='confirmed').map(x=>({to:vn(x.to),toId:x.to,amount:x.amount,method:x.method||'',status:x.status,at:x.at}));
+  const covFor=[],covBy=[];if(meId)for(const cv of o.covers){if(!c.people.includes(cv.personId))continue;for(const p in cv._by||{})for(const pb in cv._by[p]){const v=r2(cv._by[p][pb]);if(v<0.005||pb===meId&&cv.personId!==meId&&p===meId)continue;
+    if(cv.personId===meId&&pb!==meId)covFor.push({by:vn(p),payer:vn(pb),amount:v});else if(p===meId&&pb!==meId)covBy.push({who:vn(cv.personId),payer:vn(pb),amount:v})}}
   const iou=o.kind==='iou',fv=iou?vn(o.people[0]):'',oname=iou?(o.dir==='borrowed'?ON+' borrowed from '+(fv==='You'?'you':fv):fv+' borrowed from '+ON)+(o.note?' \u00b7 '+o.note:''):o.name;
-  return {id:o.id,name:oname,kind:iou?'iou':'',note:o.note||'',date:o.date,cur:o.currency,total:r2(o.expenses.reduce((a,e)=>a+amt(e,o),0)),people:c.people.length,full:!!full,claims,pays,
+  return {id:o.id,name:oname,kind:iou?'iou':'',note:o.note||'',date:o.date,cur:o.currency,total:r2(o.expenses.reduce((a,e)=>a+amt(e,o),0)),people:c.people.length,full:!!full,claims,pays,covFor,covBy,
     debts:c.debts.filter(d=>full||d.from===meId||d.to===meId).map(d=>({label:owes(d,vn,meId),amount:d.amount,paid:d.paid,left:d.left,status:d.status,you:!!meId&&(d.from===meId||d.to===meId),fromMe:!!meId&&d.from===meId&&!d.refund,toId:d.to,iOwe:!!meId&&d.from===meId,owedMe:!!meId&&d.to===meId,other:meId?vn(d.from===meId?d.to:d.from):''})),
     expenses:exps,covers};
 }
