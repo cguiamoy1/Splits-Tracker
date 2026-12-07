@@ -843,11 +843,11 @@ const dueList=v=>{const out=[],inPlan=new Map();for(const p of v.plans||[])for(c
   for(const p of v.plans||[]){let need=planDueNow(p);if(need<=0.004)continue;const feeFirst=p.rows.some(r=>r.fee&&r.status!=='paid');
     const os=(v.outings||[]).filter(o=>(p.outingIds||[]).includes(o.id)).sort((a,b)=>(feeFirst?(+!!b.fee)-(+!!a.fee):(+!!a.fee)-(+!!b.fee))||String(a.date).localeCompare(String(b.date)));
     for(const o of os){if(need<=0.004)break;for(const d of o.debts||[]){if(!d.iOwe||d.toId!=='me'||d.left<=0.004||need<=0.004)continue;const x=r2(Math.min(d.left,need));need=r2(need-x);out.push({o:{...o,name:o.fee?p.label+' (fee)':p.label},d:{...d,left:x,planDue:true,label:'Payment plan \u00b7 due now'}})}}}
-  return out};
+  return out.filter(x=>x.d.planDue).concat(out.filter(x=>!x.d.planDue))};
 const dueCount=v=>dueList(v).length;
 // Pay now: one payment to one person in one currency, applied across any of their open trips.
 const payGroups=v=>{const g={};for(const {o,d} of dueList(v)){const k=d.toId+'|'+o.cur;(g[k]=g[k]||{key:k,to:d.toId,name:d.other,cur:o.cur,items:[],total:0}).items.push({o,d});g[k].total+=d.left}
-  return Object.values(g).map(x=>(x.items.sort((a,b)=>(a.o.date||'').localeCompare(b.o.date||'')),x))};
+  return Object.values(g).map(x=>(x.items.sort((a,b)=>(+!a.d.planDue)-(+!b.d.planDue)||(a.o.date||'').localeCompare(b.o.date||'')),x))};
 function payFormHTML(v){
   const gs2=payGroups(v);if(!gs2.length)return '';const g=gs2.find(x=>x.key===CLM.key)||gs2[0],own=v.owner||'Charlie';
   return `<form class="payform" data-vform="claim" data-to="${esc(g.to)}"><h3>Pay now</h3>
