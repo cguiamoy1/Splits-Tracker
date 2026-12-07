@@ -390,7 +390,7 @@ function detail(o){
   <h3 class="vh">Who owes whom</h3>`}
   ${c.debts.length?`<table class="stack"><thead><tr><th>Who</th><th class="num">Owes</th><th class="num">Paid</th><th class="num">Left</th><th>Status</th><th>Record payment</th></tr></thead><tbody>${c.debts.map(d=>{const pays=o.payments.filter(x=>(x.personId===d.from&&payTo(x)===d.to)||(x.personId===d.to&&payTo(x)===d.from));return `<tr><td><b>${esc(owes(d,nm,MEV()))}</b>${pays.length?`<div class="pays">${pays.map(x=>`<span class="pay">${esc(fmt(x.amount,C))} · ${esc(fdate(x.date))}${x.personId!==d.from?' (reverse)':''} <button class="rm" data-act="delPay" data-id="${x.id}">${armed===x.id?'Confirm remove':'Remove'}</button></span>`).join('')}</div>`:''}</td>
   <td class="num">${esc(fmt(d.amount,C))}</td><td class="num">${esc(fmt(d.paid,C))}</td><td class="num"><b>${esc(fmt(d.left,C))}</b></td><td><span class="pill ${d.status}">${d.status}</span></td>
-  <td>${d.left>0.004?`<form class="row" data-form="pay" data-p="${d.from}" data-to="${d.to}"><input name="a" inputmode="decimal" placeholder="Amount" style="flex:1 1 90px"><button>Log</button><button type="button" class="pri" data-act="payFull" data-p="${d.from}" data-to="${d.to}">Paid in full</button></form>`:'<span class="mut">Settled</span>'}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">No one owes anyone yet.</p>'}</div>
+  <td>${d.left>0.004?`<form class="row payrec" data-form="pay" data-p="${d.from}" data-to="${d.to}"><input name="a" inputmode="decimal" placeholder="Amount" aria-label="Amount paid" style="flex:1 1 90px"><input name="d" type="date" value="${today()}" max="${today()}" aria-label="Date paid" style="flex:1 1 140px"><button>Log</button><button type="button" class="pri" data-act="payFull" data-p="${d.from}" data-to="${d.to}">Paid in full</button></form>`:'<span class="mut">Settled</span>'}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">No one owes anyone yet.</p>'}</div>
   ${ROLE==='editor'?'':`<div class="delrow"><button class="delpill${armed===o.id?' armed':''}" data-act="delOuting" data-id="${o.id}">${armed===o.id?'Confirm: move to trash':o.kind==='iou'?'Delete IOU':'Delete outing'}</button></div>`}</fieldset>`;
 }
 function expRow(o,c,e){
@@ -709,7 +709,7 @@ document.addEventListener('click',e=>{
   if(a==='addCover'){const f=calc(o).people.find(q=>q!==ME);o.covers.push({id:nid(),personId:f,expenseId:'',coverers:[],mode:'equal',amounts:{}});return commit()}
   if(a==='toggleCoverer'){const c=o.covers.find(z=>z.id===id),l=c.coverers,i=l.indexOf(p);i<0?l.push(p):l.splice(i,1);return commit()}
   if(a==='delCover'){const x=o.covers.find(z=>z.id===id);if(x)toTrash('cover',x,o.id);o.covers=o.covers.filter(z=>z.id!==id);return commit()}
-  if(a==='payFull'){const to=b.dataset.to||ME,d=calc(o).debts.find(z=>z.from===p&&z.to===to);if(d&&d.left>0)o.payments.push({id:nid(),personId:p,to,amount:d.left,date:today()});return commit()}
+  if(a==='payFull'){const to=b.dataset.to||ME,d=calc(o).debts.find(z=>z.from===p&&z.to===to),di=b.form&&b.form.elements.d,dt=di&&/^\d{4}-\d{2}-\d{2}$/.test(di.value)?di.value:today();if(d&&d.left>0)o.payments.push({id:nid(),personId:p,to,amount:d.left,date:dt});return commit()}
   if(a==='delPay'){if(armed!==id){armed=id;return render()}armed=null;const x=o.payments.find(z=>z.id===id);if(x)toTrash('payment',x,o.id);o.payments=o.payments.filter(z=>z.id!==id);return commit()}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.ca){const g=t.dataset.grp,el=document.getElementById('ct-'+g);if(el){const c=(S.claims||[]).find(x=>x.id===g),o=c&&S.outings.find(y=>y.id===c.outingId);const tot=[...document.querySelectorAll('[data-grp="'+g+'"]')].reduce((a,i)=>a+(parseFloat(i.value)||0),0);el.textContent='Total '+fmt(r2(tot),o?o.currency:'PHP')}return}});
@@ -755,7 +755,7 @@ document.addEventListener('submit',async e=>{
   if(f.dataset.form==='iouFriend'){const n=v('n');if(!n)return;const x={id:nid(),name:n,access:'own',token:tok()};S.friends.push(x);o.people=[x.id];syncIou(o);return commit()}
   if(f.dataset.form==='addOrg'){const n=v('n');if(!n)return;S.organizers=S.organizers||[];S.organizers.push({id:nid(),name:n,token:tok(),trips:[]});return commit()}
   if(f.dataset.form==='addStop'){const n=v('n');if(!n)return;o.stops=o.stops||[];const s={id:nid(),name:n};o.stops.push(s);pendStop=s.id;return commit()}
-  if(f.dataset.form==='pay'){const a=num(v('a'));if(!a)return;o.payments.push({id:nid(),personId:f.dataset.p,to:f.dataset.to||ME,amount:a,date:today()});return commit()}
+  if(f.dataset.form==='pay'){const a=num(v('a'));if(!a)return;const dt=/^\d{4}-\d{2}-\d{2}$/.test(v('d'))?v('d'):today();o.payments.push({id:nid(),personId:f.dataset.p,to:f.dataset.to||ME,amount:a,date:dt});return commit()}
 });
 /* ---------- start ---------- */
 gs({action:'load',admin:BOOT.admin,editor:BOOT.editor,token:BOOT.token}).then(r=>{
