@@ -344,9 +344,12 @@ body.noscroll{overflow:hidden}
 .rm.armed{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
 @media(max-width:600px){.icb{width:40px;height:40px}}
 .bxl-list{gap:0}.bxl-list>li{display:block}.bxb{display:flex;align-items:baseline;gap:8px;width:100%;min-height:40px;padding:6px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}.bxb:hover:not(:disabled){border-color:transparent}.bxb:active:not(:disabled){transform:none}
-.bxb>span:first-child{color:var(--sheet-ink);min-width:0}.bxb>i{flex:1;border-bottom:1px dotted var(--sheet-dot);transform:translateY(-4px);min-width:16px}.bxb>b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--sheet-ink)}
+.bxb>span:first-child{color:var(--sheet-ink);min-width:0}.bxb>i{flex:1;border-bottom:1px dotted var(--sheet-dot);transform:translateY(-4px);min-width:16px}.bxb>b{flex:none;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums;color:var(--sheet-ink)}
 .bxb .chev{align-self:center;margin:0;width:24px;height:24px;flex:none}.bxi.open .chev::before{transform:translateY(2px) rotate(225deg)}
 .bxd{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:var(--sheet-rule);display:grid;gap:6px}.bxl{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-variant-numeric:tabular-nums}.bxl small{display:block;font-size:12px;color:var(--sheet-mut)}.bxl .bover{color:var(--warn)}
+.bxb>.bxn{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;color:var(--sheet-ink)}.bxb>.bxn:not(.mq){text-overflow:ellipsis}.bxn.mq>.bxt{display:inline-block}
+.bxn.mq{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 16px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}.bxn.mq>.bxt{animation:bxmq var(--mqd,8s) ease-in-out infinite}
+@keyframes bxmq{0%,18%{transform:translateX(0)}50%,68%{transform:translateX(var(--dx))}100%{transform:translateX(0)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -872,7 +875,10 @@ function paymentsHTML(v,payCard){
 }
 function flipBal(el){BFLIP=!BFLIP;el.classList.toggle('flipped',BFLIP);el.setAttribute('aria-pressed',BFLIP);el.setAttribute('aria-label','Balance card. '+(BFLIP?'Showing the breakdown. Tap to go back.':'Tap for the breakdown.'));const f=el.querySelector('.ffront'),b=el.querySelector('.fback');if(f&&b){f.toggleAttribute('aria-hidden',BFLIP);b.toggleAttribute('aria-hidden',!BFLIP)}}
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.flipwrap');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flipBal(el)}});
-function balanceCard(v){
+// Long names on the balance card stay on one line and slowly scroll back and forth.
+function bxMarquee(){document.querySelectorAll('.bxn').forEach(n=>{const t=n.firstElementChild;if(!t)return;n.classList.remove('mq');const dx=n.scrollWidth-n.clientWidth;if(dx>2&&!noMotion()){n.style.setProperty('--dx',-dx+'px');n.style.setProperty('--mqd',Math.max(6,dx/22+4)+'s');n.classList.add('mq')}})}
+addEventListener('resize',()=>{clearTimeout(bxMarquee.t);bxMarquee.t=setTimeout(bxMarquee,150)});
+function balanceCard(v){setTimeout(bxMarquee,0);
   // Front only: what's due now. Trips and splits (no due date) + each plan's overdue and next payment. No plan balances.
   const ord=[...new Set((v.outings||[]).map(o=>o.cur))],add=(m,c,x)=>{m[c]=r2((m[c]||0)+x);if(!ord.includes(c))ord.push(c)};
   const by={},tot={};for(const o of v.outings||[]){if(o.plan||o.fee)continue;for(const d of o.debts||[]){if(!d.iOwe||d.left<=0.004)continue;const p=(by[d.other]=by[d.other]||{name:d.other,amt:{}});add(p.amt,o.cur,d.left);add(tot,o.cur,d.left)}}
@@ -881,7 +887,7 @@ function balanceCard(v){
   for(const x of plans)add(tot,x.p.cur,x.due);
   const curs=ord.filter(c=>tot[c]>0.004),amts=m=>ord.filter(c=>m[c]).map(c=>esc(fmt(m[c],c))).join(' · ');
   if(!curs.length)return `<div class="tot vcard"><div class="totbar"><span>Your balance</span></div><div class="totbody"><div class="settled"><span class="tick" aria-hidden="true">✓</span><span><b>You’re all paid up</b><small>Nothing is due right now</small></span></div></div></div>`;
-  const brow=(key,label,amt,body)=>{const op=BX.has(key);return `<li class="bxi${op?' open':''}"><button type="button" class="bxb" data-vact="bx" data-id="${esc(key)}" aria-expanded="${op}"><span>${esc(label)}</span><i aria-hidden="true"></i><b>${amt}</b><span class="chev" aria-hidden="true"></span></button>${op?`<div class="bxd">${body}</div>`:''}</li>`};
+  const brow=(key,label,amt,body)=>{const op=BX.has(key);return `<li class="bxi${op?' open':''}"><button type="button" class="bxb" data-vact="bx" data-id="${esc(key)}" aria-expanded="${op}"><span class="bxn"><span class="bxt">${esc(label)}</span></span><i aria-hidden="true"></i><b>${amt}</b><span class="chev" aria-hidden="true"></span></button>${op?`<div class="bxd">${body}</div>`:''}</li>`};
   const tripsOf=name=>{const out=[];for(const o of v.outings||[]){if(o.plan||o.fee)continue;for(const d of o.debts||[])if(d.iOwe&&d.left>0.004&&d.other===name)out.push(`<div class="bxl"><span>${esc(o.name||'Outing')}<small>${esc(fdate(o.date))}</small></span><span>${esc(fmt(d.left,o.cur))}</span></div>`)}return out.join('')};
   const tripRows=people.length?`${plans.length?'<div class="tlabel bsec">Trips and splits</div>':''}<ul class="plist bxl-list">${people.map(p=>brow('t:'+p.name,p.name,amts(p.amt),tripsOf(p.name))).join('')}</ul>`:'';
   const planRows=plans.length?`<div class="tlabel bsec">Payment plans</div><ul class="plist bxl-list">${plans.map(({p,od,nx,nd,due})=>brow('p:'+p.id,p.label,esc(fmt(due,p.cur)),
