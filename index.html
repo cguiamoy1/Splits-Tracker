@@ -593,15 +593,21 @@ const splitMonths=(t,n)=>{const each=Math.floor(t/n*100)/100,a=Array(n).fill(eac
 // What a friend owes you (only debts to you), per trip.
 function owedToMe(fid){const out=[];for(const o of S.outings){if(o.fee)continue;const l=calc(o).debts.filter(d=>d.from===fid&&d.to===ME&&!d.refund).reduce((a,d)=>a+Math.max(0,d.left),0);if(l>0.004)out.push({o,left:r2(l)})}return out}
 function planForm(){
-  const f=PLF,fr0=S.friends.filter(x=>owedToMe(x.id).length);if(!fr0.length)return '<p class="mut" style="margin:12px 0 0">No one owes you anything right now, so there’s nothing to put on a plan.</p>';
+  const f=PLF,fr0=S.friends.slice().sort((a,b)=>(owedToMe(b.id).length>0)-(owedToMe(a.id).length>0)||a.name.localeCompare(b.name));if(!fr0.length)return '<p class="mut" style="margin:12px 0 0">Add a friend on the Friends tab first.</p>';
   if(!fr0.some(x=>x.id===f.friend))f.friend=fr0[0].id;
   const owed=owedToMe(f.friend),curs=[...new Set(owed.map(x=>x.o.currency))];
   const opts=[...curs.map(c=>({v:'all:'+c,l:'Whole balance ('+c+')',amt:r2(owed.filter(x=>x.o.currency===c).reduce((t,x)=>t+x.left,0)),cur:c})),...owed.map(x=>({v:'trip:'+x.o.id,l:(x.o.name||'Trip')+' · '+fdate(x.o.date),amt:x.left,cur:x.o.currency}))];
+  const defCur=(S.outings[0]||{}).currency||'PHP';opts.push({v:'new',l:'+ New IOU or outing',amt:r2(num(f.na||0)),cur:(String(f.nc||defCur).toUpperCase().replace(/[^A-Z]/g,'')||defCur).slice(0,3),isNew:true});
   if(!opts.some(o=>o.v===f.cover))f.cover=opts[0].v;
   const pick=opts.find(o=>o.v===f.cover),fee=r2(num(f.fee||0)),n=Math.max(2,Math.min(24,parseInt(f.months)||3)),tot=r2(pick.amt+fee),am=splitMonths(tot,n),pv={start:f.start,day:f.day};
   return `<form class="payform plform" data-form="newPlan"><h4>${f.reqId?'Approve request: set up the plan':'New payment plan'}</h4>
   <div class="rpgrid"><label class="pf">Friend<select id="plFriend"${f.reqId?' disabled':''}>${fr0.map(x=>`<option value="${esc(x.id)}"${x.id===f.friend?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
-  <label class="pf">Covers<select id="plCover">${opts.map(o=>`<option value="${esc(o.v)}"${o.v===f.cover?' selected':''}>${esc(o.l)} — ${esc(fmt(o.amt,o.cur))}</option>`).join('')}</select></label>
+  <label class="pf">Covers<select id="plCover">${opts.map(o=>`<option value="${esc(o.v)}"${o.v===f.cover?' selected':''}>${esc(o.l)}${o.isNew?'':' \u2014 '+esc(fmt(o.amt,o.cur))}</option>`).join('')}</select></label>
+  ${pick.isNew?`<label class="pf">It\u2019s a<select id="plNk"><option value="iou"${f.nk!=='outing'?' selected':''}>IOU (money lent)</option><option value="outing"${f.nk==='outing'?' selected':''}>Outing (trip share)</option></select></label>
+  <label class="pf">${f.nk==='outing'?'Outing name':'What for'}<input id="plNn" maxlength="60" value="${esc(f.nn||'')}" placeholder="${f.nk==='outing'?'e.g. Boracay trip':'e.g. Phone repair'}"></label>
+  <label class="pf">Date<input id="plNd" type="date" value="${esc(f.nd||today())}" max="${today()}"></label>
+  <label class="pf">Amount they owe you<input id="plNa" inputmode="decimal" placeholder="0.00" value="${esc(f.na||'')}"></label>
+  <label class="pf">Currency<input id="plNc" list="curs" maxlength="3" value="${esc(pick.cur)}"></label>`:''}
   <label class="pf">Months<input id="plMonths" type="number" min="2" max="24" step="1" value="${n}"></label>
   <label class="pf">First payment month<input id="plStart" type="month" value="${esc(f.start)}"></label>
   <label class="pf">Due on day<input id="plDay" type="number" min="1" max="31" step="1" value="${esc(f.day)}"></label>
@@ -614,7 +620,7 @@ function planPill(r,cur){const m={paid:['Paid','Paid'],overdue:['Overdue','Unpai
 function plansCard(){
   if(ROLE!=='owner')return '';
   const reqs=(S.planReqs||[]).filter(r=>r.status==='pending'),plans=S.plans||[];
-  if(!plans.length&&!reqs.length&&!PLF&&!S.friends.some(x=>owedToMe(x.id).length))return '';
+  if(!plans.length&&!reqs.length&&!PLF&&!S.friends.length)return '';
   const rq=reqs.map(r=>{const o=r.outingId&&S.outings.find(x=>x.id===r.outingId);return `<div class="claim plreq"><div><b>${esc(nm(r.from))}</b> asked for a payment plan${o?' for <b>'+esc(o.name)+'</b>':' for their whole balance'}${r.months?' over '+r.months+' months':''}<div class="mut" style="font-size:13px">${esc(fdate(String(r.at).slice(0,10)))}${r.note?' · “'+esc(r.note)+'”':''}</div></div><div class="row"><span class="grow"></span><button class="ghost delpill${armed==='Q'+r.id?' armed':''}" data-act="plDecline" data-id="${esc(r.id)}">${armed==='Q'+r.id?'Confirm decline':'Decline'}</button><button class="pri" data-act="plApprove" data-id="${esc(r.id)}">Set up plan</button></div></div>`}).join('');
   const list=plans.map(p=>{const info=planInfo(p),op=PLX.has(p.id),ed=PLE===p.id;
     return `<div class="claim plitem"><div class="claimtop"><div><b>${esc(nm(p.friend))}</b> · ${esc(info.label)}<div class="mut" style="font-size:13px;margin-top:2px">${esc(fmt(info.paid,info.cur))} of ${esc(fmt(info.total,info.cur))} paid · ${info.months} months, due on day ${info.day}${info.fee?' · includes '+esc(fmt(info.fee,info.cur))+' fee':''}</div></div>
@@ -1030,7 +1036,7 @@ document.addEventListener('change',e=>{
   if(d.oa&&mode==='owner'){o.access=o.access||{};if(t.value)o.access[d.oa]=t.value;else delete o.access[d.oa];return commit()}
   if(t.id==='payTo'&&mode==='viewer'){CLM={key:t.value,amt:($('#clAmt')||{}).value||''};return renderViewer()}
   if(['rpFrom','rpTo','rpCur'].includes(t.id)){RP[{rpFrom:'from',rpTo:'to',rpCur:'cur'}[t.id]]=t.value;if(t.id==='rpFrom')RP.to='';RP.amt=($('#rpAmt')||{}).value||'';RP.date=($('#rpDate')||{}).value||RP.date;RP.note=($('#rpNote')||{}).value||'';RP.msg='';render();if(num(RP.amt))rpFill();return}
-  if(PLF&&['plFriend','plCover','plMonths','plStart','plDay','plFee'].includes(t.id)){const g=x=>($('#'+x)||{}).value;if(t.id==='plFriend'){PLF.friend=t.value;PLF.cover=''}else PLF.cover=g('plCover');PLF.months=g('plMonths');PLF.start=g('plStart')||PLF.start;PLF.day=g('plDay');PLF.fee=g('plFee');return render()}
+  if(PLF&&['plFriend','plCover','plMonths','plStart','plDay','plFee','plNk','plNn','plNd','plNa','plNc'].includes(t.id)){const g=x=>($('#'+x)||{}).value;if(t.id==='plFriend'){PLF.friend=t.value;PLF.cover=''}else PLF.cover=g('plCover');PLF.months=g('plMonths');PLF.start=g('plStart')||PLF.start;PLF.day=g('plDay');PLF.fee=g('plFee');for(const [k2,id2] of [['nk','plNk'],['nn','plNn'],['nd','plNd'],['na','plNa'],['nc','plNc']]){const v2=g(id2);if(v2!==undefined)PLF[k2]=v2}return render()}
   if(t.id==='rpDate'){RP.date=t.value;return}
   if(t.id==='phSel'){PH=t.value;return render()}
   if(t.id==='oPick'){SH=null;sel=t.value;return render()}
@@ -1069,7 +1075,15 @@ document.addEventListener('submit',async e=>{
   if(e.target.dataset.form==='newPlan'){const m=$('#plMsg'),f=PLF;const g=x=>($('#'+x)||{}).value;f.cover=g('plCover');f.months=g('plMonths');f.start=g('plStart');f.day=g('plDay');f.fee=g('plFee');
     const n=parseInt(f.months),dy=parseInt(f.day),fee=r2(num(f.fee||0));
     if(!(n>=2&&n<=24))return m.textContent='Pick 2 to 24 months.';if(!/^\d{4}-\d{2}$/.test(f.start||''))return m.textContent='Pick the first payment month.';if(!(dy>=1&&dy<=31))return m.textContent='Pick a due day from 1 to 31.';if(fee<0)return m.textContent='The fee can’t be negative.';
-    const owed=owedToMe(f.friend),[kind,key]=f.cover.split(':'),outs=kind==='trip'?owed.filter(x=>x.o.id===key):owed.filter(x=>x.o.currency===key);if(!outs.length)return m.textContent='There’s nothing owed on that anymore.';
+    for(const [k2,id2] of [['nk','plNk'],['nn','plNn'],['nd','plNd'],['na','plNa'],['nc','plNc']]){const v2=g(id2);if(v2!==undefined)f[k2]=v2}
+    let owed=owedToMe(f.friend),[kind,key]=f.cover.split(':'),made=null;
+    if(f.cover==='new'){const na=r2(num(f.na||0)),nc=(String(f.nc||'').toUpperCase().replace(/[^A-Z]/g,'')||(S.outings[0]||{}).currency||'PHP').slice(0,3),nd=/^\d{4}-\d{2}-\d{2}$/.test(f.nd||'')?f.nd:today(),nn=String(f.nn||'').trim().slice(0,60);
+      if(!(na>0))return m.textContent='Enter the amount they owe you.';if(f.nk==='outing'&&!nn)return m.textContent='Give the outing a name.';
+      made={id:nid(),date:nd,currency:nc,shared:true,access:{[f.friend]:'own'},locked:false,stops:[],rev:0,people:[f.friend],covers:[],payments:[]};
+      if(f.nk==='outing')Object.assign(made,{name:nn,expenses:[{id:nid(),name:nn,amount:na,paidBy:ME,included:[f.friend]}]});
+      else{Object.assign(made,{kind:'iou',dir:'lent',note:nn,name:'',expenses:[{id:nid(),name:nn||'Loan',amount:na,paidBy:ME,included:[f.friend]}]});syncIou(made)}
+      S.outings.push(made);owed=[{o:made,left:na}];kind='trip';key=made.id}
+    const outs=kind==='trip'?owed.filter(x=>x.o.id===key):owed.filter(x=>x.o.currency===key);if(!outs.length)return m.textContent='There\u2019s nothing owed on that anymore.';
     const cur=outs[0].o.currency,bal=r2(outs.reduce((t,x)=>t+x.left,0)),pid=nid(),ids=outs.map(x=>x.o.id);let feeId='';
     if(fee>0){feeId=nid();S.outings.push({id:feeId,kind:'iou',fee:pid,dir:'lent',note:'Payment plan fee',name:'Payment plan fee',date:today(),currency:cur,shared:true,access:{[f.friend]:'own'},locked:false,stops:[],rev:0,people:[f.friend],expenses:[{id:nid(),name:'Payment plan fee',amount:fee,paidBy:ME,included:[f.friend]}],covers:[],payments:[]});ids.push(feeId)}
     const base=outs.flatMap(x=>x.o.payments.map(y=>y.id));
