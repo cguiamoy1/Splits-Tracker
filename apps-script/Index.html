@@ -153,6 +153,9 @@ main.vmain{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .arow span{display:grid;gap:2px}.arow small{font-size:13px;color:var(--mut)}.arow .alc{width:112px;flex:none;text-align:right;font-variant-numeric:tabular-nums}.arow .alc[aria-invalid=true]{border-color:var(--warn)}
 .arow.sumrow{border-bottom:0;font-size:13px}.arow.sumrow .ghost{min-height:36px;padding:0 12px;font-size:13px}
 .claimparts{margin-top:8px;font-size:14px}.claimparts span,.claimparts b{color:var(--ink)}.claimparts i{border-color:var(--line)}
+.strips{display:flex;flex-wrap:wrap;gap:4px 6px}.strip{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap;color:var(--ink)}.strip.done{color:var(--mut)}
+.iconcell{white-space:nowrap;text-align:right;width:1%}.ibtn{min-height:36px;width:36px;padding:0;display:inline-grid;place-items:center;border-radius:10px;margin-left:4px;color:var(--mut)}.ibtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.ibtn.pri{color:var(--on-ruby)}
+.sumtab tr.editing td{background:var(--blush)}.sumtab .subrow td{background:var(--raise)}.sumtab .sed{max-width:120px;min-height:36px;text-align:right;font-variant-numeric:tabular-nums;margin-left:auto}
 .newrow{display:flex;gap:8px;flex-wrap:wrap}.newrow button{flex:1 1 auto}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
@@ -171,7 +174,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let PVF=null,OF=null,XV=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let PVF=null,OF=null,SEDIT=null,XV=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -418,14 +421,48 @@ function oneCurrency(by,curs){
   return `<div class="card"><h3>Everything in one currency</h3><p class="sub">Your trips use ${curs.length} currencies. Convert what's still owed into one currency at today's rate, netted across all trips, so each pair can settle with one payment.</p>
   <div class="row"><select id="sumCur" aria-label="Currency to convert into" style="max-width:140px">${curs.map(C=>`<option${C===def?' selected':''}>${esc(C)}</option>`).join('')}</select><button class="pri" data-act="convSum">${SUMR&&SUMR.to===def?'Refresh rates':'Convert at today\'s rate'}</button></div>${body}</div>`;
 }
+const sdate=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'');return m?`${m[2]}/${m[3]}/${m[1].slice(2)}`:''};
+const ICON={edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  save:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>',
+  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'};
 function summaryView(){
   const by={};
-  for(const o of S.outings)for(const d of calc(o).debts){const k=d.from+'>'+d.to,b=(by[o.currency]=by[o.currency]||{}),t=(b[k]=b[k]||{from:d.from,to:d.to,amount:0,paid:0,left:0,n:0,open:0});t.amount+=d.amount;t.paid+=d.paid;t.left+=d.left;t.n++;if(d.left>0.004)t.open++}
+  for(const o of S.outings)for(const d of calc(o).debts){const k=d.from+'>'+d.to,b=(by[o.currency]=by[o.currency]||{}),t=(b[k]=b[k]||{from:d.from,to:d.to,amount:0,paid:0,left:0,n:0,open:0,items:[]});t.amount+=d.amount;t.paid+=d.paid;t.left+=d.left;t.n++;if(d.left>0.004)t.open++;t.items.push({o,d})}
   const curs=Object.keys(by);
   if(!curs.length)return '<div class="card empty"><h2>Nothing to summarize yet</h2><p class="mut">Balances show up here once outings have expenses.</p></div>';
+  const trips=r=>r.items.slice().sort((a,b)=>(b.o.date||'').localeCompare(a.o.date||'')).map(({o,d})=>`<span class="strip${d.left>0.004?'':' done'}">${esc(o.kind==='iou'?iouTitle(o):o.name||'Outing')} ${esc(sdate(o.date))}</span>`).join('');
   return oneCurrency(by,curs)+curs.map(C=>{const rows=Object.values(by[C]).sort((a,b)=>b.left-a.left),inn=rows.filter(r=>r.to===ME).reduce((a,r)=>a+r.left,0),out=rows.filter(r=>r.from===ME).reduce((a,r)=>a+r.left,0);
-    return `<div class="card"><h3>${esc(C)} balances</h3><p class="sub">Owed to you: <b>${esc(fmt(r2(inn),C))}</b> · You owe: <b>${esc(fmt(r2(out),C))}</b></p><table class="stack"><thead><tr><th>Who</th><th class="num">Outings</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td><b>${esc(owes(r,nm,MEV()))}</b></td><td class="num">${r.n}${r.open?` <span class="mut">(${r.open} open)</span>`:''}</td><td class="num">${esc(fmt(r.amount,C))}</td><td class="num">${esc(fmt(r.paid,C))}</td><td class="num"><b>${esc(fmt(r2(r.left),C))}</b></td></tr>`).join('')}</tbody></table></div>`}).join('');
+    return `<div class="card"><h3>${esc(C)} balances</h3><p class="sub">Owed to you: <b>${esc(fmt(r2(inn),C))}</b> · You owe: <b>${esc(fmt(r2(out),C))}</b></p><table class="stack sumtab"><thead><tr><th>Who</th><th>Outings</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th><th></th></tr></thead><tbody>
+    ${rows.map(r=>{const key=C+'|'+r.from+'>'+r.to,ed=SEDIT===key;
+      const main=`<tr class="${ed?'editing':''}"><td><b>${esc(owes(r,nm,MEV()))}</b></td><td><div class="strips">${trips(r)}</div></td><td class="num">${esc(fmt(r.amount,C))}</td><td class="num">${esc(fmt(r.paid,C))}</td><td class="num"><b>${esc(fmt(r2(r.left),C))}</b></td>
+        <td class="iconcell">${ed?`<button class="ibtn pri" data-act="sumSave" data-id="${esc(key)}" aria-label="Save changes" title="Save">${ICON.save}</button><button class="ibtn" data-act="sumCancel" aria-label="Cancel" title="Cancel">${ICON.x}</button>`:`<button class="ibtn" data-act="sumEdit" data-id="${esc(key)}" aria-label="Edit ${esc(owes(r,nm,MEV()))}" title="Edit">${ICON.edit}</button>`}</td></tr>`;
+      if(!ed)return main;
+      return main+r.items.slice().sort((a,b)=>(b.o.date||'').localeCompare(a.o.date||'')).map(({o,d})=>`<tr class="subrow" data-o="${o.id}"><td colspan="2"><span class="who">${esc(o.kind==='iou'?iouTitle(o):o.name||'Outing')}</span><span class="mut" style="font-size:13px"> ${esc(sdate(o.date))}${o.locked?' · locked':''}${d.refund?' · refund, edit on the trip':''}</span></td>
+        <td class="num"><input class="sed" data-sf="owed" inputmode="decimal" value="${r2(d.amount)}" aria-label="Owed on ${esc(o.name)}"${o.locked||d.refund?' disabled':''}></td><td class="num"><input class="sed" data-sf="paid" inputmode="decimal" value="${r2(d.paid)}" aria-label="Paid on ${esc(o.name)}"${o.locked||d.refund?' disabled':''}></td><td class="num sedleft">${esc(fmt(r2(d.left),C))}</td><td></td></tr>`).join('')
+        +`<tr class="subrow note"><td colspan="6" class="mut" style="font-size:13px">Changing Owed adds an "Adjustment" line to that outing. Changing Paid logs or removes payments on it.</td></tr>`}).join('')}</tbody></table></div>`}).join('');
+}
+// Apply edits from the Summary tab: Owed changes become one adjustment expense per pair on the outing; Paid changes add or trim payments.
+function applySumEdit(key){
+  const [C,pair]=key.split('|'),[from,to]=pair.split('>');let changed=0;
+  document.querySelectorAll('.subrow[data-o]').forEach(tr=>{
+    const o=S.outings.find(x=>x.id===tr.dataset.o);if(!o||o.locked)return;
+    const d=calc(o).debts.find(x=>x.from===from&&x.to===to&&!x.refund);if(!d)return;
+    const owed=Math.max(0,num(tr.querySelector('[data-sf=owed]').value)),paid=Math.max(0,num(tr.querySelector('[data-sf=paid]').value));
+    const dOwed=r2(owed-d.amount),dPaid=r2(paid-d.paid);
+    if(Math.abs(dOwed)>=0.01){
+      let e=o.expenses.find(x=>x.adjFor&&x.adjFor.join('>')===[from,to].sort().join('>'));
+      const signed=e?(e.paidBy===to?+e.amount:-e.amount):0,n=r2(signed+dOwed);
+      if(!e){e={id:nid(),name:'Adjustment',amount:0,adjFor:[from,to].sort()};o.expenses.push(e)}
+      if(Math.abs(n)<0.01)o.expenses=o.expenses.filter(x=>x!==e);
+      else{e.amount=Math.abs(n);e.paidBy=n>0?to:from;e.included=[n>0?from:to];delete e.excluded;delete e.mode;delete e.cur;delete e.rate}
+      changed++}
+    if(Math.abs(dPaid)>=0.01){
+      if(dPaid>0)o.payments.push({id:nid(),personId:from,to,amount:dPaid,date:today()});
+      else{let cut=-dPaid;for(const x of o.payments.filter(x=>x.personId===from&&payTo(x)===to).reverse()){if(cut<0.01)break;const take=Math.min(cut,+x.amount||0);x.amount=r2((+x.amount||0)-take);cut=r2(cut-take)}
+        o.payments=o.payments.filter(x=>!(x.personId===from&&payTo(x)===to&&(+x.amount||0)<0.01))}
+      changed++}
+  });
+  SEDIT=null;if(changed)commit();else render();
 }
 function trashView(){
   const tr=(S.trash||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)),on=id=>(S.outings.find(o=>o.id===id)||{}).name;
@@ -576,7 +613,10 @@ document.addEventListener('click',e=>{
   if(a==='orgLink'){if(armed!=='K'+id){armed='K'+id;return render()}armed=null;const g=S.organizers.find(x=>x.id===id);if(g)g.token=tok();return commit()}
   if(a==='delOrg'){if(armed!=='O'+id){armed='O'+id;return render()}armed=null;S.organizers=S.organizers.filter(x=>x.id!==id);return commit()}
   if(!['delExp','delOuting','delFriend','delPay','delStop','purge','restoreBk','claimNo','orgLink','delOrg'].includes(a))armed=null;
-  if(a==='tab'){tab=id;return render()}
+  if(a==='tab'){tab=id;SEDIT=null;return render()}
+  if(a==='sumEdit'){SEDIT=id;return render()}
+  if(a==='sumCancel'){SEDIT=null;return render()}
+  if(a==='sumSave')return applySumEdit(id);
   if(a==='oflt'){OF=id;try{localStorage.setItem('galaOF',OF)}catch(err){}return render()}
   if(a==='pick'){sel=id;return render()}
   if(a==='newOuting'){const n={id:nid(),name:'New outing',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
@@ -598,7 +638,7 @@ document.addEventListener('click',e=>{
   if(a==='payFull'){const to=b.dataset.to||ME,d=calc(o).debts.find(z=>z.from===p&&z.to===to);if(d&&d.left>0)o.payments.push({id:nid(),personId:p,to,amount:d.left,date:today()});return commit()}
   if(a==='delPay'){if(armed!==id){armed=id;return render()}armed=null;const x=o.payments.find(z=>z.id===id);if(x)toTrash('payment',x,o.id);o.payments=o.payments.filter(z=>z.id!==id);return commit()}
 });
-document.addEventListener('input',e=>{const t=e.target;if(mode!=='viewer')return;if(t.classList.contains('alc'))t.dataset.touched='1';if(t.id==='clAmt'&&![...document.querySelectorAll('.alc')].some(i=>i.dataset.touched)){let left=num(t.value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)})}if(t.id==='clAmt'||t.classList.contains('alc'))updAlloc()});
+document.addEventListener('input',e=>{const t=e.target;if(mode==='owner'&&t.classList.contains('sed')){const tr=t.closest('tr'),C=(SEDIT||'').split('|')[0],ow=num(tr.querySelector('[data-sf=owed]').value),pd=num(tr.querySelector('[data-sf=paid]').value);tr.querySelector('.sedleft').textContent=fmt(r2(ow-pd),C);return}if(mode!=='viewer')return;if(t.classList.contains('alc'))t.dataset.touched='1';if(t.id==='clAmt'&&![...document.querySelectorAll('.alc')].some(i=>i.dataset.touched)){let left=num(t.value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)})}if(t.id==='clAmt'||t.classList.contains('alc'))updAlloc()});
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,o=cur();
   if(d.st&&mode==='owner'){const s=(o.stops||[]).find(z=>z.id===d.st);if(s)s.name=t.value.trim()||s.name;return commit()}
