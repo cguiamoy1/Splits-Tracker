@@ -141,7 +141,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--card);border
 {
 const $=s=>document.querySelector(s);
 const APP=location.origin+location.pathname.replace(/index\.html$/,'');
-const API="https://script.google.com/macros/s/AKfycbwjMBqCTAtLjWUUSfLYJNEyB77OpB7l3Olbfw6jm7tBQC_hpBIxxb3eWs5wn4vYdRQ/exec";
+const API="https://splits-tracker.charlieguiamoy.workers.dev/api";
 const BOOT=(()=>{const q=new URLSearchParams(location.search),c=x=>String(x||'').replace(/[^A-Za-z0-9]/g,'').slice(0,64);let b={admin:c(q.get('admin')),token:c(q.get('k')),editor:c(q.get('e'))};
   try{if(b.admin||b.token||b.editor)localStorage.setItem('galaBoot',JSON.stringify(b));else b=JSON.parse(localStorage.getItem('galaBoot')||'null')||b}catch(e){}return b})();
 let ROLE='owner',PROOF={},PAY=null,PAYV=null,HISTORY=null,CLM=null,vmsg='',payLoading=false;
