@@ -103,10 +103,25 @@ function outingView(o,meId,full){
   const claims=(S.claims||[]).filter(x=>x.outingId===o.id&&meId&&x.from===meId&&x.status!=='confirmed').map(x=>({to:vn(x.to),toId:x.to,amount:x.amount,method:x.method||'',status:x.status,at:x.at}));
   const covFor=[],covBy=[];if(meId)for(const cv of o.covers){if(!c.people.includes(cv.personId))continue;for(const p in cv._by||{})for(const pb in cv._by[p]){const v=r2(cv._by[p][pb]);if(v<0.005||pb===meId&&cv.personId!==meId&&p===meId)continue;
     if(cv.personId===meId&&pb!==meId)covFor.push({by:vn(p),payer:vn(pb),amount:v});else if(p===meId&&pb!==meId)covBy.push({who:vn(cv.personId),payer:vn(pb),amount:v})}}
-  const iou=o.kind==='iou',fv=iou?vn(o.people[0]):'',oname=iou?(o.dir==='borrowed'?ON+' borrowed from '+(fv==='You'?'you':fv):fv+' borrowed from '+ON)+(o.note?' \u00b7 '+o.note:''):o.name;
+  const iou=o.kind==='iou',fv=iou?vn(o.people[0]):'',oname=o.fee?'Payment plan fee':iou?(o.dir==='borrowed'?ON+' borrowed from '+(fv==='You'?'you':fv):fv+' borrowed from '+ON)+(o.note?' \u00b7 '+o.note:''):o.name;
   return {id:o.id,name:oname,kind:iou?'iou':'',note:o.note||'',date:o.date,cur:o.currency,total:r2(o.expenses.reduce((a,e)=>a+amt(e,o),0)),people:c.people.length,full:!!full,claims,pays,covFor,covBy,
     debts:c.debts.filter(d=>full||d.from===meId||d.to===meId).map(d=>({label:owes(d,vn,meId),amount:d.amount,paid:d.paid,left:d.left,status:d.status,you:!!meId&&(d.from===meId||d.to===meId),fromMe:!!meId&&d.from===meId&&!d.refund,toId:d.to,iOwe:!!meId&&d.from===meId,owedMe:!!meId&&d.to===meId,other:meId?vn(d.from===meId?d.to:d.from):''})),
     expenses:exps,covers};
+}
+/* ---------- payment plans ----------
+   A plan spreads what a friend owes you (one trip, or their whole balance in one currency) over months.
+   p = {id, friend, scope:'trip'|'all', outingIds, cur, base:[payment ids that existed when it started], amounts:[...], start:'YYYY-MM', day, fee, feeOuting}
+   Payments made after it starts count toward it; extra carries into the next month, a shortfall rolls forward. */
+function planDue(p,i){const [y,m]=String(p.start||'').split('-').map(Number);if(!y||!m)return '';const mm=m-1+i,yy=y+Math.floor(mm/12),mo=((mm%12)+12)%12,dim=new Date(yy,mo+1,0).getDate();return yy+'-'+String(mo+1).padStart(2,'0')+'-'+String(Math.min(+p.day||1,dim)).padStart(2,'0')}
+function planInfo(p,td){
+  td=td||today();const outs=(p.outingIds||[]).map(id=>S.outings.find(o=>o.id===id)).filter(Boolean),base=new Set(p.base||[]);
+  const paidRaw=outs.reduce((t,o)=>t+o.payments.filter(x=>x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)).reduce((a,x)=>a+(+x.amount||0),0),0);
+  const left=r2(outs.reduce((t,o)=>t+calc(o).debts.filter(d=>d.from===p.friend&&d.to===ME&&!d.refund).reduce((a,d)=>a+Math.max(0,d.left),0),0));
+  const amts=(p.amounts||[]).map(Number),total=r2(amts.reduce((a,b)=>a+b,0)),done=amts.length>0&&(left<=0.004||paidRaw>=total-0.004),paid=done?total:r2(Math.min(paidRaw,total));
+  let cum=0,nextSet=false;const rows=amts.map((a,i)=>{const due=planDue(p,i),before=cum;cum=r2(cum+a);const got=r2(Math.max(0,Math.min(a,paid-before)));let st=got>=a-0.004?'paid':due&&due<td?'overdue':nextSet?'upcoming':'due';if(st==='due')nextSet=true;return {i,due,amount:a,paid:got,status:st}});
+  const overdue=r2(rows.filter(r=>r.status==='overdue').reduce((t,r)=>t+r.amount-r.paid,0)),next=rows.find(r=>r.status==='due'||r.status==='overdue')||null;
+  const label=p.scope==='trip'?((outs.find(o=>!o.fee)||{}).name||'Trip'):'Whole balance';
+  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left};
 }
 function buildViews(){
   const shared=S.outings.filter(o=>o.shared).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -117,7 +132,8 @@ function buildViews(){
     if(!mine.length)continue;
     const outs=mine.map(o=>outingView(o,f.id,effAcc(o,f)==='all'));
     const owe={},owed={};for(const o of mine)for(const d of calc(o).debts){if(d.left<=0.004)continue;if(d.from===f.id)owe[o.currency]=(owe[o.currency]||0)+d.left;if(d.to===f.id)owed[o.currency]=(owed[o.currency]||0)+d.left}
-    views[f.token]={title:'Hi '+f.name,owner:ON,pay:!!S.hasPay,access:'own',outings:outs,totals:{owe:Object.entries(owe),owed:Object.entries(owed)}};
+    const plans=(S.plans||[]).filter(p=>p.friend===f.id).map(p=>planInfo(p)),rq=(S.planReqs||[]).filter(r=>r.from===f.id).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+    views[f.token]={title:'Hi '+f.name,owner:ON,pay:!!S.hasPay,access:'own',outings:outs,totals:{owe:Object.entries(owe),owed:Object.entries(owed)},plans,planReq:rq?{status:rq.status,at:rq.at,scope:rq.scope}:null};
   }
   const pub=S.publicLevel==='totals'?{title:'Shared outings',owner:ON,pay:false,access:'public',outings:shared.map(o=>outingView(o,null,true)),totals:{owe:[],owed:[]}}:{title:'',access:'none',outings:[],totals:{owe:[],owed:[]}};
   return {views,pub};

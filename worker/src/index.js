@@ -52,7 +52,7 @@ export class Tracker extends DurableObject {
   load() {
     const S = JSON.parse(this.get('state') || 'null');
     if (!S) return null;
-    S.trash = S.trash || []; S.claims = S.claims || []; S.organizers = S.organizers || [];
+    S.trash = S.trash || []; S.claims = S.claims || []; S.organizers = S.organizers || []; S.plans = S.plans || []; S.planReqs = S.planReqs || [];
     S.hasPay = this.get('pay:has') === '1'; S.iou = true;
     return S;
   }
@@ -125,7 +125,7 @@ export class Tracker extends DurableObject {
       role: 'editor', me: role.org.name, ownerName: S.ownerName, publicLevel: S.publicLevel, hasPay: S.hasPay, iou: true,
       friends: S.friends.map(f => ({ id: f.id, name: f.name, access: f.access, rev: f.rev })),
       outings: S.outings.filter(o => trips.includes(o.id)),
-      trash: S.trash.filter(t => trips.includes(t.outingId)),
+      trash: S.trash.filter(t => trips.includes(t.outingId)), plans: [], planReqs: [],
       claims: S.claims.filter(c => trips.includes(c.outingId)),
       organizers: []
     };
@@ -173,6 +173,9 @@ export class Tracker extends DurableObject {
       out.push('Edited ' + (d.kind === 'iou' ? 'IOU ' : 'trip ') + d.name + (p.length ? ' (' + p.join(', ') + ')' : ''));
     }
     for (const id in ch.friends || {}) { const b = before.friends.find(f => f.id === id), d = ch.friends[id].data; out.push(!d ? 'Removed friend ' + (b ? b.name : '') : !b ? 'Added friend ' + d.name : 'Edited friend ' + d.name); }
+    const fn = id => (before.friends.find(f => f.id === id) || {}).name || 'a friend';
+    for (const id in ch.plans || {}) { const b = before.plans.find(p => p.id === id), d = ch.plans[id].data; out.push(!d ? 'Deleted the payment plan for ' + fn(b && b.friend) : !b ? 'Set up a payment plan for ' + fn(d.friend) + ': ' + d.amounts.length + ' months' : 'Changed the payment plan for ' + fn(d.friend) + ' (' + d.amounts.length + ' months, due on day ' + d.day + ')'); }
+    for (const id in ch.planReqs || {}) { const b = before.planReqs.find(p => p.id === id), d = ch.planReqs[id].data; if (d && b && b.status !== d.status) out.push((d.status === 'approved' ? 'Approved' : 'Declined') + ' a payment plan request from ' + fn(d.from)); }
     for (const id in ch.organizers || {}) { const b = before.organizers.find(f => f.id === id), d = ch.organizers[id].data; out.push(!d ? 'Removed co-organizer ' + (b ? b.name : '') : !b ? 'Added co-organizer ' + d.name : 'Changed co-organizer ' + d.name); }
     return out;
   }
@@ -217,6 +220,19 @@ export class Tracker extends DurableObject {
       if (!friend && role.kind === 'viewer') throw new Error('Not allowed.');
       return { text: this.get('pay:text') || '', image: this.get('pay:qr') || '' };
     }
+    if (req.action === 'planReq') {
+      // A friend asks for a payment plan; the organizer approves (and sets the months) or declines.
+      if (!friend) throw new Error('This request could not be sent.');
+      if (S.planReqs.some(r => r.from === friend.id && r.status === 'pending')) throw new Error('You already have a request waiting.');
+      const scope = req.scope === 'trip' ? 'trip' : 'all', oid = scope === 'trip' ? String(req.outingId || '') : '';
+      if (scope === 'trip' && !S.outings.some(o => o.id === oid && o.people.includes(friend.id))) throw new Error('Pick one of your trips.');
+      const months = Math.max(0, Math.min(24, Math.round(Number(req.months) || 0)));
+      S.planReqs.push({ id: 'r' + crypto.randomUUID().slice(0, 8), from: friend.id, scope, outingId: oid, months, note: String(req.note || '').slice(0, 200), at: now(), status: 'pending', rev: 1 });
+      S.planReqs = S.planReqs.slice(-200);
+      this.save(S);
+      this.log(friend.name + ' (friend)', ['Asked for a payment plan' + (oid ? ' for ' + (S.outings.find(o => o.id === oid) || {}).name : '')]);
+      return { ok: true, view: this.view(S, req.token) };
+    }
     if (req.action === 'claim') {
       // One payment can be split across several trips (allocs); a plain claim is one trip.
       if (!friend) throw new Error('This payment could not be recorded.');
@@ -242,7 +258,7 @@ export class Tracker extends DurableObject {
       if (role.kind === 'editor') { const lim = this.limitForEditor(S, ch, role.org); ch = lim.ch; conflicts.push(...lim.blocked); }
       this.applyChanges(S.outings, ch.outings || {}, conflicts);
       this.applyChanges(S.friends, ch.friends || {}, conflicts);
-      if (role.kind === 'owner') this.applyChanges(S.organizers, ch.organizers || {}, conflicts);
+      if (role.kind === 'owner') { this.applyChanges(S.organizers, ch.organizers || {}, conflicts); this.applyChanges(S.plans, ch.plans || {}, conflicts); this.applyChanges(S.planReqs, ch.planReqs || {}, conflicts); }
       for (const id in ch.trash || {}) {
         const i = S.trash.findIndex(t => t.id === id), v = ch.trash[id];
         if (v === null) { if (i >= 0) S.trash.splice(i, 1); } else if (i >= 0) S.trash[i] = v; else S.trash.push(v);
