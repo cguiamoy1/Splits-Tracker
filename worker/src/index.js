@@ -8,6 +8,7 @@ import * as L from './logic.js';
 // The old Apps Script server, used once to copy the data over (and as a pass-through until then).
 const GAS = 'https://script.google.com/macros/s/AKfycbwjMBqCTAtLjWUUSfLYJNEyB77OpB7l3Olbfw6jm7tBQC_hpBIxxb3eWs5wn4vYdRQ/exec';
 const ORIGINS = ['https://cguiamoy1.github.io', 'http://localhost:8765'];
+const SESS_MS = 12 * 3600 * 1000, PIN_TRIES = 5, PIN_LOCK_MS = 15 * 60 * 1000;
 const KEEP_BACKUPS = 14, MAX_TRASH = 100, KEEP_DAYS = 15, MAX_IMG = 400000, TZ = 'Asia/Manila';
 
 const cors = req => {
@@ -112,9 +113,22 @@ export class Tracker extends DurableObject {
   }
 
   /* ---------- roles ---------- */
+  // Admin PIN: when set, the admin key alone isn't enough; each app session unlocks with the PIN.
+  async pinHash(pin, salt) {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin));
+    return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  sessOk(tok) {
+    if (!tok || !/^[A-Za-z0-9]{16,64}$/.test(tok)) return false;
+    const exp = +this.get('sess:' + tok) || 0;
+    if (exp > Date.now()) return true;
+    if (exp) this.del('sess:' + tok);
+    return false;
+  }
+  newSess() { const t = uid() + uid() + uid(); this.put('sess:' + t, String(Date.now() + SESS_MS)); return t; }
   role(req, S) {
     const admin = this.get('admin');
-    if (admin && req.admin && req.admin === admin) return { kind: 'owner', who: 'Owner' };
+    if (admin && req.admin && req.admin === admin) return this.get('pin:hash') && !this.sessOk(req.sess) ? { kind: 'locked' } : { kind: 'owner', who: 'Owner' };
     if (req.editor) { const g = S.organizers.find(x => x.token && x.token === req.editor); if (g) return { kind: 'editor', org: g, who: g.name + ' (co-organizer)' }; }
     return { kind: 'viewer' };
   }
@@ -152,6 +166,41 @@ export class Tracker extends DurableObject {
   owesOn(S, o, fid, to) {
     L.setS(S);
     return r2(L.calc(o).debts.filter(d => d.from === fid && d.to === to && !d.refund).reduce((t, d) => t + Math.max(0, d.left), 0));
+  }
+  // Netting: when two people owe each other (same currency) across trips, record matching offset payments on both sides so every balance shows the net.
+  applyOffsets(S) {
+    L.setS(S);
+    const name = id => id === 'me' ? (S.ownerName || 'Owner') : ((S.friends.find(f => f.id === id) || {}).name || 'someone');
+    const title = o => o.kind === 'iou' ? (o.note || 'an IOU') : (o.name || 'a trip');
+    const owed = {};
+    for (const o of S.outings.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
+      if (o.locked) continue;
+      for (const d of L.calc(o).debts) {
+        if (d.refund || d.left <= 0.004) continue;
+        const k = d.from + '|' + d.to + '|' + o.currency;
+        (owed[k] = owed[k] || []).push({ o, left: r2(d.left) });
+      }
+    }
+    const lines = [], seen = new Set();
+    for (const k of Object.keys(owed)) {
+      const [a, b, cur] = k.split('|'), back = b + '|' + a + '|' + cur;
+      if (seen.has(k) || !owed[back]) continue; seen.add(k); seen.add(back);
+      const ab = owed[k], ba = owed[back];
+      const m = r2(Math.min(ab.reduce((t, x) => t + x.left, 0), ba.reduce((t, x) => t + x.left, 0)));
+      if (m <= 0.004) continue;
+      const pay = (list, from, to, other) => {
+        let need = m;
+        for (const x of list) {
+          if (need <= 0.004) break;
+          const amt = r2(Math.min(x.left, need)); need = r2(need - amt);
+          x.o.payments.push({ id: 'n' + uid(), personId: from, to, amount: amt, date: today(), offset: true, note: 'Offset against ' + other.map(y => title(y.o)).filter((t, i, z) => z.indexOf(t) === i).slice(0, 3).join(', ') });
+          x.o.rev = (x.o.rev || 0) + 1;
+        }
+      };
+      pay(ab, a, b, ba); pay(ba, b, a, ab);
+      lines.push('Netted ' + m + ' ' + cur + ' between ' + name(a) + ' and ' + name(b));
+    }
+    return lines;
   }
   // A friend's credit (money paid beyond everything they owed you) pays down whatever they owe you next, oldest first.
   applyCredits(S) {
@@ -237,11 +286,36 @@ export class Tracker extends DurableObject {
       if (req.admin && await this.importFromGas(req.admin)) S = this.load();
       else return await this.gas(req);
     }
+    if (req.action === 'unlock') {
+      const admin = this.get('admin');
+      if (!admin || req.admin !== admin) throw new Error('Not allowed.');
+      const until = +this.get('pin:until') || 0;
+      if (until > Date.now()) throw new Error('Too many wrong tries. Try again in ' + Math.ceil((until - Date.now()) / 60000) + ' min.');
+      const hash = this.get('pin:hash'); if (!hash) return { sess: '' };
+      if (await this.pinHash(String(req.pin || ''), this.get('pin:salt') || '') !== hash) {
+        const n = (+this.get('pin:fails') || 0) + 1;
+        if (n >= PIN_TRIES) { this.put('pin:until', String(Date.now() + PIN_LOCK_MS)); this.put('pin:fails', '0'); this.log('Owner', ['Admin PIN: too many wrong tries, locked for 15 minutes']); throw new Error('Too many wrong tries. Try again in 15 min.'); }
+        this.put('pin:fails', String(n));
+        throw new Error('Wrong PIN. ' + (PIN_TRIES - n) + ' ' + (PIN_TRIES - n === 1 ? 'try' : 'tries') + ' left.');
+      }
+      this.put('pin:fails', '0');
+      return { sess: this.newSess() };
+    }
     const role = this.role(req, S);
+    if (role.kind === 'locked') return { error: 'PIN required.', locked: true };
+    if (req.action === 'setPin') {
+      if (role.kind !== 'owner') throw new Error('Only the owner can do that.');
+      const pin = String(req.pin || '');
+      if (!pin) { this.del('pin:hash'); this.del('pin:salt'); this.log('Owner', ['Removed the admin PIN']); return { ok: true, pin: false, sess: '' }; }
+      if (!/^\d{4,6}$/.test(pin)) throw new Error('Use 4 to 6 digits.');
+      const salt = uid() + uid(); this.put('pin:salt', salt); this.put('pin:hash', await this.pinHash(pin, salt)); this.put('pin:fails', '0');
+      this.log('Owner', ['Set the admin PIN']);
+      return { ok: true, pin: true, sess: this.newSess() };
+    }
     if (req.action === 'load') {
       if (role.kind === 'owner' && this.prune(S)) this.save(S);
       if (role.kind === 'viewer') return { mode: 'viewer', view: this.view(S, req.token) };
-      return { mode: 'owner', role: role.kind, state: this.forRole(S, role), url: '' };
+      return { mode: 'owner', role: role.kind, state: this.forRole(S, role), url: '', pin: role.kind === 'owner' && !!this.get('pin:hash') };
     }
     const friend = req.token ? S.friends.find(f => f.token && f.token === req.token) : null;
     if (req.action === 'payinfo') {
@@ -313,7 +387,7 @@ export class Tracker extends DurableObject {
         if (v === null) { if (i >= 0) S.trash.splice(i, 1); } else if (i >= 0) S.trash[i] = v; else S.trash.push(v);
       }
       S.trash.sort((a, b) => (b.at || 0) - (a.at || 0)); S.trash = S.trash.slice(0, MAX_TRASH); this.prune(S);
-      const credLines = this.applyCredits(S);
+      const credLines = this.applyOffsets(S).concat(this.applyCredits(S));
       if (role.kind === 'owner' && ch.settings) { S.publicLevel = ch.settings.publicLevel || 'none'; S.ownerName = ch.settings.ownerName || 'Charlie'; }
       this.backup(); this.save(S);
       this.log(role.who, this.summarize(before, ch).concat(credLines));
@@ -358,7 +432,7 @@ export class Tracker extends DurableObject {
         c.resolvedAt = now(); c.resolvedBy = role.who;
         lines.push((req.ok ? 'Confirmed' : 'Rejected') + ' a payment of ' + c.amount + (o ? ' for ' + o.name : ''));
       }
-      lines.push(...this.applyCredits(S));
+      lines.push(...this.applyOffsets(S), ...this.applyCredits(S));
       this.save(S);
       this.log(role.who, lines);
       return { state: this.forRole(S, role) };

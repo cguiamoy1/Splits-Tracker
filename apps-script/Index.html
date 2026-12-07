@@ -375,6 +375,8 @@ body.noscroll{overflow:hidden}
 .hshbody .vh:first-child{margin-top:0}.hshbody .tripbody{margin-top:0;border-top:0;padding-top:0}.hsh .hparts li{border:0}
 .hshamt b.h-pay{color:color-mix(in srgb,var(--ok) 65%,var(--ink))}
 .hlist .hchev,.hlist li.open .hchev{transform:rotate(-45deg);margin-bottom:1px}
+.pldrift{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:8px 8px 8px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 10%,transparent);font-size:14px}.pldrift .ghost{flex:none;min-height:36px}
+.expcard{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.expcard h3{margin-bottom:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -390,7 +392,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let BFLIP=false,HSH=null,HSHIN=false,HSHEET='',BX=new Set(),PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,PPE=null,PMK=null,VTAB=null,OSH=false,OSHIN=false,NP=false,NPIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let PINON=false,VVR={},BFLIP=false,HSH=null,HSHIN=false,HSHEET='',BX=new Set(),PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,PPE=null,PMK=null,VTAB=null,OSH=false,OSHIN=false,NP=false,NPIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -449,6 +451,16 @@ window.addEventListener('online',()=>{if(pendingSync)flush()});
 function toTrash(kind,item,outingId){S.trash=S.trash||[];S.trash.push({id:nid(),kind,item:clone(item),outingId:outingId||'',at:Date.now()})}
 const tok=()=>nid()+nid()+nid();
 const linkFor=f=>BASE+'?k='+f.token;
+// A ready-to-send reminder: what they owe you right now (plan payments with due dates, then trips and splits) and their link.
+function remindText(f,VV){let v;try{v=(VV||buildViews().views)[f.token]}catch(e){return ''}if(!v)return '';
+  const items=dueList(v).filter(x=>x.d.toId==='me'||x.d.to===ME);if(!items.length)return '';
+  const lines=[],tot={},trips={},plans=new Map();
+  for(const {o,d} of items){tot[o.cur]=r2((tot[o.cur]||0)+d.left);if(d.planDue){const k=o.name+'|'+o.cur;const x=plans.get(k)||{name:o.name.replace(/ \(fee\)$/,''),cur:o.cur,amt:0,due:d.dueDate,od:d.overdue};x.amt=r2(x.amt+d.left);plans.set(k,x)}else trips[o.cur]=r2((trips[o.cur]||0)+d.left)}
+  const merged=new Map();for(const x of plans.values()){const k=x.name+'|'+x.cur,y=merged.get(k);if(y)y.amt=r2(y.amt+x.amt);else merged.set(k,{...x})}
+  for(const x of merged.values())lines.push('\u2022 '+x.name+': '+fmt(x.amt,x.cur)+' ('+(x.od?'overdue since ':'due ')+fdate(x.due)+')');
+  for(const c in trips)lines.push('\u2022 Trips and splits: '+fmt(trips[c],c));
+  const cs=Object.keys(tot);
+  return 'Hi '+f.name+', here\u2019s what\u2019s due:\n'+lines.join('\n')+(lines.length>1?'\nTotal: '+cs.map(c=>fmt(tot[c],c)).join(' + '):'')+'\n\nSee the details and pay here: '+linkFor(f)}
 
 /* ---------- owner rendering ---------- */
 /* ---------- day / night ---------- */
@@ -711,6 +723,7 @@ function plansCard(){
     return `<div class="claim plitem${op?' open':''}"><button type="button" class="pltog" data-act="plToggle" data-id="${esc(p.id)}" aria-expanded="${op}"><span class="pltt"><b>${esc(nm(p.friend))}</b> · ${esc(info.label)}<small>${esc(fmt(info.paid,info.cur))} of ${esc(fmt(info.total,info.cur))} paid · ${info.months} months, due on day ${info.day}${info.fee?' · '+esc(fmt(info.fee,info.cur))+' fee':''}</small></span>
       <span class="pstat ${info.done?'confirmed':info.overdue?'rejected':'pending'}">${info.done?'Completed':info.overdue?esc(fmt(info.overdue,info.cur))+' overdue':info.next?'Next: '+esc(fmt(info.next.amount-info.next.paid,info.cur))+' on '+esc(fdate(info.next.due)):'On track'}</span><span class="chev" aria-hidden="true"></span></button>
       <div class="plbar" aria-hidden="true"><i style="width:${info.total?Math.min(100,info.paid/info.total*100).toFixed(1):0}%"></i></div>
+      ${!info.done&&Math.abs(info.drift)>0.009?`<div class="pldrift"><span>The trip total ${info.drift>0?'went up':'went down'} by <b>${esc(fmt(Math.abs(info.drift),info.cur))}</b> since this plan was made.</span><button class="ghost" data-act="plRecalc" data-id="${esc(p.id)}">Recalculate</button></div>`:''}
       ${op?`<div class="plbody">${planRowsHTML(info,p.id)+planPaysHTML(p,info.cur)}
       ${ed?`<div class="rpgrid pledit"><label class="pf">Name<input class="pleName" maxlength="60" value="${esc(p.name||'')}" placeholder="${esc(info.label)}"></label><label class="pf">Months<input class="pleMonths" type="number" min="1" max="36" value="${info.months}"></label><label class="pf">First payment month<input class="pleStart" type="month" value="${esc(p.start)}"></label><label class="pf">Due on day<input class="pleDay" type="number" min="1" max="31" value="${info.day}"></label><div class="pfact" style="align-self:end"><button class="pri" data-act="plSave" data-id="${esc(p.id)}">Save</button><button class="ghost" data-act="plEditX">Cancel</button><span class="warn pleMsg"></span></div></div><p class="mut" style="font-size:13px;margin:0">Changing the months keeps past months as they are and re-splits what’s left over the new remaining months.</p>`
       :`<div class="row plact"><button class="ghost" data-act="plEdit" data-id="${esc(p.id)}">Edit plan</button><span class="grow"></span><button class="ghost delpill${armed==='P'+p.id?' armed':''}" data-act="plDelete" data-id="${esc(p.id)}">${armed==='P'+p.id?'Confirm delete':'Delete plan'}</button></div>`}</div>`:''}</div>`}).join('');
@@ -818,13 +831,30 @@ function summaryView(){
     (op?its.map(({o,d})=>`<tr class="sumsub"><td><button type="button" class="sumlink" data-act="sumOpen" data-id="${o.id}">${esc(o.name||(o.kind==='iou'?'IOU':'Outing'))}</button><small>${esc(fdate(o.date))}<span class="monly"> · ${d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):d.left>0.004?'Unpaid':'Settled'}</span></small></td><td class="num sst" data-l="Status">${d.left>0.004?(d.paid>0.004?'Part paid':'Unpaid'):'<span class="mut">Settled</span>'}</td><td class="num" data-l="Owed">${esc(fmt(d.amount,C))}</td><td class="num" data-l="Paid">${esc(fmt(d.paid,C))}</td><td class="num" data-l="Left">${esc(fmt(r2(d.left),C))}</td></tr>`).join(''):'')}).join('')}</tbody></table></div>`:''}</div>`}).join('');
 }
 function loadHist(){HLOAD=true;HERR=false;gs({action:'history',admin:BOOT.admin,editor:BOOT.editor}).then(r=>{HISTORY=r.rows||[];HLOAD=false;if(tab==='trash')render()}).catch(()=>{HISTORY=[];HLOAD=false;HERR=true;if(tab==='trash')render()})}
+// Export everything to an Excel workbook (SheetJS loads on first use).
+function loadXlsx(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>no(new Error('Could not load the Excel tool. Check your connection.'));document.head.appendChild(sc)})}
+async function exportXlsx(){
+  const X=await loadXlsx(),wb=X.utils.book_new(),N=x=>Math.round((+x||0)*100)/100,add=(name,rows)=>{const ws=X.utils.json_to_sheet(rows.length?rows:[{'':'Nothing here yet'}]);const keys=Object.keys(rows[0]||{'':1});ws['!cols']=keys.map(k=>({wch:Math.min(48,Math.max(10,k.length+2,...rows.map(r=>String(r[k]??'').length+1)))}));X.utils.book_append_sheet(wb,ws,name)};
+  const outs=S.outings.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),title=o=>o.fee?'Plan fee':o.kind==='iou'?(o.note||'IOU'):(o.name||'Untitled outing');
+  const O=[],E=[],P=[],B=[],nmx=id=>id===ME?(S.ownerName||'You'):nm(id);
+  for(const o of outs){const c=calc(o),spent=o.expenses.reduce((t,e)=>t+Object.values(c.per[e.id]||{}).reduce((a,x)=>a+x,0),0),left=c.debts.reduce((t,d)=>t+Math.max(0,d.left),0);
+    O.push({Outing:title(o),Type:o.fee?'Plan fee':o.kind==='iou'?'IOU':'Outing',Date:o.date||'',Currency:o.currency,'Total spent':N(spent),'Still owed':N(left),People:[ME,...o.people].map(nm).join(', '),Visibility:o.shared?'Shared':'Private',Locked:o.locked?'Yes':'No'});
+    for(const e of o.expenses)E.push({Outing:title(o),Date:o.date||'',Stop:((o.stops||[]).find(x=>x.id===e.stop)||{}).name||'',Expense:e.name||'',Amount:N(e.amount),Currency:e.cur||o.currency,'Paid by':nmx(e.paidBy||ME),'Split between':Object.keys(c.per[e.id]||{}).filter(k=>(c.per[e.id][k]||0)>0).map(nm).join(', ')});
+    for(const x of o.payments)P.push({Date:x.date||'',Outing:title(o),From:nmx(x.personId),To:nmx(payTo(x)),Amount:N(x.amount),Currency:o.currency,Kind:x.credit?'From credit':x.offset?'Offset':x.kind==='deduction'?'Deduction':'Payment',Note:x.note||''});
+    for(const d of c.debts)B.push({Outing:title(o),Currency:o.currency,From:nmx(d.from),To:nmx(d.to),Owed:N(d.amount),Paid:N(d.paid),Left:N(d.left),Status:d.refund?'Overpaid, refund due':d.status})}
+  P.sort((a,b)=>String(b.Date).localeCompare(String(a.Date)));
+  const PL=(S.plans||[]).map(p=>{const i=planInfo(p);return {Friend:nmx(p.friend),Plan:i.label,Currency:i.cur,'Plan total':N(i.total),Paid:N(i.paid),Balance:N(Math.max(0,i.total-i.paid)),Fee:N(i.fee),Months:i.months,'Due day':i.day,'Next due':i.next?i.next.due:'',Overdue:N(i.overdue),Status:i.done?'Completed':i.overdue>0.004?'Overdue':'On track'}});
+  const F=S.friends.map(f=>({Name:f.name,Outings:S.outings.filter(o=>o.people.includes(f.id)).length,Credit:Object.entries(f.credit||{}).map(([c,x])=>fmt(x,c)).join(', '),'Can ask for a plan':f.allowPlan?'Yes':'No'}));
+  add('Outings',O);add('Expenses',E);add('Payments',P);add('Balances',B);add('Payment plans',PL);add('Friends',F);
+  X.writeFile(wb,'KKB Club '+today()+'.xlsx');
+}
 function trashView(){
   const tr=(S.trash||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)),on=id=>(S.outings.find(o=>o.id===id)||{}).name;
   const lab=t=>{const i=t.item||{},o=on(t.outingId);return t.kind==='outing'?'Trip: '+(i.name||''):t.kind==='friend'?'Friend: '+(i.name||''):t.kind==='expense'?`Expense: ${i.name||''} (${(+i.amount||0).toFixed(2)})${o?' in '+o:''}`:t.kind==='payment'?`Payment of ${(+i.amount||0).toFixed(2)}${o?' in '+o:''}`:t.kind==='cover'?'Covered share'+(o?' in '+o:''):t.kind};
   if(HISTORY===null&&!HLOAD)loadHist();
   const ms=r=>{const t=Date.parse(String(r[0]).replace(' ','T')+'+08:00');return isNaN(t)?0:t},when=t=>t?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const rows=[...tr.map(t=>({t:t.at||0,who:'',what:'Deleted '+lab(t),trash:t})),...(HISTORY||[]).map(r=>({t:ms(r),raw:r[0],who:r[1],what:r[2],id:r[3]}))].sort((a,b)=>b.t-a.t);
-  return `<div class="card"><h3>History</h3><p class="sub">Every change, newest first. Deleted trips, expenses, payments and friends can be restored. Anything older than 15 days is removed automatically.</p>
+  return (ROLE==='owner'?`<div class="card expcard"><div><h3>Export</h3><p class="sub" style="margin:0">Every outing, expense, payment, balance, payment plan and friend, as an Excel file.</p></div><button data-act="exportXlsx">Download Excel file</button></div>`:'')+`<div class="card"><h3>History</h3><p class="sub">Every change, newest first. Deleted trips, expenses, payments and friends can be restored. Anything older than 15 days is removed automatically.</p>
   ${HLOAD&&!rows.length?'<p class="mut">Loading…</p>':rows.length?`<div class="logscroll"><table class="stack hlog"><thead><tr><th>When</th><th>Who</th><th>What</th><th></th></tr></thead><tbody>${rows.map(r=>r.trash?`<tr class="istrash"><td data-l="When" style="white-space:nowrap">${esc(when(r.t))}</td><td data-l="Who"></td><td data-l="What">${esc(r.what)} <span class="tag">Can be restored</span></td><td><div class="row"><button data-act="restore" data-id="${r.trash.id}">Restore</button><button class="ghost danger" data-act="purge" data-id="${r.trash.id}">${armed===r.trash.id?'Confirm: delete forever':'Delete forever'}</button></div></td></tr>`
     :`<tr><td data-l="When" style="white-space:nowrap">${esc(r.t?when(r.t):r.raw)}</td><td data-l="Who">${esc(r.who)}</td><td data-l="What">${esc(r.what)}</td><td>${r.id!=null&&ROLE==='owner'?`<button class="ghost danger" data-act="delLog" data-id="${esc(r.id)}">${armed==='G'+r.id?'Confirm: delete forever':'Delete forever'}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:HERR?'<p class="warn">Could not load the history. Open this tab again to retry.</p>':'<p class="mut">Nothing in the last 15 days.</p>'}</div>
   <div class="card"><h3>Daily backups</h3><p class="sub">A copy of all your data is saved once a day (the last 14 days) on the server. Restoring replaces everything with that day's copy, and your current data is backed up first.</p>
@@ -832,9 +862,9 @@ function trashView(){
 }
 function friendsView(){
   return `<div class="card"><h3>Your friends</h3><p class="sub">Set what each friend can see inside each trip, under “Who can see this outing”. Private trips are never shown. “Can ask for a payment plan” is off for everyone until you turn it on for someone.</p>
-  ${S.friends.length?`<table class="stack"><thead><tr><th>Name</th><th>Private link</th><th></th></tr></thead><tbody>${S.friends.map(f=>{const used=S.outings.some(o=>o.people.includes(f.id));return `<tr>
+  ${S.friends.length?`${(VVR=(()=>{try{return buildViews().views}catch(e){return {}}})(),'')}<table class="stack"><thead><tr><th>Name</th><th>Private link</th><th></th></tr></thead><tbody>${S.friends.map(f=>{const used=S.outings.some(o=>o.people.includes(f.id));return `<tr>
   <td><input data-fr="name" data-id="${f.id}" value="${esc(f.name)}"><button type="button" class="sw frplan" role="switch" data-act="allowPlan" data-id="${f.id}" aria-checked="${!!f.allowPlan}"><span class="sw-track"><span class="sw-knob"></span></span>Can ask for a payment plan</button>${Object.entries(f.credit||{}).filter(([c,x])=>+x>0.004).length?`<div class="mut" style="font-size:13px;margin-top:4px">Credit: ${Object.entries(f.credit).filter(([c,x])=>+x>0.004).map(([c,x])=>esc(fmt(x,c))).join(' \u00b7 ')} (used on their next charge)</div>`:''}</td>
-  <td>${0?'':`<input readonly class="lnk" value="${esc(linkFor(f))}"><div class="row" style="margin-top:6px"><button data-act="copy" data-id="${f.id}">Copy link</button><button class="ghost" data-act="newLink" data-id="${f.id}">${armed==='L'+f.id?'Confirm: old link stops working':'New link'}</button></div>`}</td>
+  <td>${0?'':`<input readonly class="lnk" value="${esc(linkFor(f))}"><div class="row" style="margin-top:6px"><button data-act="copy" data-id="${f.id}">Copy link</button><button data-act="remind" data-id="${f.id}"${remindText(f,VVR)?'':' disabled title="Nothing due right now"'}>Remind</button><button class="ghost" data-act="newLink" data-id="${f.id}">${armed==='L'+f.id?'Confirm: old link stops working':'New link'}</button></div>`}</td>
   <td>${used?'<span class="mut" style="font-size:13px">In an outing</span>':`<button class="ghost danger" data-act="delFriend" data-id="${f.id}">${armed===f.id?'Confirm':'Remove'}</button>`}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">No friends added yet.</p>'}
   <form class="row" data-form="addFriend" style="margin-top:12px"><input name="n" placeholder="Friend's name" maxlength="40"><button class="pri">Add friend</button></form></div>
   <div class="card"><h3>How friends pay you</h3><p class="sub">Shown on friends' pages next to what they owe. Add your GCash or Maya QR code and your account details.</p>
@@ -850,6 +880,9 @@ function friendsView(){
   <div class="card"><h3>Your name</h3><p class="sub">Friends see this name wherever you appear: who paid, and who owes whom.</p><input data-g="ownerName" value="${esc(S.ownerName||'Charlie')}" maxlength="40" style="max-width:320px"></div>
   <div class="card"><h3>Everyone else</h3><p class="sub">What people see if they open the plain app link, without a friend's private link.</p>
   <select data-g="publicLevel" style="max-width:420px"><option value="none">Nothing</option><option value="totals"${S.publicLevel==='totals'?' selected':''}>Shared outings with everyone's balances</option></select></div>
+  ${ROLE==='owner'&&typeof API!=='undefined'?`<div class="card pinset"><h3>Admin PIN</h3><p class="sub">${PINON?'On. The tracker asks for your PIN each time it\u2019s opened, so your admin link alone can\u2019t change anything.':'Off. Anyone with your admin link, or your unlocked phone, has full control.'}</p>
+    <form class="row" data-form="pin"><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" class="pinNew" placeholder="${PINON?'New PIN':'4 to 6 digits'}" aria-label="New PIN" style="flex:0 1 200px;letter-spacing:.2em"><button class="pri">${PINON?'Change PIN':'Set PIN'}</button>${PINON?`<button type="button" class="ghost${armed==='PINX'?' armed':''}" data-act="pinOff">${armed==='PINX'?'Confirm: turn off':'Turn off'}</button>`:''}<span class="warn pinMsg"></span></form>
+    ${PINON?'':'<p class="mut" style="font-size:13px;margin:8px 0 0">After 5 wrong tries the tracker locks for 15 minutes.</p>'}</div>`:''}
   <div class="card"><h3>How friends get access</h3><p class="sub" style="margin:0">1. Set a trip to “Shared with friends”. 2. Under “Who can see this outing”, pick what each person sees. 3. Copy their private link and send it to them. Links are view-only. If a link gets passed around, tap “New link” and the old one stops working. Your data is stored privately on your own Cloudflare account.</p></div>`;
 }
 function resolveNames(){}
@@ -1064,6 +1097,12 @@ document.addEventListener('click',e=>{
   const vp=e.target.closest('[data-vp]');if(vp&&mode==='viewer'){VP=vp.dataset.vp;try{localStorage.setItem('galaPay',VP)}catch(err){}return renderViewer()}
   const b=e.target.closest('[data-act]'); if(!b||mode!=='owner')return;
   const a=b.dataset.act,id=b.dataset.id,p=b.dataset.p,o=cur();
+  if(a==='pinOff'){if(armed!=='PINX'){armed='PINX';render();return}armed=null;gs({action:'setPin',admin:BOOT.admin,pin:''}).then(()=>{PINON=false;try{sessionStorage.removeItem('galaSess');localStorage.setItem('galaPinOn','')}catch(e){}setStatus('Admin PIN turned off.');render()}).catch(e=>setStatus(e.message));return}
+  if(a==='exportXlsx'){b.disabled=true;b.textContent='Preparing\u2026';exportXlsx().then(()=>{b.textContent='Downloaded'}).catch(e=>{b.textContent='Download Excel file';setStatus(e.message||'Could not export.')}).finally(()=>{setTimeout(()=>{b.disabled=false;b.textContent='Download Excel file'},2500)});return}
+  if(a==='remind'){const f=S.friends.find(x=>x.id===id);const t=f&&remindText(f);if(!t)return;
+    const done=m=>{b.textContent=m;setTimeout(()=>{b.textContent='Remind'},2500)};
+    if(navigator.share&&PHONE()){navigator.share({text:t}).catch(()=>{});return}
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>done('Copied')).catch(()=>{prompt('Copy this message',t)});else prompt('Copy this message',t);return}
   if(a==='copy'){const inp=(b.closest('td')||b.closest('.org')).querySelector('.lnk');inp.select();let ok=false;try{ok=document.execCommand('copy')}catch(err){}
     if(!ok&&navigator.clipboard)navigator.clipboard.writeText(inp.value).then(()=>{b.textContent='Copied'}).catch(()=>{b.textContent='Select and copy'});else b.textContent=ok?'Copied':'Select and copy';return}
   if(a==='newLink'){if(armed!=='L'+id){armed='L'+id;return render()}armed=null;fr(id).token=tok();return commit()}
@@ -1122,6 +1161,12 @@ document.addEventListener('click',e=>{
   if(a==='ppDel'){if(armed!=='Y'+id){armed='Y'+id;return render()}armed=null;const f=findPay(id);if(!f)return;toTrash('payment',f.x,f.o.id);f.o.payments=f.o.payments.filter(y=>y.id!==id);return commit()}
   if(a==='plMarkOpen'){PMK=id;render();const el=document.querySelector('.pmAmt');if(el){el.focus();el.select()};return}
   if(a==='plMarkX'){PMK=null;return render()}
+  if(a==='plRecalc'){const p=(S.plans||[]).find(x=>x.id===id);if(!p)return;const info=planInfo(p),am=(p.amounts||[]).map(Number);
+    // Months already paid stay as they are; what's left of the new total is re-split over the remaining months.
+    let k=0;for(const r of info.rows){if(r.fee)continue;if(r.status==='paid')k++;else break}
+    const fee=p.feeSep?(+p.fee||0):0,target=r2(info.total+info.drift-fee),keep=am.slice(0,k),rest=r2(target-keep.reduce((x,y)=>x+y,0));
+    if(rest>0.004)p.amounts=keep.concat(splitMonths(rest,Math.max(1,am.length-k)));else{p.amounts=keep.length?keep:[0];const i=p.amounts.length-1;p.amounts[i]=r2(Math.max(0,p.amounts[i]+rest))}
+    setStatus('Plan recalculated: '+fmt(target+fee,info.cur)+' over '+p.amounts.length+' months.');return commit()}
   if(a==='plMark'){const row=b.closest('.plmarkrow'),di=row?.querySelector('.pmDate'),ai=row?.querySelector('.pmAmt'),msg=row?.querySelector('.pmMsg'),pdt=di&&/^\d{4}-\d{2}-\d{2}$/.test(di.value)&&di.value<=today()?di.value:today();const p=(S.plans||[]).find(x=>x.id===id);if(!p)return;const info=planInfo(p),r=info.rows.find(x=>x.status!=='paid');if(!r){PMK=null;return render()}
     const amt=r2(parseFloat(String(ai?ai.value:'').replace(/[^\d.]/g,''))),max=r2(info.total-info.paid);
     if(!(amt>0)){if(msg)msg.textContent='Enter how much they paid.';return}
@@ -1221,6 +1266,8 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();
+  if(e.target.dataset.form==='pin'){const f=e.target,i=f.querySelector('.pinNew'),m=f.querySelector('.pinMsg'),v=i.value.trim();if(!/^\d{4,6}$/.test(v)){m.textContent='Use 4 to 6 digits.';i.focus();return}
+    const b=f.querySelector('button.pri');b.disabled=true;try{const r=await gs({action:'setPin',admin:BOOT.admin,pin:v});try{sessionStorage.setItem('galaSess',r.sess||'');localStorage.setItem('galaPinOn','1')}catch(x){}PINON=true;setStatus('Admin PIN saved. You\u2019ll be asked for it next time the tracker opens.');render()}catch(err){b.disabled=false;m.textContent=err.message||'Could not save the PIN.'}return}
   if(mode==='viewer'&&e.target.dataset.vform==='planReq'){const msg=$('#prMsg'),btn=e.target.querySelector('button[type=submit]'),sc=$('#prScope').value;btn.disabled=true;msg.textContent='Sending…';
     try{const r=await gs({action:'planReq',token:BOOT.token,scope:sc==='all'?'all':'trip',outingId:sc.startsWith('trip:')?sc.slice(5):'',months:+$('#prMonths').value||0,note:$('#prNote').value});V=r.view||V;VPR=false;vmsg='';renderViewer()}
     catch(err){btn.disabled=false;msg.textContent='Could not send: '+(err&&err.message||'check your connection and try again.')}return}

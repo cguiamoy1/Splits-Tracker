@@ -127,7 +127,7 @@ function planInfo(p,td){
   // Payments made toward the plan (one line per batch), newest first, for the friend's view.
   const pm={};for(const o of outs)for(const x of o.payments)if(x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)){const k=x.batch||x.id;pm[k]=pm[k]||{date:x.date||'',amount:0};pm[k].amount=r2(pm[k].amount+(+x.amount||0))}
   const pays=Object.values(pm).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,pays,outingIds:(p.outingIds||[]).slice(),feeOuting:p.feeOuting||'',day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left};
+  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,pays,outingIds:(p.outingIds||[]).slice(),feeOuting:p.feeOuting||'',day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left,drift:r2(paidRaw+left-total)};
 }
 function buildViews(){
   const shared=S.outings.filter(o=>o.shared).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
