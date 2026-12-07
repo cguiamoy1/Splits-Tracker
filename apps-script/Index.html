@@ -43,10 +43,20 @@ button:disabled{opacity:.5;cursor:default}
 .hero .in{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
 .hero h1{font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.01em}
 .hero p{margin:8px 0 0;color:var(--mut)}
-.tot{background:#fff;color:#222;border-radius:14px;box-shadow:var(--shadow-sheet);padding:16px 20px;text-align:right;min-width:220px}
-.tot small{display:block;color:#666;font-size:13px;margin-bottom:4px}
+.tot{background:#fff;color:#222;border-radius:14px;box-shadow:var(--shadow-sheet);min-width:280px;overflow:hidden}
+.totbar{display:flex;justify-content:space-between;gap:16px;padding:8px 20px;border-bottom:1px solid #eee;font-size:13px;color:#666}
+.totbody{padding:16px 20px 20px}
+.morelist{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid #eee;display:grid;gap:4px;font-size:14px}.morelist li{display:flex;justify-content:space-between;gap:16px;color:#666}.morelist b{color:#222;font-weight:500;font-variant-numeric:tabular-nums}
+.settled{display:flex;gap:12px;align-items:center}.tick{width:32px;height:32px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}.settled b{display:block;font-size:22px;line-height:1.2;font-weight:600}.settled small{display:block;font-size:13px;color:#666}
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--mut);font-size:14px;flex:none}
+.dn:hover:not(:disabled){border-color:transparent}.dn:active:not(:disabled){transform:none}
+.dn-track{position:relative;width:44px;height:26px;border-radius:999px;background:var(--line);transition:background-color .2s var(--ease)}
+.dn-knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);transition:transform .2s var(--ease)}
+.dn[aria-checked=true] .dn-track{background:var(--ruby)}.dn[aria-checked=true] .dn-knob{transform:translateX(18px)}
+.dn[aria-checked=false] .dn-i:first-child,.dn[aria-checked=true] .dn-i:last-child{color:var(--ink)}
+#status:empty{display:none}.strow:not(:has(*:not(:empty))){display:none}
 .big{font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:600;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tot .more{font-size:16px;color:#555;font-weight:500;margin-top:4px;font-variant-numeric:tabular-nums}
 #status{font-size:13px;color:var(--mut);min-height:20px}
 .tabs{max-width:1240px;margin:24px auto 0;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
 .tabs button{background:none;border:0;border-radius:0;color:var(--mut);font-weight:500;min-height:48px;padding:0 16px;flex:none;position:relative}
@@ -55,7 +65,7 @@ button:disabled{opacity:.5;cursor:default}
 .tabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ruby)}
 .themebtn{line-height:1}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-old(root){z-index:0}::view-transition-new(root){z-index:1}
-@media(max-width:600px){.hero{padding-top:calc(20px + env(safe-area-inset-top))}.hero .in{grid-template-columns:1fr}.tot{text-align:left;min-width:0}}
+@media(max-width:600px){.hero{padding-top:calc(20px + env(safe-area-inset-top))}.hero .in{grid-template-columns:1fr}.tot{min-width:0}}
 </style>
 <div id="app"><header class="hero"><div class="in"><div><h1>Gala Payment Tracker</h1><p>Loading your outings…</p></div></div><div class="tabs"></div></header></div>
 <style>
@@ -112,6 +122,10 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--card);border
 .warn{color:var(--warn);font-size:13px;font-weight:500}
 .empty{text-align:center;padding:48px 16px}.empty h2{font-size:24px;margin-bottom:8px}
 .hits{display:grid;gap:4px;margin-top:8px}.hits button{text-align:left}
+.tw{overflow-x:auto;margin:0 -8px}.vt{font-size:14px}.vt th,.vt td{padding:12px 8px}.vt th{white-space:nowrap}.vt .num{width:1%}
+.vt .who{display:block;font-weight:500}.vt .vmeta{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:4px}.vt .vmeta .pill{font-size:13px;color:var(--mut)}
+.vt .sm{min-height:32px;padding:0 14px;border-radius:999px;font-size:13px}.exsub{display:block;font-size:12px;line-height:1.4;color:var(--mut);margin-top:2px}.vt td.num .exsub{white-space:nowrap}
+@media(max-width:600px){.vt{font-size:13px}.vt th{font-size:12px}.vt th,.vt td{padding:10px 6px}.tw{margin:0 -6px}.vt .xitems{padding-left:16px}}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 </style>
@@ -191,10 +205,10 @@ const linkFor=f=>BASE+'?k='+f.token;
 /* ---------- owner rendering ---------- */
 /* ---------- day / night ---------- */
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-const themeBtn=()=>{const d=isDark();return `<button type="button" class="undo themebtn" data-theme-toggle aria-label="Switch to ${d?'day':'night'} mode">${d?'\u2600\ufe0e Day':'\u263e\ufe0e Night'}</button>`};
+const themeBtn=()=>`<button type="button" class="dn" role="switch" data-theme-toggle aria-checked="${isDark()}" aria-label="Night mode"><span class="dn-i" aria-hidden="true">\u2600\ufe0e</span><span class="dn-track"><span class="dn-knob"></span></span><span class="dn-i" aria-hidden="true">\u263e\ufe0e</span></button>`;
 function syncThemeMeta(){const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#e9e4dc'}
 function setTheme(t,from){
-  const go=()=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('galaTheme',t)}catch(e){}document.querySelectorAll('[data-theme-toggle]').forEach(b=>b.outerHTML=themeBtn());syncThemeMeta()};
+  const go=()=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('galaTheme',t)}catch(e){}document.querySelectorAll('[data-theme-toggle]').forEach(b=>b.setAttribute('aria-checked',String(t==='dark')));syncThemeMeta()};
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!document.startViewTransition||still||!from)return go();
   const r=from.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
@@ -204,8 +218,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-theme-togg
 syncThemeMeta();
 function heroHTML(title,sub,totals,label,ctl){
   const [first,...rest]=totals;
-  return `<header class="hero"><div class="in"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p><div class="strow"><span id="status">${esc(stText)}</span>${mode==='owner'?`<button class="undo" data-act="undo"${hist.length?'':' disabled'}>Undo</button>`:''}${themeBtn()}</div></div>
-  <div class="tot">${ctl||''}<small>${esc(label)}</small>${first?`<div class="big">${esc(fmt(first[1],first[0]))}</div>${rest.map(([c,v])=>`<div class="more">+ ${esc(fmt(v,c))}</div>`).join('')}`:`<div class="big">All settled</div>`}</div></div>
+  return `<header class="hero"><div class="in"><div><div class="titlerow"><h1>${esc(title)}</h1>${themeBtn()}</div><p>${esc(sub)}</p><div class="strow"><span id="status">${esc(stText)}</span>${mode==='owner'?`<button class="undo" data-act="undo"${hist.length?'':' disabled'}>Undo</button>`:''}</div></div>
+  <div class="tot${first?'':' done'}">${ctl||''}<div class="totbar"><span>${esc(first?label:(label&&!/owe nothing/i.test(label)?label:'Your balance'))}</span>${rest.length?`<span>${totals.length} currencies</span>`:''}</div>
+  <div class="totbody">${first?`<div class="big">${esc(fmt(first[1],first[0]))}</div>${rest.length?`<ul class="morelist">${rest.map(([c,v])=>`<li><span>${esc(c)}</span><b>${esc(fmt(v,c))}</b></li>`).join('')}</ul>`:''}`:`<div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>All settled</b><small>Nothing left to pay</small></span></div>`}</div></div></div>
   ${mode==='owner'?`<nav class="tabs" role="tablist">${(ROLE==='editor'?[['outings','Trips']]:[['outings','Outings'],['summary','Summary'],['friends','Friends & access'],['trash','Trash & history']]).map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</nav>`:'<div class="tabs"></div>'}</header>`;
 }
 function render(){
@@ -397,8 +412,8 @@ function renderViewer(){
   `<main>${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}<div class="vbar">${ctl}</div>${payCard}${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>`<div class="card"><h2>${esc(o.name||'Outing')}</h2>
   <p class="sub">${esc(fdate(o.date))}${o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p>
   <h3 class="vh">${o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
-  ${(o.debts||[]).length?`<table class="stack"><thead><tr><th>Who</th><th class="num">Owes</th><th class="num">Paid back</th><th class="num">Still owed</th><th>Status</th>${o.debts.some(d=>d.fromMe&&d.left>0.004)?'<th></th>':''}</tr></thead><tbody>
-  ${o.debts.map(d=>`<tr${d.you?' class="me"':''}><td><b>${esc(d.label)}</b></td><td class="num">${esc(fmt(d.amount,o.cur))}</td><td class="num">${esc(fmt(d.paid,o.cur))}</td><td class="num"><b>${esc(fmt(d.left,o.cur))}</b></td><td><span class="pill ${esc(d.status)}">${esc(d.status)}</span></td>${o.debts.some(x=>x.fromMe&&x.left>0.004)?`<td>${d.fromMe&&d.left>0.004?`<button class="pri" data-vact="claim" data-o="${esc(o.id)}" data-to="${esc(d.toId)}" data-amt="${d.left}">I paid</button>`:''}</td>`:''}</tr>`).join('')}</tbody></table>`:`<p class="mut">${VP==='all'?'Nothing owed on this outing.':'Nothing '+VP+' on this outing.'}</p>`}
+  ${(o.debts||[]).length?`<div class="tw"><table class="vt"><thead><tr><th>Who</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
+  ${o.debts.map(d=>`<tr${d.you?' class="me"':''}><td><span class="who">${esc(d.label)}</span><span class="vmeta"><span class="pill ${esc(d.status)}">${esc(d.status)}</span>${d.fromMe&&d.left>0.004?`<button class="pri sm" data-vact="claim" data-o="${esc(o.id)}" data-to="${esc(d.toId)}" data-amt="${d.left}">I paid</button>`:''}</span></td><td class="num mut">${esc(fmt(d.amount,o.cur))}</td><td class="num mut">${esc(fmt(d.paid,o.cur))}</td><td class="num"><b>${esc(fmt(d.left,o.cur))}</b></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">${VP==='all'?'Nothing owed on this outing.':'Nothing '+VP+' on this outing.'}</p>`}
   ${(o.claims||[]).length?`<ul class="clist">${o.claims.map(x=>`<li class="${x.status==='rejected'?'rej':''}">${x.status==='rejected'?'<b>Not accepted:</b>':'<b>Waiting for confirmation:</b>'} you said you paid ${esc(x.to==='You'?'':x.to)} ${esc(fmt(x.amount,o.cur))}${x.method?' via '+esc(x.method):''} on ${esc(String(x.at).slice(0,10))}.${x.status==='rejected'?' Please check with '+esc(x.to)+'.':''}</li>`).join('')}</ul>`:''}
   ${CLM&&CLM.o===o.id?`<form class="claimform" data-vform="claim"><h3 class="vh" style="margin-top:0">Tell ${esc(v.owner||'them')} you paid</h3>
   <div class="grid4"><label>Amount paid<input id="clAmt" inputmode="decimal" value="${CLM.amt}"></label><label>Paid via<select id="clMethod"><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label></div>
@@ -407,7 +422,7 @@ function renderViewer(){
   <div class="row" style="margin-top:12px"><button class="pri" type="submit">Send</button><button type="button" class="ghost" data-vact="cancelClaim">Cancel</button><span id="clMsg" class="warn"></span></div>
   <p class="sub" style="margin:8px 0 0">It shows as paid once it's confirmed.</p></form>`:''}
   ${o.covers?.length?`<ul class="covers">${o.covers.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-  ${o.expenses?.length?`<h3 class="vh">${o.mineOnly?'Your expenses':'Expenses'}</h3><table class="stack"><thead><tr><th>Expense</th>${o.expenses.some(e=>e.stop)?'<th>Stop</th>':''}<th>Paid by</th><th>Split among</th><th class="num">Each</th><th class="num">Total</th></tr></thead><tbody>${o.expenses.map(e=>`<tr><td>${esc(e.name)}${e.mode==='shares'?' <span class="mut" style="font-size:13px">(by shares)</span>':''}${e.items&&e.items.length?`<ul class="xitems">${e.items.map(i=>`<li>${esc(i.name)} ${esc(fmt(i.amount,e.orig?e.orig.cur:o.cur))}${i.who.length?' \u00b7 '+esc(i.who.join(', ')):''}</li>`).join('')}${e.fees?`<li>Tax, service and tip ${esc(fmt(e.fees,e.orig?e.orig.cur:o.cur))}, split equally</li>`:''}</ul>`:''}</td>${o.expenses.some(x=>x.stop)?`<td>${esc(e.stop||'')}</td>`:''}<td>${esc(e.payer||'')}</td><td>${e.who?esc(e.who.join(', ')):e.n+' people'}</td><td class="num">${e.each!=null?esc(fmt(e.each,o.cur)):e.yours!=null?'You: '+esc(fmt(e.yours,o.cur)):'Varies'}</td><td class="num">${esc(fmt(e.amount,o.cur))}${e.orig?`<div class="mut" style="font-size:13px">${esc(fmt(e.orig.amount,e.orig.cur))} at ${esc(String(e.orig.rate))}</div>`:''}</td></tr>`).join('')}</tbody></table>`:''}</div>`).join('')}</main>`;
+  ${o.expenses?.length?`<h3 class="vh">${o.mineOnly?'Your expenses':'Expenses'}</h3><div class="tw"><table class="vt"><thead><tr><th>Expense</th><th class="num">${o.expenses.every(e=>e.each!=null)?'Each':'Your share'}</th><th class="num">Total</th></tr></thead><tbody>${o.expenses.map(e=>`<tr><td><span class="who">${esc(e.name)}</span><span class="exsub">${[e.stop,e.payer?'Paid by '+e.payer:'',e.who?e.who.join(', '):e.n+' people',e.mode==='shares'?'by shares':''].filter(Boolean).map(esc).join(' \u00b7 ')}</span>${e.items&&e.items.length?`<ul class="xitems">${e.items.map(i=>`<li>${esc(i.name)} ${esc(fmt(i.amount,e.orig?e.orig.cur:o.cur))}${i.who.length?' \u00b7 '+esc(i.who.join(', ')):''}</li>`).join('')}${e.fees?`<li>Tax, service and tip ${esc(fmt(e.fees,e.orig?e.orig.cur:o.cur))}, split equally</li>`:''}</ul>`:''}</td><td class="num">${e.each!=null?esc(fmt(e.each,o.cur)):e.yours!=null?esc(fmt(e.yours,o.cur)):'<span class="mut">Varies</span>'}</td><td class="num">${esc(fmt(e.amount,o.cur))}${e.orig?`<span class="exsub">${esc(fmt(e.orig.amount,e.orig.cur))} at ${esc(String(e.orig.rate))}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`).join('')}</main>`;
 }
 
 /* ---------- events ---------- */
