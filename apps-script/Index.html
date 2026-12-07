@@ -127,6 +127,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--card);border
 .vt .sm{min-height:32px;padding:0 14px;border-radius:999px;font-size:13px}.exsub{display:block;font-size:12px;line-height:1.4;color:var(--mut);margin-top:2px}.vt td.num .exsub{white-space:nowrap}
 @media(max-width:600px){.vt{font-size:13px}.vt th{font-size:12px}.vt th,.vt td{padding:10px 6px}.tw{margin:0 -6px}.vt .xitems{padding-left:16px}}
 .vnote{font-size:13px;color:var(--mut);flex:1 1 100%;order:3}
+.pvframe{width:min(100%,390px);height:min(760px,78vh);margin:16px auto 0;border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:var(--shadow-card);background:var(--bg)}.pvframe iframe{width:100%;height:100%;border:0;display:block}
 .newrow{display:flex;gap:8px;flex-wrap:wrap}.newrow button{flex:1 1 auto}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
@@ -137,6 +138,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--card);border
 <script>
 {
 const $=s=>document.querySelector(s);
+const PREVIEW=/[?&]preview=1(&|$)/.test(location.search);
 const BOOT=<?!= boot ?>;
 let ROLE='owner',PROOF={},PAY=null,PAYV=null,HISTORY=null,CLM=null,vmsg='',payLoading=false;
 const MEV=()=>ROLE==='editor'?null:ME;
@@ -144,7 +146,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let PVF=null,pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -223,7 +225,7 @@ function heroHTML(title,sub,totals,label,ctl){
   return `<header class="hero"><div class="in"><div><div class="titlerow"><h1>${esc(title)}</h1>${themeBtn()}</div><p>${esc(sub)}</p><div class="strow"><span id="status">${esc(stText)}</span>${mode==='owner'?`<button class="undo" data-act="undo"${hist.length?'':' disabled'}>Undo</button>`:''}</div></div>
   <div class="tot${first?'':' done'}">${ctl||''}<div class="totbar"><span>${esc(first?label:(label&&!/owe nothing/i.test(label)?label:'Your balance'))}</span>${rest.length?`<span>${totals.length} currencies</span>`:''}</div>
   <div class="totbody">${first?`<div class="big">${esc(fmt(first[1],first[0]))}</div>${rest.length?`<ul class="morelist">${rest.map(([c,v])=>`<li><span>${esc(c)}</span><b>${esc(fmt(v,c))}</b></li>`).join('')}</ul>`:''}`:`<div class="settled"><span class="tick" aria-hidden="true">\u2713</span><span><b>All settled</b><small>Nothing left to pay</small></span></div>`}</div></div></div>
-  ${mode==='owner'?`<nav class="tabs" role="tablist">${(ROLE==='editor'?[['outings','Trips']]:[['outings','Outings'],['summary','Summary'],['friends','Friends & access'],['trash','Trash & history']]).map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</nav>`:'<div class="tabs"></div>'}</header>`;
+  ${mode==='owner'?`<nav class="tabs" role="tablist">${(ROLE==='editor'?[['outings','Trips']]:[['outings','Outings'],['summary','Summary'],['friends','Friends & access'],['preview','Friend view'],['trash','Trash & history']]).map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</nav>`:'<div class="tabs"></div>'}</header>`;
 }
 function render(){
   if(mode==='loading')return;
@@ -233,7 +235,7 @@ function render(){
   if(ROLE==='editor'){$('#app').innerHTML=heroHTML('Gala Payment Tracker','Co-organizer: '+(S.me||'')+'. You can edit the trips '+(S.ownerName||'the owner')+' shared with you.',[],'')+`<main>${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${outingsView()}</main>`;return}
   if(tab==='friends'&&PAY===null&&!payLoading)loadPay();
   $('#app').innerHTML=heroHTML('Gala Payment Tracker',(n?`${[[S.outings.filter(o=>o.kind!=='iou').length,'outing'],[S.outings.filter(o=>o.kind==='iou').length,'IOU']].filter(([k])=>k).map(([k,w])=>k+' '+w+(k>1?'s':'')).join(' · ')} · ${S.friends.length} friend${S.friends.length===1?'':'s'}`:'Track who came, what it cost and who has paid whom back')+(yo.length?' · You owe '+yo.map(([c,v])=>fmt(v,c)).join(' + '):''),outstanding('in'),'Still owed to you')+
-    `<main>${pendingOffer?`<div class="note"><b>You have changes from ${esc(new Date(pendingOffer.at).toLocaleString())} that never synced.</b><div class="row" style="margin-top:8px"><button class="pri" data-act="syncPending">Sync them now</button><button data-act="dropPending">Discard them</button></div></div>`:''}${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${tab==='outings'?outingsView():tab==='summary'?summaryView():tab==='trash'?trashView():friendsView()}</main>`;
+    `<main>${pendingOffer?`<div class="note"><b>You have changes from ${esc(new Date(pendingOffer.at).toLocaleString())} that never synced.</b><div class="row" style="margin-top:8px"><button class="pri" data-act="syncPending">Sync them now</button><button data-act="dropPending">Discard them</button></div></div>`:''}${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}${tab==='outings'?outingsView():tab==='summary'?summaryView():tab==='trash'?trashView():tab==='preview'?previewView():friendsView()}</main>`;
   resolveNames();
 }
 function outingsView(){
@@ -364,6 +366,15 @@ function coverHTML(o,c,cv){
   ${!cov.length?'<div class="warn">Pick who is covering.</div>':cv.mode!=='custom'?`<div class="mut" style="font-size:14px">${esc(fmt((cv._amt||0)/cov.length,C))} each</div>`:''}
   <div><button class="ghost danger" data-act="delCover" data-id="${cv.id}">Remove cover</button></div></div>`;
 }
+function previewView(){
+  const fs=S.friends.filter(f=>f.token);
+  if(!fs.length)return '<div class="card empty"><h2>No friends yet</h2><p class="mut">Add friends on Friends &amp; access, then preview their page here.</p></div>';
+  if(!fs.some(f=>f.id===PVF))PVF=fs[0].id;
+  const f=fs.find(x=>x.id===PVF);
+  return `<div class="card"><h3>See what a friend sees</h3><p class="sub">Their page as it looks on their phone. It's read-only here, so nothing you tap is saved.</p>
+  <label class="vf">Friend<select id="pvSel">${fs.map(x=>`<option value="${x.id}"${x.id===PVF?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <div class="pvframe"><iframe src="${esc(BASE+'?k='+f.token+'&preview=1')}" title="${esc(f.name)}'s page" loading="lazy"></iframe></div></div>`;
+}
 function oneCurrency(by,curs){
   if(curs.length<2)return '';
   const tot=C=>Object.values(by[C]).reduce((a,r)=>a+r.left,0),def=SUMC&&curs.includes(SUMC)?SUMC:curs.slice().sort((a,b)=>tot(b)-tot(a))[0];
@@ -432,11 +443,11 @@ function renderViewer(){
   if(v.pay&&PAYV===null){PAYV={};gs({action:'payinfo',token:BOOT.token}).then(r=>{PAYV={text:r.text||'',image:okImg(r.image)?r.image:''};renderViewer()}).catch(()=>{})}
   const payCard=owe.length&&PAYV&&(PAYV.text||PAYV.image)?`<div class="card paycard"><div><h3>How to pay ${esc(v.owner||'')}</h3>${PAYV.text?`<p style="white-space:pre-line;margin:6px 0 0">${esc(PAYV.text)}</p>`:''}<p class="sub" style="margin:10px 0 0">After paying, tap <b>I paid</b> next to the amount and attach a screenshot.</p></div>${PAYV.image?`<img class="qr" src="${PAYV.image}" alt="Payment QR code">`:''}</div>`:'';
   $('#app').innerHTML=heroHTML(v.title,sub,owe.length?owe:[],owe.length?'You still owe':(owed.length?'You owe nothing':''))+
-  `<main>${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}<div class="vbar">${ctl}</div>${payCard}${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>`<div class="card"><h2>${esc(o.name||'Outing')}</h2>
+  `<main>${PREVIEW?`<div class="note">Preview of ${esc(String(v.title||'').replace(/^Hi /,''))}'s page. Read-only.</div>`:''}${vmsg?`<div class="note">${esc(vmsg)}</div>`:''}<div class="vbar">${ctl}</div>${payCard}${!outs.length?`<div class="card empty"><h2>${VP==='unpaid'?'All paid up':'Nothing here yet'}</h2><p class="mut">${VP==='unpaid'?'Nothing unpaid right now.':'No paid splits yet.'} Tap All to see every outing.</p></div>`:''}${outs.map(o=>`<div class="card"><h2>${esc(o.name||'Outing')}</h2>
   <p class="sub">${esc(fdate(o.date))}${o.kind==='iou'?(o.total?` · ${esc(fmt(o.total,o.cur))}`:''):o.total?` · ${esc(fmt(o.total,o.cur))} total · ${o.people||''} people`:''}</p>
   <h3 class="vh">${o.kind==='iou'?'Repayments':o.mineOnly?'What you owe and are owed':'Who owes whom'}</h3>
   ${(o.debts||[]).length?`<div class="tw"><table class="vt"><thead><tr><th>Who</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
-  ${o.debts.map(d=>`<tr${d.you?' class="me"':''}><td><span class="who">${esc(d.label)}</span><span class="vmeta"><span class="pill ${esc(d.status)}">${esc(d.status)}</span>${d.fromMe&&d.left>0.004?`<button class="pri sm" data-vact="claim" data-o="${esc(o.id)}" data-to="${esc(d.toId)}" data-amt="${d.left}">I paid</button>`:''}</span></td><td class="num mut">${esc(fmt(d.amount,o.cur))}</td><td class="num mut">${esc(fmt(d.paid,o.cur))}</td><td class="num"><b>${esc(fmt(d.left,o.cur))}</b></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">${VP==='all'?'Nothing owed on this outing.':'Nothing '+VP+' on this outing.'}</p>`}
+  ${o.debts.map(d=>`<tr${d.you?' class="me"':''}><td><span class="who">${esc(d.label)}</span><span class="vmeta"><span class="pill ${esc(d.status)}">${esc(d.status)}</span>${d.fromMe&&d.left>0.004?`<button class="pri sm" data-vact="claim"${PREVIEW?' disabled title="Preview only"':''} data-o="${esc(o.id)}" data-to="${esc(d.toId)}" data-amt="${d.left}">I paid</button>`:''}</span></td><td class="num mut">${esc(fmt(d.amount,o.cur))}</td><td class="num mut">${esc(fmt(d.paid,o.cur))}</td><td class="num"><b>${esc(fmt(d.left,o.cur))}</b></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">${VP==='all'?'Nothing owed on this outing.':'Nothing '+VP+' on this outing.'}</p>`}
   ${(o.claims||[]).length?`<ul class="clist">${o.claims.map(x=>`<li class="${x.status==='rejected'?'rej':''}">${x.status==='rejected'?'<b>Not accepted:</b>':'<b>Waiting for confirmation:</b>'} you said you paid ${esc(x.to==='You'?'':x.to)} ${esc(fmt(x.amount,o.cur))}${x.method?' via '+esc(x.method):''} on ${esc(String(x.at).slice(0,10))}.${x.status==='rejected'?' Please check with '+esc(x.to)+'.':''}</li>`).join('')}</ul>`:''}
   ${CLM&&CLM.o===o.id?`<form class="claimform" data-vform="claim"><h3 class="vh" style="margin-top:0">Tell ${esc(v.owner||'them')} you paid</h3>
   <div class="grid4"><label>Amount paid<input id="clAmt" inputmode="decimal" value="${CLM.amt}"></label><label>Paid via<select id="clMethod"><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Cash</option><option>Other</option></select></label></div>
@@ -512,6 +523,7 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,o=cur();
   if(d.st&&mode==='owner'){const s=(o.stops||[]).find(z=>z.id===d.st);if(s)s.name=t.value.trim()||s.name;return commit()}
   if(d.oa&&mode==='owner'){o.access=o.access||{};if(t.value)o.access[d.oa]=t.value;else delete o.access[d.oa];return commit()}
+  if(t.id==='pvSel'){PVF=t.value;return render()}
   if(t.id==='sumCur'){SUMC=t.value;SUMR=null;return render()}
   if(t.id==='vs'){VS=t.value;try{localStorage.setItem('galaScope',VS)}catch(err){}return renderViewer()}
   if(mode!=='owner')return;
