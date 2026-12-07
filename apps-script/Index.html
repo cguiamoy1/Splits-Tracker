@@ -316,6 +316,8 @@ body.noscroll{overflow:hidden}
 @media(max-width:600px){.plmarkrow button{min-height:44px}}
 
 .pldl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0;font-size:14px}.pldl dt{color:var(--mut)}.pldl dd{margin:0;color:var(--ink)}
+
+.plmarkf{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.plmarkf .pf{min-width:160px}.plmarkf button{min-height:44px;border-radius:999px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -331,7 +333,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,VTAB=null,OSH=false,OSHIN=false,NP=false,NPIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,PMK=null,VTAB=null,OSH=false,OSHIN=false,NP=false,NPIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -632,7 +634,7 @@ function planForm(){
   <div class="pfact"><button class="pri" type="submit">Start plan</button><button type="button" class="ghost" data-act="plCancel">Cancel</button><span id="plMsg" class="warn"></span></div></form>`;
 }
 function planRowsHTML(info,pid){const first=pid&&!info.done?info.rows.find(r=>r.status!=='paid'):null;
-  return `<table class="vt plsched"><thead><tr><th>Month</th><th>Due</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>${info.rows.map(r=>`<tr><td>${r.i+1}</td><td>${esc(fdate(r.due))}</td><td class="num">${esc(fmt(r.amount,info.cur))}</td><td>${planPill(r,info.cur)}</td></tr>`).join('')}</tbody></table>${first?`<div class="plmarkrow"><span>Month ${first.i+1} · <b>${esc(fmt(r2(first.amount-first.paid),info.cur))}</b> ${first.status==='overdue'?'overdue':'due '+esc(fdate(first.due))}</span><button type="button" class="msoft${armed==='M'+pid?' armed':''}" data-act="plMark" data-id="${esc(pid)}">${armed==='M'+pid?'Confirm: paid today':'Mark paid'}</button></div>`:''}`}
+  return `<table class="vt plsched"><thead><tr><th>Month</th><th>Due</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>${info.rows.map(r=>`<tr><td>${r.i+1}</td><td>${esc(fdate(r.due))}</td><td class="num">${esc(fmt(r.amount,info.cur))}</td><td>${planPill(r,info.cur)}</td></tr>`).join('')}</tbody></table>${first?`<div class="plmarkrow"><span>Month ${first.i+1} · <b>${esc(fmt(r2(first.amount-first.paid),info.cur))}</b> ${first.status==='overdue'?'overdue':'due '+esc(fdate(first.due))}</span>${PMK===pid?`<span class="plmarkf"><label class="pf">Date paid<input type="date" class="pmDate" value="${today()}" max="${today()}"></label><button type="button" class="pri" data-act="plMark" data-id="${esc(pid)}">Save</button><button type="button" class="ghost" data-act="plMarkX">Cancel</button></span>`:`<button type="button" class="msoft" data-act="plMarkOpen" data-id="${esc(pid)}">Mark paid</button>`}</div>`:''}`}
 function planPill(r,cur){const m={paid:['Paid','Paid'],overdue:['Overdue','Unpaid'],due:['Due','Partial'],upcoming:['Upcoming','Up']}[r.status];return `<span class="pill ${m[1]}">${m[0]}${r.paid>0.004&&r.status!=='paid'?' · '+esc(fmt(r.paid,cur))+' paid':''}</span>`}
 function plansCard(){
   if(ROLE!=='owner')return '';
@@ -1003,11 +1005,13 @@ document.addEventListener('click',e=>{
   if(a==='npX'){NP=false;return render()}
   if(a==='plNew'){const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:'',cover:'',months:3,start:ym(d),day:15,fee:''};return render()}
   if(a==='plApprove'){const r=(S.planReqs||[]).find(x=>x.id===id);if(!r)return;const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:r.from,cover:r.outingId?'trip:'+r.outingId:'',months:r.months||3,start:ym(d),day:15,fee:'',reqId:r.id};render();const el=document.querySelector('.plform');if(el)el.scrollIntoView({block:'start',behavior:'smooth'});return}
-  if(a==='plMark'){if(armed!=='M'+id){armed='M'+id;return render()}armed=null;const p=(S.plans||[]).find(x=>x.id===id);if(!p)return;const info=planInfo(p),r=info.rows.find(x=>x.status!=='paid');if(!r)return render();
+  if(a==='plMarkOpen'){PMK=id;render();const el=document.querySelector('.pmDate');if(el)el.focus();return}
+  if(a==='plMarkX'){PMK=null;return render()}
+  if(a==='plMark'){const di=b.closest('.plmarkrow')?.querySelector('.pmDate'),pdt=di&&/^\d{4}-\d{2}-\d{2}$/.test(di.value)&&di.value<=today()?di.value:today();PMK=null;const p=(S.plans||[]).find(x=>x.id===id);if(!p)return;const info=planInfo(p),r=info.rows.find(x=>x.status!=='paid');if(!r)return render();
     let need=r2(r.amount-r.paid);const outs=(p.outingIds||[]).map(i=>S.outings.find(o=>o.id===i)).filter(Boolean).sort((a,b)=>(!!a.fee)-(!!b.fee)||String(a.date).localeCompare(String(b.date))),parts=[];
     for(const o of outs){if(need<=0.004)break;const l=calc(o).debts.filter(d=>d.from===p.friend&&d.to===ME&&!d.refund).reduce((t,d)=>t+Math.max(0,d.left),0);const x=r2(Math.min(l,need));if(x>0.004){parts.push([o,x]);need=r2(need-x)}}
     if(!parts.length){setStatus('Nothing is owed on this plan anymore.');return render()}
-    const bt=parts.length>1?nid():'';for(const [o,x] of parts)o.payments.push(Object.assign({id:nid(),personId:p.friend,to:ME,amount:x,date:today(),note:'Payment plan, month '+(r.i+1)},bt?{batch:bt}:{}));return commit()}
+    const bt=parts.length>1?nid():'';for(const [o,x] of parts)o.payments.push(Object.assign({id:nid(),personId:p.friend,to:ME,amount:x,date:pdt,note:'Payment plan, month '+(r.i+1)},bt?{batch:bt}:{}));return commit()}
   if(a==='plDecline'){if(armed!=='Q'+id){armed='Q'+id;return render()}armed=null;const r=(S.planReqs||[]).find(x=>x.id===id);if(r)r.status='declined';return commit()}
   if(a==='plCancel'){PLF=null;return render()}
   if(a==='plToggle'){PLX.has(id)?PLX.delete(id):PLX.add(id);return render()}
