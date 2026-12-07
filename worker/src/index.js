@@ -268,7 +268,8 @@ export class Tracker extends DurableObject {
     }
     if (req.action === 'history') {
       const rows = this.sql.exec('SELECT at, who, what FROM log ORDER BY id DESC LIMIT 150').toArray();
-      return { rows: rows.map(r => [r.at, r.who, r.what]) };
+      const fix = at => { if (/^\d{4}-\d\d-\d\d/.test(at)) return at; const d = new Date(at); if (isNaN(d)) return at; const p = parts(d); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; };
+      return { rows: rows.map(r => [fix(String(r.at)), r.who, r.what]) };
     }
     if (req.action === 'backups') return { backups: this.keys('backup:').map(k => 'Backup ' + k.slice(7)) };
     if (req.action === 'restore') {
