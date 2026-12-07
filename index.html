@@ -522,7 +522,7 @@ function renderViewer(){
   const T=Array.isArray(v.totals)?{owe:[],owed:[]}:(v.totals||{owe:[],owed:[]}),owe=(T.owe||[]).filter(t=>t[1]>0.004),owed=(T.owed||[]).filter(t=>t[1]>0.004);
   if(VS===null){try{VS=localStorage.getItem('galaScope')||'all';VP=localStorage.getItem('galaPay')||'all'}catch(e){VS='all';VP='all'}}
   const anyFull=v.outings.some(o=>o.full);
-  const outs=v.outings.map(o=>{let d=o.debts||[],ex=o.expenses||[];if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:!o.full,myDebts:(o.debts||[]).filter(x=>x.you)}}).filter(o=>VP==='all'||o.debts.length);
+  const outs=v.outings.map(o=>{let d=o.debts||[],ex=o.expenses||[];if(VP==='paid')d=d.filter(x=>x.left<=0.004);if(VP==='unpaid')d=d.filter(x=>x.left>0.004);return {...o,debts:d,expenses:ex,mineOnly:!o.full,myDebts:(o.debts||[]).filter(x=>x.you)}}).filter(o=>{if(VP==='all')return true;const m=o.myDebts||[];return VP==='unpaid'?m.some(x=>x.left>0.004):m.length>0&&m.every(x=>x.left<=0.004)});
   const ctl=`<div class="pills" role="group" aria-label="Filter by payment">${[['all','All'],['unpaid','Unpaid'],['paid','Paid']].map(([k,l])=>`<button type="button" class="pillbtn${VP===k?' on':''}" data-vp="${k}" aria-pressed="${VP===k}">${l}</button>`).join('')}</div>`;
   const who=String(v.title||'').replace(/^Hi /,''),pub=v.access==='public';
   const sub=pub?'Shared outings':'Splits from outings with '+(v.owner||'friends');
