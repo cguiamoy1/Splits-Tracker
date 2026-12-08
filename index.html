@@ -950,7 +950,7 @@ function payFormHTML(v){
   return `<form class="payform" data-vform="claim" data-to="${esc(g.to)}"><h3>Pay now</h3>
   <label class="pf">Paying to<select id="payTo">${gs2.map(x=>`<option value="${esc(x.key)}"${x.key===g.key?' selected':''}>${esc(x.name)} — ${esc(fmt(x.total,x.cur))} due</option>`).join('')}</select></label>
   <label class="pf">Amount paid<input id="clAmt" inputmode="decimal" placeholder="0.00" value="${esc(CLM.amt||'')}"></label>
-  <div class="pf alloc" data-cur="${esc(g.cur)}"><div class="pflab">Apply it to</div><div class="alist">${g.items.map(({o:x,d:y},n)=>`${n===0||!!g.items[n-1].d.planDue!==!!y.planDue?`<div class="agrp">${y.planDue?'Payment plans':'Trips and splits'}</div>`:''}<label class="arow"><span><b>${esc(x.name||'Outing')}</b><small>${y.planDue?`${y.overdue?'Overdue since':'Due'} ${esc(fdate(y.dueDate))} · ${esc(fmt(y.left,x.cur))} due now`:`${esc(fdate(x.date))} · ${esc(fmt(y.left,x.cur))} left`}</small></span><input class="alc" data-o="${esc(x.id)}" data-max="${y.left}" inputmode="decimal" placeholder="0" value="${CLM.pre===x.id&&+CLM.amt?r2(Math.min(+CLM.amt,y.left)):''}" aria-label="Amount for ${esc(x.name||'Outing')}"></label>`).join('')}</div>
+  <div class="pf alloc" data-cur="${esc(g.cur)}"><div class="pflab">Apply it to</div><div class="alist">${g.items.map(({o:x,d:y},n)=>`${n===0||!!g.items[n-1].d.planDue!==!!y.planDue?`<div class="agrp">${y.planDue?'Payment plans':'Trips and splits'}</div>`:''}<label class="arow"><span><b>${esc(y.planDue?x.name:oShort(x))}</b><small>${y.planDue?`${y.overdue?'Overdue since':'Due'} ${esc(fdate(y.dueDate))} · ${esc(fmt(y.left,x.cur))} due now`:`${esc(fdate(x.date))} · ${esc(fmt(y.left,x.cur))} left`}</small></span><input class="alc" data-o="${esc(x.id)}" data-max="${y.left}" inputmode="decimal" placeholder="0" value="${CLM.pre===x.id&&+CLM.amt?r2(Math.min(+CLM.amt,y.left)):''}" aria-label="Amount for ${esc(x.name||'Outing')}"></label>`).join('')}</div>
   <div class="asum"><span id="alSum" class="mut"></span><button type="button" class="ghost" data-vact="fillOldest">Fill oldest first</button></div></div>
   <label class="pf">Message (optional)<input id="clNote" maxlength="200" placeholder="Ref no. or a note for ${esc(own)}"></label>
   <label class="pf">Screenshot of your payment (optional)<input type="file" id="clFile" accept="image/*"></label>
@@ -986,6 +986,7 @@ addEventListener('resize',()=>{clearTimeout(bxMarquee.t);bxMarquee.t=setTimeout(
 // The tag above the amount: a plan's date when there's a plan payment, otherwise the friend's monthly due day for trips and splits.
 function tripsDue(v){const day=+v.dueDay||0;if(!day)return null;const td=today(),n=new Date(td+'T00:00:00'),last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),ds=td.slice(0,8)+String(Math.min(day,last)).padStart(2,'0');return {date:ds,od:td>ds}}
 const shortD=d=>fdate(d).replace(/, \d{4}$/,'');
+const oShort=o=>o.kind==='iou'&&!o.plan&&!o.fee?(String(o.note||'').trim()||'Loan'):(o.name||'Outing');
 function dueTag(v,plans,hasTrips){const td=today();
   if(plans.length){const r=plans.map(x=>x.p.rows.find(z=>z.status==='overdue')||x.nx).filter(Boolean),od=plans.some(x=>x.od>0.004);if(od)return {text:'Overdue',od:true};const d=r.map(z=>z.due).filter(Boolean).sort()[0];return d?{text:'Due '+fdate(d).replace(/, \d{4}$/,''),od:false}:null}
   const day=+v.dueDay||0;if(!hasTrips||!day)return null;const n=new Date(td+'T00:00:00'),last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),D=Math.min(day,last),ds=td.slice(0,8)+String(D).padStart(2,'0');
@@ -998,10 +999,10 @@ function balanceCard(v){setTimeout(bxMarquee,0);
   const plans=(v.access==='public'?[]:(v.plans||[])).filter(p=>p.rows&&p.rows.length&&!p.done).map(p=>{const od=r2(p.rows.filter(r=>r.status==='overdue').reduce((t,r)=>t+r.amount-r.paid,0)),nx=p.rows.find(r=>r.status==='due'),nd=nx?r2(nx.amount-nx.paid):0;return {p,od,nx,nd,due:r2(od+nd)}}).filter(x=>x.due>0.004);
   for(const x of plans)add(tot,x.p.cur,x.due);
   const curs=ord.filter(c=>tot[c]>0.004),amts=m=>ord.filter(c=>m[c]).map(c=>esc(fmt(m[c],c))).join(' · ');
-  const credHTML=(v.credit||[]).length?`<div class="bcred"><span>Credit</span><b>${(v.credit||[]).map(([c,x])=>esc(fmt(x,c))).join(' \u00b7 ')}</b><small>Goes toward the next thing you owe</small></div>`:'';
+  const credHTML=(v.credit||[]).length?`<div class="bcred"><span>Credit with ${esc(v.owner||'Charlie')}</span><b>${(v.credit||[]).map(([c,x])=>esc(fmt(x,c))).join(' \u00b7 ')}</b><small>Goes toward the next thing you owe ${esc(v.owner||'Charlie')}</small></div>`:'';
   if(!curs.length)return `<div class="tot vcard"><div class="totbar"><span>Your balance</span></div><div class="totbody"><div class="settled"><span class="tick" aria-hidden="true">✓</span><span><b>You’re all paid up</b><small>Nothing is due right now</small></span></div>${credHTML}</div></div>`;
   const brow=(key,label,amt,body,due)=>{const op=BX.has(key);return `<li class="bxi${op?' open':''}"><button type="button" class="bxb" data-vact="bx" data-id="${esc(key)}" aria-expanded="${op}"><span class="bxlab"><span class="bxn"><span class="bxt">${esc(label)}</span></span>${due?`<small class="bdue${due.od?' od':''}">${due.od?'Overdue since '+esc(shortD(due.date)):'Due '+esc(shortD(due.date))}</small>`:''}</span><i aria-hidden="true"></i><b>${amt}</b><span class="chev" aria-hidden="true"></span></button>${op?`<div class="bxd">${body}</div>`:''}</li>`};
-  const tripsOf=name=>{const out=[];for(const o of v.outings||[]){if(o.plan||o.fee)continue;for(const d of o.debts||[])if(d.iOwe&&d.left>0.004&&d.other===name)out.push(`<div class="bxl"><span>${esc(o.name||'Outing')}<small>${esc(fdate(o.date))}</small></span><span>${esc(fmt(d.left,o.cur))}</span></div>`)}return out.join('')};
+  const tripsOf=name=>{const out=[];for(const o of v.outings||[]){if(o.plan||o.fee)continue;for(const d of o.debts||[])if(d.iOwe&&d.left>0.004&&d.other===name)out.push(`<div class="bxl"><span>${esc(oShort(o))}<small>${esc(fdate(o.date))}</small></span><span>${esc(fmt(d.left,o.cur))}</span></div>`)}return out.join('')};
   const tdue=tripsDue(v),tripRows=people.length?`<div class="tlabel bsec">Trips and splits${tdue?` <span class="bdue${tdue.od?' od':''}">\u00b7 ${tdue.od?'Overdue since '+esc(shortD(tdue.date)):'Due '+esc(shortD(tdue.date))}</span>`:''}</div><ul class="plist bxl-list">${people.map(p=>brow('t:'+p.name,p.name,amts(p.amt),tripsOf(p.name))).join('')}</ul>`:'';
   const planRows=plans.length?`<div class="tlabel bsec">Payment plans</div><ul class="plist bxl-list">${plans.flatMap(({p})=>{
       // One line per payment still open (overdue months and the next one), each with its own due date.
@@ -1085,7 +1086,7 @@ function historyHTML(v,as){const PH1=true;if(!as)HSHEET='';
   const I=as?esc(as):'You',My=as?esc(as)+'’s':'Your',my=as?esc(as)+'’s':'your',me=as?esc(as):'you';
   // One ledger per person (and currency). bal>0: you owe them; bal<0: they owe you.
   const G={},grp=(who,cur)=>{const k=who+'|'+cur;return G[k]=G[k]||{who,cur,ev:[]}};
-  for(const o of v.outings){if((o.fee||o.plan)&&!as)continue;const iou=o.kind==='iou',trip=iou?(String(o.note||'').trim()||String(o.name||'').replace(/^.*? \u00b7 /,'')||'IOU'):(o.name||'Outing');
+  for(const o of v.outings){if((o.fee||o.plan)&&!as)continue;const iou=o.kind==='iou',trip=iou?(String(o.note||'').trim()||'Loan'):(o.name||'Outing');
     // Shares: per person who paid the bills, before any covers; then one line per person who covered.
     const net={},cf={},cb={};
     for(const d of o.debts||[]){if(!d.you||d.refund||!(d.amount>0.004))continue;net[d.other]=(net[d.other]||0)+(d.iOwe?d.amount:-d.amount)}
