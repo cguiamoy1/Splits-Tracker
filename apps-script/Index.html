@@ -1047,13 +1047,13 @@ function friendPlansHTML(v){
   const owesOwner=(v.outings||[]).filter(o=>!o.plan&&(o.debts||[]).some(d=>d.iOwe&&d.toId==='me'&&d.left>0.004));
   const rq=v.planReq;let ask='';
   if(rq&&rq.status==='pending')ask=`<div class="note">You asked ${esc(own)} for a payment plan on ${esc(fdate(String(rq.at).slice(0,10)))}. You’ll see the schedule here once it’s set up.</div>`;
-  else if(v.canAskPlan&&owesOwner.length&&!plans.some(p=>!p.done)&&v.access!=='public'&&!PREVIEW){
+  else if(v.canAskPlan&&owesOwner.length&&v.access!=='public'&&!PREVIEW){
     ask=VPR?`<div class="card"><form class="payform" data-vform="planReq"><h3>Ask for a payment plan</h3><p class="sub" style="margin:0">${esc(own)} decides the months and sends you the schedule.</p>
-      <label class="pf">For<select id="prScope"><option value="all">Everything I owe ${esc(own)}</option>${owesOwner.map(o=>`<option value="trip:${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>
+      <label class="pf">For<select id="prScope"><option value="all">${plans.some(p=>!p.done)?'Everything else I owe '+esc(own)+' (not already on a plan)':'Everything I owe '+esc(own)}</option>${owesOwner.map(o=>`<option value="trip:${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>
       <label class="pf">How many months would help? (optional)<select id="prMonths"><option value="0">Let ${esc(own)} decide</option>${[2,3,4,5,6,8,10,12].map(n=>`<option>${n}</option>`).join('')}</select></label>
       <label class="pf">Message (optional)<input id="prNote" maxlength="200" placeholder="Anything ${esc(own)} should know"></label>
       <div class="pfact"><button class="pri" type="submit">Send request</button><button type="button" class="ghost" data-vact="prCancel">Cancel</button><span id="prMsg" class="warn"></span></div></form></div>`
-      :plans.length?`<div class="askplan"><span>Can\u2019t pay it all at once?</span><button type="button" class="ghost" data-vact="prOpen">Ask for a payment plan</button></div>`:`<div class="card empty"><h2>No payment plan yet</h2><p class="mut">Can\u2019t pay everything at once? Ask ${esc(own)} to split what you owe into monthly payments.</p><button type="button" class="pri" data-vact="prOpen">Ask for a payment plan</button></div>`}
+      :plans.length?`<div class="askplan"><span>${plans.some(p=>!p.done)?'Need a plan for your other trips and splits too?':'Can\u2019t pay it all at once?'}</span><button type="button" class="ghost" data-vact="prOpen">Ask for a payment plan</button></div>`:`<div class="card empty"><h2>No payment plan yet</h2><p class="mut">Can\u2019t pay everything at once? Ask ${esc(own)} to split what you owe into monthly payments.</p><button type="button" class="pri" data-vact="prOpen">Ask for a payment plan</button></div>`}
   return cards+ask;
 }
 /* Smooth open/close for collapsible cards and rows on friends' pages. */
