@@ -403,6 +403,8 @@ body.noscroll{overflow:hidden}
 .hbal.hb2{display:block;text-align:right}@media(min-width:601px){.card.hist:not(.nobal) .hcols,.card.hist:not(.nobal) .hrow{grid-template-columns:96px minmax(0,1fr) 112px 168px}}
 .hparts small{font-size:12px;color:var(--mut)}
 .hshamt .hshbal b{color:var(--ink);font-weight:600;font-size:inherit}
+.fplan .fpltot{margin:16px 0 20px;row-gap:8px}.fplan .fplsum{margin:0 0 12px}.fplan .plbar{margin:0 0 24px}
+.fplan .tw{margin-top:0}.fplan .plsched{margin-top:0}.fplan .plpays{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);gap:8px}.fplan .plpays .pflab{margin-bottom:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
