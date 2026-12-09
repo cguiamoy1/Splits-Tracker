@@ -444,6 +444,8 @@ body.noscroll{overflow:hidden}
 .nlinner{display:grid;gap:12px}.nlinner>h3{display:none}.nlth{margin-bottom:8px}.nlsh .dlg{max-height:88vh;overflow-y:auto}.nlinner.setcard{padding:0}
 .frtxt[data-act]{cursor:pointer}
 .plinfo{margin-left:auto;color:var(--ruby);display:grid;flex:none;align-self:center}.plitem.open .plinfo{opacity:.55}@media(max-width:600px){.pltog .pltt{flex-basis:calc(100% - 32px)}}.nlsp .dlg{max-height:92vh;padding-bottom:24px}.nlsp .mout .card{box-shadow:none;border:0;border-radius:0;background:none;padding-left:0;padding-right:0;margin:0}.nlsp .mout .mone{padding:0}.nlsp .mout .mone>.card+.card{border-top:1px solid var(--line)}.nlsp .msumtop .msmall{margin-right:52px;flex:none}.nlsp .mhelp{margin-bottom:8px}
+.pltog{flex-wrap:wrap}.pltog .pstat{order:-1;flex-basis:auto}.pltog .plinfo{order:-1;margin-left:auto;align-self:center}.pltog .pltt{flex-basis:100%!important}
+.nlsp .dlg{max-height:calc(100dvh - 120px)!important}.nlsh .dlg{max-height:calc(100dvh - 96px)}.fesheet{margin:0}.fesheet .fredit{border:0;margin:0;padding:0}.fesh .frhead{padding-right:44px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -555,7 +557,7 @@ function heroHTML(title,sub,totals,label,ctl,card){
 }
 
 /* ---------- New owner layout (phone-first): balance card, Splits / Plans / History / People, + button ---------- */
-let NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
+let FEIN=false,NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
 const NLT=[['outings','Splits'],['plans','Plans'],['history','History'],['people','People']];
 function nlPairs(){const by={};for(const o of S.outings)for(const d of calc(o).debts){if(d.left<=0.004)continue;const mine=d.to===ME?'in':d.from===ME?'out':null;if(!mine)continue;const who=mine==='in'?d.from:d.to,k=mine+'|'+who,t=(by[k]=by[k]||{dir:mine,who,amt:{},items:[]});t.amt[o.currency]=r2((t.amt[o.currency]||0)+d.left);t.items.push({o,d})}
   return Object.values(by).map(r=>({...r,tot:Object.values(r.amt).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.tot-a.tot)}
@@ -616,7 +618,7 @@ function renderNL(){
   ${nlCard()}
   ${`<nav class="nltabs" role="tablist">${NLT.map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}${k==='plans'&&n1?`<span class="tabn">${n1}</span>`:k==='history'&&n2?`<span class="tabn">${n2}</span>`:''}</button>`).join('')}</nav>`}
   <main class="nlmain">${view}</main>${'<button type="button" class="nlfab" data-act="nlOpen" data-id="new" aria-label="New"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'}${tab==='outings'?nlSplitSheet():''}${sh}${SUMSHEET||''}</div>`;
-  NLSIN=false;SPIN=false;MSIN=false;NPIN=false;OSHIN=false;document.body.classList.toggle('noscroll',!!((SOPEN&&tab==='outings')||NLS));logClamp();
+  NLSIN=false;SPIN=false;MSIN=false;NPIN=false;OSHIN=false;document.body.classList.toggle('noscroll',!!((SOPEN&&tab==='outings')||NLS||(FE&&tab==='people')));logClamp();
 }
 function nlSplitSheet(){const o=cur();if(!SOPEN||!o)return '';return `<div class="modal msh nlsh nlsp${SPIN?' enter':''}"><div class="scrim" data-act="sBack"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(nlName(o))}"><button type="button" class="ibtn dlgx" data-act="sBack" aria-label="Close">\u00d7</button>${o.kind!=='iou'?mDetail(o):detail(o)}</div></div>`}
 function nlClose(after){const m=document.querySelector('.modal.nlsh'),done=()=>{NLS=null;if(after)after();render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240)}
@@ -1017,16 +1019,16 @@ function frStatus(f,v){if(!v)return {t:'',c:''};let owe={};for(const o of v.outi
   if(cs.length)return {t:'Owes you '+cs.map(c=>fmt(owe[c],c)).join(' + ')+(np?' · '+np+' plan'+(np>1?'s':''):''),c:'owe'};
   return {t:'Paid up'+(cr.length?' · '+cr.map(([c,x])=>fmt(x,c)).join(' + ')+' credit':''),c:'ok'}}
 function friendsView(){
-  const VV=(VVR=(()=>{try{return buildViews().views}catch(e){return {}}})());
+  let FEHTML='';const VV=(VVR=(()=>{try{return buildViews().views}catch(e){return {}}})());
   const dueOpts=sel=>`<option value="0">${S.dueDay?'Default ('+ordn(S.dueDay)+')':'Not set'}</option>${Array.from({length:31},(_,i)=>`<option value="${i+1}"${+sel===i+1?' selected':''}>${ordn(i+1)}</option>`).join('')}`;
   const row=f=>{const st=frStatus(f,VV[f.token]),due=+f.dueDay||+S.dueDay||0,meta=[due?'Due '+ordn(due):'No due day',(f.access||'own')==='all'?'sees everyone’s shares':'sees only their share',f.allowPlan?'can ask for a plan':''].filter(Boolean).join(' · ');
-    if(FE===f.id)return `<li class="fredit" data-id="${f.id}"><div class="frhead"><span class="frav on" aria-hidden="true">${esc((f.name||'?')[0].toUpperCase())}</span><b>Editing ${esc(f.name)}</b></div>
+    if(FE===f.id)FEHTML=`<ul class="frlist fesheet"><li class="fredit" data-id="${f.id}"><div class="frhead"><span class="frav on" aria-hidden="true">${esc((f.name||'?')[0].toUpperCase())}</span><b>Editing ${esc(f.name)}</b></div>
       <label class="pf">Name<input class="feName" value="${esc(f.name)}" maxlength="40"></label>
       <label class="pf">Monthly due day<select class="feDue">${dueOpts(f.dueDay)}</select></label>
       <label class="pf">What ${esc(f.name)} sees in trips<select class="feAcc"><option value="own">Only their own share</option><option value="all"${f.access==='all'?' selected':''}>Everyone’s shares</option></select></label>
       <div class="frsw"><span>Can ask for a payment plan</span><button type="button" class="sw feAllow" role="switch" data-act="feAllow" aria-checked="${!!f.allowPlan}" aria-label="Can ask for a payment plan"><span class="sw-track"><span class="sw-knob"></span></span></button></div>
       <div class="pf"><span>Private link</span><div class="row frlnk"><input readonly class="lnk" value="${esc(linkFor(f))}"><button type="button" class="feNew" data-act="feNewLink">New link</button></div><small class="mut feNewNote">A new link stops the old one working.</small></div>
-      <div class="row frsave"><button type="button" class="pri" data-act="feSave" data-id="${f.id}">Save</button><button type="button" data-act="feCancel">Cancel</button></div></li>`;
+      <div class="row frsave"><button type="button" class="pri" data-act="feSave" data-id="${f.id}">Save</button><button type="button" data-act="feCancel">Cancel</button></div></li></ul>`;
     return `<li class="frrow"><span class="frav" aria-hidden="true">${esc((f.name||'?')[0].toUpperCase())}</span><span class="frtxt" data-act="nlOpen" data-id="p:${f.id}" role="button" tabindex="0"><b>${esc(f.name)}</b><small>${esc(meta)}</small>${st.t?`<small class="frst ${st.c}">${esc(st.t)}</small>`:''}</span>
       <button type="button" class="icb2" data-act="copyF" data-id="${f.id}" aria-label="Copy ${esc(f.name)}’s link" title="Copy link">${ICN.link}</button><button type="button" class="icb2" data-act="remind" data-icon="1" data-id="${f.id}" aria-label="Remind ${esc(f.name)}" title="${remindText(f,VV)?'Remind':'Nothing due right now'}"${remindText(f,VV)?'':' disabled'}>${ICN.bell}</button><button type="button" class="icb2 pen" data-act="feOpen" data-id="${f.id}" aria-label="Edit ${esc(f.name)}" title="Edit">${ICN.pen}</button></li>`};
   const sets=[
@@ -1046,7 +1048,7 @@ function friendsView(){
     ['help','How friends get access','Sharing, links and privacy',`<p class="sub" style="margin:0">1. Set a trip to “Shared with friends”. 2. Under “Who can see this split”, pick what each person sees. 3. Copy their private link and send it. Links are view-only; if one gets passed around, make a new link and the old one stops working. Your data is stored privately on your own Cloudflare account.</p>`]];
   return `<div class="card frcard"><div class="frtop"><h3>Your friends</h3><button type="button" class="soft" data-act="faOpen">${ICN.plus}Add friend</button></div><p class="sub">Tap the pencil to change a friend. Nothing changes until you press Save.</p>
   ${FADD?`<form class="row fradd" data-form="addFriend"><input name="n" placeholder="Friend's name" maxlength="40" autofocus><button class="pri">Add</button><button type="button" data-act="faClose">Cancel</button></form>`:''}
-  ${S.friends.length?`<ul class="frlist">${S.friends.map(row).join('')}</ul>`:'<p class="mut">No friends added yet.</p>'}</div>
+  ${S.friends.length?`<ul class="frlist">${S.friends.map(row).join('')}</ul>`:'<p class="mut">No friends added yet.</p>'}${FEHTML?`<div class="modal msh nlsh fesh${FEIN?' enter':''}"><div class="scrim" data-act="feCancel"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="Edit friend"><button type="button" class="ibtn dlgx" data-act="feCancel" aria-label="Close">\u00d7</button>${FEHTML}</div></div>`:''}</div>
   <div class="card setcard"><h3>Settings</h3><ul class="setlist">${sets.map(([k,t,d,body])=>{const op=SETX===k;return `<li class="${op?'open':''}"><button type="button" class="setrow" data-act="setToggle" data-id="${k}" aria-expanded="${op}"><span><span>${t}</span><small>${esc(d)}</small></span><span class="setchev" aria-hidden="true">${ICN.chev}</span></button>${op?`<div class="setbody">${body}</div>`:''}</li>`}).join('')}</ul></div>`;
 }
 function resolveNames(){}
@@ -1298,15 +1300,15 @@ document.addEventListener('click',e=>{
   if(a==='nlRecOpen'){NLS='rec';return render()}
   if(a==='nlRec'){RP={from:p==='in'?id:ME,to:p==='in'?ME:id,cur:'',amt:'',date:today(),msg:''};NLS='rec';return render()}
   if(a==='nlPlan'){NLS=null;tab='plans';const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:'',cover:'',months:3,start:ym(d),day:15,fee:''};return render()}
-  if(a==='nlEdit'){NLS=null;tab='people';FE=id;return render()}
+  if(a==='nlEdit'){NLS=null;tab='people';FE=id;FEIN=true;render();FEIN=false;return}
   if(a==='sOpen'){NLS=null;SUMSH=null;sel=id;SOPEN=true;SPIN=true;SH=null;tab='outings';return render()}
   if(a==='sBack'){const m=document.querySelector('.modal.nlsp'),done=()=>{SOPEN=false;SH=null;render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240);return}
   if(a==='hflt'){HF=id;return render()}
   if(a==='pinOff'){if(armed!=='PINX'){armed='PINX';render();return}armed=null;gs({action:'setPin',admin:BOOT.admin,pin:''}).then(()=>{PINON=false;try{sessionStorage.removeItem('galaSess');localStorage.setItem('galaPinOn','')}catch(e){}setStatus('Admin PIN turned off.');render()}).catch(e=>setStatus(e.message));return}
   if(a==='exportXlsx'){b.disabled=true;b.textContent='Preparing\u2026';exportXlsx().then(()=>{b.textContent='Downloaded'}).catch(e=>{b.textContent='Download Excel file';setStatus(e.message||'Could not export.')}).finally(()=>{setTimeout(()=>{b.disabled=false;b.textContent='Download Excel file'},2500)});return}
   if(a==='copyF'){const f=fr(id);if(!f)return;const t=linkFor(f),ok=()=>{setStatus('Copied '+f.name+'’s link.');b.classList.add('done');setTimeout(()=>b.classList.remove('done'),1500)};if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok).catch(()=>prompt('Copy this link',t));else prompt('Copy this link',t);return}
-  if(a==='feOpen'){FE=id;FADD=false;render();const n=document.querySelector('.fredit .feName');if(n)n.focus();return}
-  if(a==='feCancel'){FE=null;return render()}
+  if(a==='feOpen'){FE=id;FADD=false;FEIN=true;render();FEIN=false;return}
+  if(a==='feCancel'){const m=document.querySelector('.modal.fesh'),done=()=>{FE=null;render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240);return}
   if(a==='feAllow'){b.setAttribute('aria-checked',b.getAttribute('aria-checked')==='true'?'false':'true');return}
   if(a==='feNewLink'){const li=b.closest('.fredit'),on=li.dataset.newlink!=='1';li.dataset.newlink=on?'1':'';b.textContent=on?'Undo':'New link';const nt=li.querySelector('.feNewNote');if(nt)nt.textContent=on?'A new link will be made when you save. The old one will stop working.':'A new link stops the old one working.';return}
   if(a==='feSave'){const f=fr(id),li=b.closest('.fredit');if(!f||!li)return;const nm2=li.querySelector('.feName').value.trim()||f.name;f.name=nm2;const dd=+li.querySelector('.feDue').value||0;if(dd)f.dueDay=dd;else delete f.dueDay;f.access=li.querySelector('.feAcc').value==='all'?'all':'own';
