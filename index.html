@@ -475,6 +475,7 @@ body.noscroll{overflow:hidden}
 .svcovs{display:grid;gap:8px;margin-top:6px}.svcov{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}.svcov.armed{border-color:var(--warn)}.svcovh{display:flex;align-items:center;gap:8px}.svbadge{font-size:12px;padding:2px 10px;border-radius:999px;background:#e7efe9;color:#2f6d47;white-space:nowrap}.svcovb{border-top:1px dashed var(--line);padding-top:6px;display:grid;gap:2px}.svcovb>div{display:flex;justify-content:space-between;font-size:14px;padding:2px 0;font-variant-numeric:tabular-nums}.svx{min-width:30px;height:30px;min-height:30px;padding:0 8px;border-radius:999px;border:0;background:var(--raise);color:var(--mut);font-size:14px}.svcov.armed .svx{background:var(--warn);color:#fff}
 [data-theme=dark] .svbadge{background:#1f3a2b;color:var(--ok)}
 .sv.editing .svbadge{display:none}
+.svcat .svrow{align-items:flex-start}.svcat .svrow .svm>span{font-size:15px;line-height:22px}.svcat .svrow>b{line-height:22px;font-size:15px}.svcat .svrow>.svib{margin-top:-6px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
