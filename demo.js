@@ -302,7 +302,11 @@ class Tracker extends DurableObject {
     for (const id in ch.outings || {}) {
       const c = ch.outings[id], cur = S.outings.find(o => o.id === id);
       if (!cur || !trips.includes(id) || !c.data || cur.locked) { blocked.push(id); continue; }
-      c.data.shared = cur.shared; c.data.access = cur.access; c.data.locked = cur.locked;
+      c.data.shared = cur.shared; c.data.locked = cur.locked;
+      // Co-organizers may set what each person in the trip sees (none / own / all), nothing else about sharing.
+      { const want = (c.data.access && typeof c.data.access === 'object') ? c.data.access : {}, ppl = new Set([...(cur.people || []), ...(c.data.people || [])]), acc = {};
+        for (const k in want) if (ppl.has(k) && ['none', 'own', 'all'].includes(want[k])) acc[k] = want[k];
+        c.data.access = acc; }
       out.outings[id] = c;
     }
     for (const id in ch.friends || {}) {
