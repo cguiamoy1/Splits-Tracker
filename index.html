@@ -479,6 +479,7 @@ body.noscroll{overflow:hidden}
 .pplpill.porg{margin:0!important}.svsplit{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px}.svsl{font-size:11px;color:var(--mut);margin-right:2px}.svchip{font-size:11px;line-height:18px;padding:0 7px;border-radius:999px;background:var(--blush);color:var(--ruby);font-weight:500}
 .svm small{display:block}
 .svsplit{display:block;margin-top:2px}.svsl{font-size:12px}.svnames{font-size:12px;color:var(--ink)}
+.svexp{padding:2px 0}.svexph{display:flex;align-items:flex-start;gap:6px}.svexpt{flex:1;display:flex;align-items:flex-start;gap:6px;padding:7px 0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:0}.svexpt:hover:not(:disabled){border-color:transparent}.svexpt:active:not(:disabled){transform:none}.svexpt .svm>span{font-size:15px;line-height:22px}.svexpt>b{font-size:15px;font-weight:500;line-height:22px;white-space:nowrap;font-variant-numeric:tabular-nums}.svchev{color:var(--mut);display:grid;place-items:center;height:22px;transition:transform .2s}.svexp.open .svchev{transform:rotate(90deg)}.svexph>.svib{margin-top:2px}.svexpb{margin:2px 0 8px;background:var(--raise);border-radius:10px;padding:6px 12px}.svexpb>div{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;font-variant-numeric:tabular-nums}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -596,7 +597,7 @@ function heroHTML(title,sub,totals,label,ctl,card){
 }
 
 /* ---------- New owner layout (phone-first): balance card, Splits / Plans / History / People, + button ---------- */
-let OADD=false,PADD=false,TAGADD=null,SEDIT=false,FEIN=false,NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
+let EXO=new Set(),OADD=false,PADD=false,TAGADD=null,SEDIT=false,FEIN=false,NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
 const NLT=[['outings','Splits'],['plans','Plans'],['history','History'],['people','People']];
 function nlPairs(){const by={};for(const o of S.outings)for(const d of calc(o).debts){if(d.left<=0.004)continue;const mine=d.to===ME?'in':d.from===ME?'out':null;if(!mine)continue;const who=mine==='in'?d.from:d.to,k=mine+'|'+who,t=(by[k]=by[k]||{dir:mine,who,amt:{},items:[]});t.amt[o.currency]=r2((t.amt[o.currency]||0)+d.left);t.items.push({o,d})}
   return Object.values(by).map(r=>({...r,tot:Object.values(r.amt).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.tot-a.tot)}
@@ -688,7 +689,7 @@ function splitView(o,ed){const c=calc(o),C=o.currency,total=o.expenses.reduce((a
   const ib=(act,id,label,icon)=>ed&&!lk?`<button type="button" class="svib" data-act="${act}" data-id="${esc(id)}" aria-label="${esc(label)}">${icon||ICN.pen}</button>`:'';
   const row=(main,sub,right,dot,btn)=>`<div class="svrow">${dot?`<span class="mdot" style="background:${dot}"></span>`:''}<span class="svm"><span>${main}</span>${sub?`<small>${sub}</small>`:''}</span>${right!=null?`<b>${right}</b>`:''}${btn||''}</div>`;
   const av=x=>x===ME?'<span class="svav me">You</span>':`<span class="svav">${esc((nm(x)||'?')[0].toUpperCase())}</span>`,who=x=>x===ME?'You':nm(x);
-  const exps=stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length)return '';const multi=(o.stops||[]).length>0;return `<div class="svcat${multi?'':' plain'}">${multi?`<div class="svcath"><b>${esc(g.name||'No category')}</b><span>${esc(fmt(ge.reduce((a,e)=>a+amt(e,o),0),C))}</span></div>`:''}${ge.map(e=>row(esc(e.name||'Expense'),(w=>`${esc(w.paid)}<span class="svsplit"><span class="svsl">Split between${w.how?' ('+w.how+')':''}:</span><span class="svnames">${w.who.length?esc(w.who.join(', ')):'no one yet'}</span></span>`)(expWho(o,c,e)),esc(fmt(amt(e,o),C)),null,ib('msh','exp:'+e.id,'Edit '+(e.name||'expense')))).join('')}</div>`}).join('');
+  const exps=stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length)return '';const multi=(o.stops||[]).length>0;return `<div class="svcat${multi?'':' plain'}">${multi?`<div class="svcath"><b>${esc(g.name||'No category')}</b><span>${esc(fmt(ge.reduce((a,e)=>a+amt(e,o),0),C))}</span></div>`:''}${ge.map(e=>expRowV(o,c,e,ib)).join('')}</div>`}).join('');
   const open=c.debts.filter(d=>d.left>0.004),settled=c.debts.filter(d=>d.left<=0.004);
   const prow=(d,isDone)=>`<div class="svpay${isDone?' done':''}">${av(d.from)}<span class="svarr" aria-hidden="true">→</span>${av(d.to)}<span class="svm"><span>${esc(who(d.from))} ${d.from===ME?'pay':'pays'} ${esc(d.to===ME?'you':nm(d.to))}</span>${isDone?`<small>Settled${d.refund?' · refund':''}</small>`:(d.refund||d.paid>0.004?`<small>${d.refund?'Refund':''}${d.refund&&d.paid>0.004?' · ':''}${d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):''}</small>`:'')}</span><b class="${!isDone&&d.from===ME?'out':''}">${esc(fmt(isDone?d.amount:d.left,C))}</b></div>`;
   const debts=open.map(d=>prow(d,false)).join('')+settled.map(d=>prow(d,true)).join('');
@@ -751,6 +752,8 @@ function outingsView(){
 /* ---------- phone outing screen: read first, edit in sheets ---------- */
 function PHONE(){return ROLE==='owner'||matchMedia('(max-width:600px)').matches}
 const dotC={Paid:'var(--ok)',Partial:'var(--part)',Unpaid:'var(--warn)'};
+function expRowV(o,c,e,ib){const C=o.currency,w=expWho(o,c,e),sp=(c.per||{})[e.id]||{},op=EXO.has(e.id),ppl=c.people.filter(p=>(sp[p]||0)>0.004);
+  return `<div class="svexp${op?' open':''}"><div class="svexph"><button type="button" class="svexpt" data-act="expT" data-id="${e.id}" aria-expanded="${op}"><span class="svm"><span>${esc(e.name||'Expense')}</span><small>${esc(w.paid)} · ${ppl.length} ${ppl.length===1?'person':'people'}${w.how?' · '+w.how:''}</small></span><b>${esc(fmt(amt(e,o),C))}</b><span class="svchev" aria-hidden="true">${ICN.chev}</span></button>${ib('msh','exp:'+e.id,'Edit '+(e.name||'expense'))}</div>${op?`<div class="svexpb">${ppl.map(p=>`<div><span>${esc(p===ME?'You':nm(p))}</span><span>${esc(fmt(sp[p],C))}</span></div>`).join('')||'<div><span class="mut">No one shares this yet</span></div>'}</div>`:''}</div>`}
 function expWho(o,c,e){const md=e.mode||'equal',pb=payer(e,c.people);let ppl=md==='items'?[...new Set((e.items||[]).flatMap(it=>it.who||[]))].filter(p=>c.people.includes(p)):sharers(e,c.people);
   return {paid:'Paid by '+(pb===ME?'you':nm(pb)),who:ppl.map(p=>p===ME?'You':nm(p)),how:md==='items'?'by item':md==='shares'?'by shares':''}}
 function expSummary(o,c,e){const md=e.mode||'equal',n=sharers(e,c.people).length;return 'Paid by '+(payer(e,c.people)===ME?(ROLE==='editor'?nm(ME):'you'):nm(payer(e,c.people)))+' · '+(md==='items'?'by item':md==='shares'?'by shares':n===1?'for '+(sharers(e,c.people)[0]===ME?'you':nm(sharers(e,c.people)[0])):'split '+n+' ways')+(o.covers.some(cv=>cv.expenseId===e.id)?' · covered share':'')}
@@ -1404,6 +1407,7 @@ document.addEventListener('click',e=>{
   if(a==='orgAdd'){OADD=!OADD;return render()}
   if(a==='orgX'){const g=(S.organizers||[]).find(x=>x.id===id);if(!g||!o)return;if(armed!=='G'+id){armed='G'+id;return render()}armed=null;g.trips=(g.trips||[]).filter(t=>t!==o.id);return commit()}
   if(a==='covX'){if(!o)return;if(armed!=='V'+id){armed='V'+id;return render()}armed=null;const x=o.covers.find(z=>z.id===id);if(x)toTrash('cover',x,o.id);o.covers=o.covers.filter(z=>z.id!==id);return commit()}
+  if(a==='expT'){const find=()=>[...document.querySelectorAll('[data-act=expT]')].find(x=>x.dataset.id===id)?.closest('.svexp')?.querySelector('.svexpb');if(EXO.has(id))return foldClose(find(),()=>{EXO.delete(id);render()});EXO.add(id);render();return foldOpen(find())}
   if(a==='pplAdd'){PADD=!PADD;return render()}
   if(a==='pplX'){if(!o)return;const used=o.expenses.some(e=>e.paidBy===id||(e.items||[]).some(it=>(it.who||[]).includes(id)&&false))||(o.payments||[]).some(pm=>pm.personId===id||pm.to===id)||(o.covers||[]).some(cv=>cv.personId===id||(cv.coverers||[]).includes(id));
     if(used){armed=null;setStatus(nm(id)+' paid an expense, has payments or a cover on this split. Change those first.');return render()}
