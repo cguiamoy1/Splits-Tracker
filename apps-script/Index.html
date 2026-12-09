@@ -405,6 +405,10 @@ body.noscroll{overflow:hidden}
 .hshamt .hshbal b{color:var(--ink);font-weight:600;font-size:inherit}
 .fplan .fpltot{margin:16px 0 20px;row-gap:8px}.fplan .fplsum{margin:0 0 12px}.fplan .plbar{margin:0 0 24px}
 .fplan .tw{margin-top:0}.fplan .plsched{margin-top:0}.fplan .plpays{margin-top:28px;gap:8px}.fplan .plpays .pflab{margin-bottom:4px}
+.sumarr{margin-left:auto;color:var(--mut);font-size:20px;line-height:1}.sumtog .sumarr{padding-left:8px}
+.sumsh .dlg{max-height:85vh;overflow:auto;gap:16px}.sumdl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}.sumdl div{background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:10px;padding:8px 12px}.sumdl dt{font-size:12px;color:var(--mut)}.sumdl dd{margin:2px 0 0;font-variant-numeric:tabular-nums;font-size:14px}
+.sumitems{display:grid}.sumitem{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.sumitem:last-child{border-bottom:0}.sumitem:hover:not(:disabled){border-color:var(--line)}.sumitem:active:not(:disabled){transform:none}
+.sumitem>span:first-child{flex:1;min-width:0}.sumitem small{display:block;font-size:12px;color:var(--mut);margin-top:2px}.sumleft{font-weight:600;font-variant-numeric:tabular-nums}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -420,7 +424,7 @@ const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'o
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
-let HBAL=(()=>{try{return localStorage.getItem('galaHB')==='1'}catch(e){return false}})(),PINON=false,VVR={},BFLIP=false,HSH=null,HSHIN=false,HSHEET='',BX=new Set(),PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,PPE=null,PMK=null,VTAB=null,OSH=false,OSHIN=false,NP=false,NPIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
+let HBAL=(()=>{try{return localStorage.getItem('galaHB')==='1'}catch(e){return false}})(),PINON=false,VVR={},SUMSH=null,SUMIN=false,SUMSHEET='',BFLIP=false,HSH=null,HSHIN=false,HSHEET='',BX=new Set(),PVF=null,OF=null,HLOAD=false,HERR=false,DLGIN=false,PPE=null,PMK=null,VTAB=null,OSH=false,OSHIN=false,NP=false,NPIN=false,SH=null,MSIN=false,PLF=null,PLE=null,PLX=new Set(),VPR=false,EP=null,PH='',OS=null,PF=null,RP=null,HS=null,XV=new Set(),SX=new Set(),HX=new Set(),VT='splits',PV='due',pend=[],pendFor=null,VF=null,VS=null,VP='all',pendStop='',pendPayer='me',pendCur='',SUMC=null,SUMR=null;
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
@@ -846,8 +850,15 @@ function oneCurrency(by,curs){
   return `<div class="card"><h3>Everything in one currency</h3><p class="sub">Your trips use ${curs.length} currencies. Convert what's still owed into one currency at today's rate, netted across all trips, so each pair can settle with one payment.</p>
   <div class="row"><select id="sumCur" aria-label="Currency to convert into" style="max-width:140px">${curs.map(C=>`<option${C===def?' selected':''}>${esc(C)}</option>`).join('')}</select><button class="pri" data-act="convSum">${SUMR&&SUMR.to===def?'Refresh rates':'Convert at today\'s rate'}</button></div>${body}</div>`;
 }
-function summaryView(){
-  const by={};
+function sumSheet(r,its,C){
+  return `<div class="modal msh sumsh${SUMIN?' enter':''}"><div class="scrim" data-act="sumX"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(owes(r,nm,MEV()))}"><button type="button" class="ibtn dlgx" data-act="sumX" aria-label="Close">\u00d7</button>
+  <h3 class="mshh">${esc(owes(r,nm,MEV()))}</h3>
+  <dl class="sumdl"><div><dt>Owed</dt><dd>${esc(fmt(r.amount,C))}</dd></div><div><dt>Paid</dt><dd>${esc(fmt(r.paid,C))}</dd></div><div><dt>Left</dt><dd><b>${esc(fmt(r2(r.left),C))}</b></dd></div></dl>
+  ${its.length?`<div class="sumitems">${its.map(({o,d})=>`<button type="button" class="sumitem" data-act="sumOpen" data-id="${o.id}"><span><b>${esc(o.name||(o.kind==='iou'?'IOU':'Outing'))}</b><small>${esc(fdate(o.date))} \u00b7 ${d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):'Unpaid'}</small></span><b class="sumleft">${esc(fmt(r2(d.left),C))}</b><span class="sumarr" aria-hidden="true">\u203a</span></button>`).join('')}</div>`:'<p class="mut" style="margin:0">All trips and splits are paid.</p>'}
+  </div></div>`}
+function summaryView(){const h=summaryInner();return h+(SUMSHEET||'')}
+function summaryInner(){
+  SUMSHEET='';const by={};
   for(const o of S.outings)for(const d of calc(o).debts){const k=d.from+'>'+d.to,b=(by[o.currency]=by[o.currency]||{}),t=(b[k]=b[k]||{k,from:d.from,to:d.to,amount:0,paid:0,left:0,n:0,open:0,items:[]});t.items.push({o,d});t.amount+=d.amount;t.paid+=d.paid;t.left+=d.left;t.n++;if(d.left>0.004)t.open++}
   const curs=Object.keys(by);
   if(!curs.length)return '<div class="card empty"><h2>Nothing to summarize yet</h2><p class="mut">Balances show up here once outings have expenses.</p></div>';
@@ -855,8 +866,8 @@ function summaryView(){
   const hideBar=`<div class="sumbar"><button type="button" class="sw" role="switch" data-act="hideSettled" aria-checked="${HS}"><span class="sw-track"><span class="sw-knob"></span></span>Hide settled people</button></div>`;
   return hideBar+oneCurrency(by,curs)+curs.map(C=>{const all=Object.values(by[C]).sort((a,b)=>b.left-a.left),rows=HS?all.filter(r=>r.left>0.004):all,inn=rows.filter(r=>r.to===ME).reduce((a,r)=>a+r.left,0),out=rows.filter(r=>r.from===ME).reduce((a,r)=>a+r.left,0);
     return `<div class="card"><h3>${esc(C)} balances</h3><p class="sub">Owed to you: <b>${esc(fmt(r2(inn),C))}</b> · You owe: <b>${esc(fmt(r2(out),C))}</b></p>${!rows.length?'<p class="mut" style="margin:0">Everyone is settled in '+esc(C)+'.</p>':''}${rows.length?`<div class="sumwrap"><table class="sumt"><thead><tr><th>Who</th><th class="num">Outings</th><th class="num">Owed</th><th class="num">Paid</th><th class="num">Left</th></tr></thead><tbody>
-    ${rows.map(r=>{const id=C+'|'+r.k,op=SX.has(id),its=r.items.filter(x=>x.d.left>0.004).sort((a,b)=>String(b.o.date||'').localeCompare(String(a.o.date||'')));
-    return `<tr class="sumrow${op?' open':''}"><td><button type="button" class="sumtog" data-act="sumx" data-id="${esc(id)}" aria-expanded="${op}"><span class="chev" aria-hidden="true"></span><b>${esc(owes(r,nm,MEV()))}</b></button></td><td class="num" data-l="Outings">${r.n}</td><td class="num" data-l="Owed">${esc(fmt(r.amount,C))}</td><td class="num" data-l="Paid">${esc(fmt(r.paid,C))}</td><td class="num" data-l="Left"><b>${esc(fmt(r2(r.left),C))}</b></td></tr>`+
+    ${rows.map(r=>{const id=C+'|'+r.k,op=false,its=r.items.filter(x=>x.d.left>0.004).sort((a,b)=>String(b.o.date||'').localeCompare(String(a.o.date||'')));if(SUMSH===id)SUMSHEET=sumSheet(r,its,C);
+    return `<tr class="sumrow${op?' open':''}"><td><button type="button" class="sumtog" data-act="sumx" data-id="${esc(id)}" aria-haspopup="dialog"><b>${esc(owes(r,nm,MEV()))}</b><span class="sumarr" aria-hidden="true">\u203a</span></button></td><td class="num" data-l="Outings">${r.n}</td><td class="num" data-l="Owed">${esc(fmt(r.amount,C))}</td><td class="num" data-l="Paid">${esc(fmt(r.paid,C))}</td><td class="num" data-l="Left"><b>${esc(fmt(r2(r.left),C))}</b></td></tr>`+
     (op&&!its.length?`<tr class="sumsub"><td colspan="5"><small class="mut">All trips and splits are paid</small></td></tr>`:'')+(op?its.map(({o,d})=>`<tr class="sumsub"><td><button type="button" class="sumlink" data-act="sumOpen" data-id="${o.id}">${esc(o.name||(o.kind==='iou'?'IOU':'Outing'))}</button><small>${esc(fdate(o.date))}<span class="monly"> · ${d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):d.left>0.004?'Unpaid':'Settled'}</span></small></td><td class="num sst" data-l="Status">${d.left>0.004?(d.paid>0.004?'Part paid':'Unpaid'):'<span class="mut">Settled</span>'}</td><td class="num" data-l="Owed">${esc(fmt(d.amount,C))}</td><td class="num" data-l="Paid">${esc(fmt(d.paid,C))}</td><td class="num" data-l="Left">${esc(fmt(r2(d.left),C))}</td></tr>`).join(''):'')}).join('')}</tbody></table></div>`:''}</div>`}).join('');
 }
 function loadHist(){HLOAD=true;HERR=false;gs({action:'history',admin:BOOT.admin,editor:BOOT.editor}).then(r=>{HISTORY=r.rows||[];HLOAD=false;if(tab==='trash')render()}).catch(()=>{HISTORY=[];HLOAD=false;HERR=true;if(tab==='trash')render()})}
@@ -1261,8 +1272,9 @@ document.addEventListener('click',e=>{
   if(a==='rpFill')return rpFill();
   if(a==='osort'){OS=OS==='old'?'new':'old';try{localStorage.setItem('galaOS',OS)}catch(err){}return render()}
   if(a==='pflt'){PF=id;try{localStorage.setItem('galaPF',id)}catch(err){}return render()}
-  if(a==='sumOpen'){sel=id;tab='outings';scrollTo(0,0);return render()}
-  if(a==='sumx'){SX.has(id)?SX.delete(id):SX.add(id);return render()}
+  if(a==='sumOpen'){SUMSH=null;sel=id;tab='outings';scrollTo(0,0);return render()}
+  if(a==='sumx'){SUMSH=id;SUMIN=true;render();SUMIN=false;return}
+  if(a==='sumX'){const m=document.querySelector('.modal.sumsh'),done=()=>{SUMSH=null;render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,260);return}
   if(a==='hideSettled'){HS=!HS;try{localStorage.setItem('galaHideSettled',HS?'1':'0')}catch(err){}return render()}
   if(a==='oflt'){OF=id;try{localStorage.setItem('galaOF',OF)}catch(err){}return render()}
   if(a==='pick'){SH=null;OSH=false;sel=id;render();if(matchMedia('(max-width:860px)').matches){const sec=document.querySelector('.split>section');if(sec)sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}return}
