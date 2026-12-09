@@ -452,6 +452,11 @@ body.noscroll{overflow:hidden}
 .demobar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-16px -16px 0;padding:8px 16px;background:#151412;color:#fff;font-size:13px}.demobar span{flex:1 1 180px}.demobar button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;font-size:13px}.demobar button:hover:not(:disabled){border-color:#fff}
 .dlgx{top:18px!important;right:18px!important;width:36px;height:36px;min-height:36px!important;padding:0!important;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--raise)!important;color:var(--mut)!important;display:grid!important;place-items:center;font-size:18px!important;line-height:1!important;z-index:2}.dlgx:hover:not(:disabled){color:var(--ink)!important}.nlsp .msumtop .msmall{margin-right:44px!important;min-height:36px;padding-top:0;padding-bottom:0;margin-top:0}.nlsp .dlg>.dlgx{top:36px!important}.fesh .frhead{min-height:36px}
 .orgline{display:inline-block;margin-top:4px;color:var(--ruby);font-size:13px}.orglnk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px}.orglnk button{min-height:36px}
+.sv{display:grid;gap:16px}.svtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-right:44px}.svtop h2{margin:0;font-size:22px}.svtop .sub{margin:4px 0 0}.svedit{flex:none;min-height:36px}
+.svsec{border-top:1px solid var(--line);padding-top:12px}.svh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.svh h3{margin:0;font-size:16px}.svh span{font-size:13px;color:var(--mut)}
+.svrow{display:flex;align-items:center;gap:10px;padding:9px 0}.svrow+.svrow{border-top:1px solid var(--line)}.svm{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.svm small{font-size:12px;color:var(--mut)}.svrow>b{font-weight:500;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.svstop{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);padding:8px 0 2px}.svstop b{font-weight:500;color:var(--ink)}.svppl{margin:4px 0 0;font-size:15px}.svempty{margin:4px 0;font-size:14px}
+.svedtop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-right:44px;margin-bottom:8px}.svedtop .mshh{padding-right:0}.svdone{min-height:36px;padding:0 16px}.sved .card{box-shadow:none;border:0;padding-left:0;padding-right:0;background:none;margin:0}.sved .card+.card{border-top:1px solid var(--line);border-radius:0}.sved .onecard,.sved fieldset.lockfs.onecard{padding:0;border:0;margin:0;min-width:0;background:none}.sved .onecard>.card:first-child{padding-top:4px}.nlsp .dlg>.dlgx{top:18px!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -569,7 +574,7 @@ function heroHTML(title,sub,totals,label,ctl,card){
 }
 
 /* ---------- New owner layout (phone-first): balance card, Splits / Plans / History / People, + button ---------- */
-let FEIN=false,NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
+let SEDIT=false,FEIN=false,NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
 const NLT=[['outings','Splits'],['plans','Plans'],['history','History'],['people','People']];
 function nlPairs(){const by={};for(const o of S.outings)for(const d of calc(o).debts){if(d.left<=0.004)continue;const mine=d.to===ME?'in':d.from===ME?'out':null;if(!mine)continue;const who=mine==='in'?d.from:d.to,k=mine+'|'+who,t=(by[k]=by[k]||{dir:mine,who,amt:{},items:[]});t.amt[o.currency]=r2((t.amt[o.currency]||0)+d.left);t.items.push({o,d})}
   return Object.values(by).map(r=>({...r,tot:Object.values(r.amt).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.tot-a.tot)}
@@ -632,7 +637,21 @@ function renderNL(){
   <main class="nlmain">${view}</main>${'<button type="button" class="nlfab" data-act="nlOpen" data-id="new" aria-label="New"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'}${tab==='outings'?nlSplitSheet():''}${sh}${SUMSHEET||''}</div>`;
   NLSIN=false;SPIN=false;MSIN=false;NPIN=false;OSHIN=false;document.body.classList.toggle('noscroll',!!((SOPEN&&tab==='outings')||NLS||(FE&&tab==='people')));logClamp();
 }
-function nlSplitSheet(){const o=cur();if(!SOPEN||!o)return '';return `<div class="modal msh nlsh nlsp${SPIN?' enter':''}"><div class="scrim" data-act="sBack"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(nlName(o))}"><button type="button" class="ibtn dlgx" data-act="sBack" aria-label="Close">\u00d7</button>${o.kind!=='iou'?mDetail(o):detail(o)}</div></div>`}
+function splitView(o){const c=calc(o),C=o.currency,total=o.expenses.reduce((a,e)=>a+amt(e,o),0),left=c.debts.reduce((a,d)=>a+Math.max(0,d.left),0);
+  const row=(main,sub,right,dot)=>`<div class="svrow">${dot?`<span class="mdot" style="background:${dot}"></span>`:''}<span class="svm"><span>${main}</span>${sub?`<small>${sub}</small>`:''}</span>${right!=null?`<b>${right}</b>`:''}</div>`;
+  const exps=o.kind==='iou'?'':stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length)return '';return ((o.stops||[]).length?`<div class="svstop"><b>${esc(g.name)}</b><span>${esc(fmt(ge.reduce((a,e)=>a+amt(e,o),0),C))}</span></div>`:'')+ge.map(e=>row(esc(e.name||'Expense'),esc(expSummary(o,c,e)),esc(fmt(amt(e,o),C)))).join('')}).join('');
+  const debts=c.debts.map(d=>row(esc(owes(d,nm,ME)),d.left>0.004?(d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):'Unpaid'):'Paid',d.left>0.004?esc(fmt(d.left,C)):`<span class="mut">${esc(fmt(0,C))}</span>`,dotC[d.status])).join('');
+  const covers=(o.covers||[]).map(cv=>{const e=cv.expenseId&&o.expenses.find(x=>x.id===cv.expenseId);return row(esc((cv.coverers||[]).map(nm).join(' & ')||'Someone')+' covers '+esc(nm(cv.personId)),e?'Their share of '+esc(e.name||'an expense'):'Their share of the whole split',null)}).join('');
+  const sec=(t,n,body)=>`<section class="svsec"><div class="svh"><h3>${t}</h3>${n!=null?`<span>${n}</span>`:''}</div>${body}</section>`;
+  const sub=o.kind==='iou'?(o.people[0]?(o.dir==='borrowed'?'You borrowed from '+nm(o.people[0]):'You lent '+nm(o.people[0])):'Pick a friend')+(o.note?' · '+o.note:''):c.people.length+' '+(c.people.length===1?'person':'people')+' · '+(o.shared?'Shared':'Private');
+  return `<div class="sv"><div class="svtop"><div><h2>${esc(nlName(o))}</h2><p class="sub">${esc(fdate(o.date))} · ${esc(sub)}${o.locked?' · <b>Locked</b>':''}${orgLine(o)?`<br><span class="orgline">${esc(orgLine(o))}</span>`:''}</p></div><button type="button" class="soft svedit" data-act="sEdit">Edit</button></div>
+  <div class="mstats"><div>${o.kind==='iou'?'Amount':'Spent'}<b>${esc(fmt(o.kind==='iou'?(o.expenses[0]?amt(o.expenses[0],o):0):total,C))}</b></div><div>Still owed<b>${esc(fmt(left,C))}</b></div></div>
+  ${o.kind==='iou'?'':sec('Expenses',o.expenses.length,exps||'<p class="mut svempty">No expenses yet. Tap Edit to add one.</p>')}
+  ${o.kind==='iou'?'':sec('Who went',c.people.length,`<p class="svppl">${c.people.map(p=>esc(p===ME?'You':nm(p))).join(', ')}</p>`)}
+  ${covers?sec('Covered shares',o.covers.length,covers):''}
+  ${sec(o.kind==='iou'?'Repayments':'Who owes whom',null,debts||'<p class="mut svempty">No one owes anyone yet.</p>')}
+  ${outingPlansHTML(o,true)}</div>`}
+function nlSplitSheet(){const o=cur();if(!SOPEN||!o)return '';return `<div class="modal msh nlsh nlsp${SPIN?' enter':''}"><div class="scrim" data-act="sBack"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(nlName(o))}"><button type="button" class="ibtn dlgx" data-act="sBack" aria-label="Close">\u00d7</button>${SEDIT?`<div class="svedtop"><h3 class="mshh">Editing ${esc(nlName(o))}</h3><button type="button" class="pri svdone" data-act="sEdit">Done</button></div><div class="sved">${detail(o)}</div>`:splitView(o)}</div></div>`}
 function nlClose(after){const m=document.querySelector('.modal.nlsh'),done=()=>{NLS=null;if(after)after();render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240)}
 function render(){
   if(mode==='loading')return;
@@ -1317,8 +1336,9 @@ document.addEventListener('click',e=>{
   if(a==='nlRec'){RP={from:p==='in'?id:ME,to:p==='in'?ME:id,cur:'',amt:'',date:today(),msg:''};NLS='rec';return render()}
   if(a==='nlPlan'){NLS=null;tab='plans';const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:'',cover:'',months:3,start:ym(d),day:15,fee:''};return render()}
   if(a==='nlEdit'){NLS=null;tab='people';FE=id;FEIN=true;render();FEIN=false;return}
-  if(a==='sOpen'){NLS=null;SUMSH=null;sel=id;SOPEN=true;SPIN=true;SH=null;tab='outings';return render()}
-  if(a==='sBack'){const m=document.querySelector('.modal.nlsp'),done=()=>{SOPEN=false;SH=null;render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240);return}
+  if(a==='sOpen'){NLS=null;SUMSH=null;sel=id;SOPEN=true;SPIN=true;SEDIT=false;SH=null;tab='outings';return render()}
+  if(a==='sBack'){const m=document.querySelector('.modal.nlsp'),done=()=>{SOPEN=false;SEDIT=false;SH=null;render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240);return}
+  if(a==='sEdit'){SEDIT=!SEDIT;SH=null;render();const d=document.querySelector('.nlsp .dlg');if(d)d.scrollTop=0;return}
   if(a==='hflt'){HF=id;return render()}
   if(a==='pinOff'){if(armed!=='PINX'){armed='PINX';render();return}armed=null;gs({action:'setPin',admin:BOOT.admin,pin:''}).then(()=>{PINON=false;try{sessionStorage.removeItem('galaSess');localStorage.setItem('galaPinOn','')}catch(e){}setStatus('Admin PIN turned off.');render()}).catch(e=>setStatus(e.message));return}
   if(a==='exportXlsx'){b.disabled=true;b.textContent='Preparing\u2026';exportXlsx().then(()=>{b.textContent='Downloaded'}).catch(e=>{b.textContent='Download Excel file';setStatus(e.message||'Could not export.')}).finally(()=>{setTimeout(()=>{b.disabled=false;b.textContent='Download Excel file'},2500)});return}
@@ -1438,8 +1458,8 @@ document.addEventListener('click',e=>{
   if(a==='hideSettled'){HS=!HS;try{localStorage.setItem('galaHideSettled',HS?'1':'0')}catch(err){}return render()}
   if(a==='oflt'){OF=id;try{localStorage.setItem('galaOF',OF)}catch(err){}return render()}
   if(a==='pick'){SH=null;OSH=false;sel=id;render();if(matchMedia('(max-width:860px)').matches){const sec=document.querySelector('.split>section');if(sec)sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}return}
-  if(a==='newOuting'){NP=false;NLS=null;SOPEN=true;SPIN=true;const n={id:nid(),name:'New split',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
-  if(a==='newIou'){NP=false;NLS=null;SOPEN=true;SPIN=true;const n={id:nid(),kind:'iou',dir:'lent',note:'',name:'',date:today(),currency:S.outings[0]?.currency||'PHP',shared:true,access:{},people:[],expenses:[],covers:[],payments:[]};syncIou(n);S.outings.push(n);sel=n.id;tab='outings';return commit()}
+  if(a==='newOuting'){NP=false;NLS=null;SOPEN=true;SPIN=true;SEDIT=true;const n={id:nid(),name:'New split',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
+  if(a==='newIou'){NP=false;NLS=null;SOPEN=true;SPIN=true;SEDIT=true;const n={id:nid(),kind:'iou',dir:'lent',note:'',name:'',date:today(),currency:S.outings[0]?.currency||'PHP',shared:true,access:{},people:[],expenses:[],covers:[],payments:[]};syncIou(n);S.outings.push(n);sel=n.id;tab='outings';return commit()}
   if(a==='togglePerson'){const i=o.people.indexOf(id);i<0?o.people.push(id):o.people.splice(i,1);return commit()}
   if(a==='toggleShare'){const x=o.expenses.find(z=>z.id===id),l=x.included?x.included:(x.excluded=x.excluded||[]),i=l.indexOf(p);i<0?l.push(p):l.splice(i,1);return commit()}
   if(a==='pendShare'){const i=pend.indexOf(p);i<0?pend.push(p):pend.splice(i,1);b.classList.toggle('on',i<0);const w=document.getElementById('pendMsg');if(w)w.textContent=pend.length?'':'Pick who shares this expense.';return}
