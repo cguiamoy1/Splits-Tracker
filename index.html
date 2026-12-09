@@ -446,6 +446,7 @@ body.noscroll{overflow:hidden}
 .nlsub{margin:-4px 0 8px}.nlwide{width:100%;min-height:46px;margin-top:12px}.nlacts{margin-top:12px;flex-wrap:wrap;gap:8px}.nlacts button{flex:1 1 auto;min-height:44px}.nlbig{font-size:30px;font-weight:600;margin:0 0 8px;font-variant-numeric:tabular-nums}.nlbig.in{color:#2f6d47}
 .nlinner{display:grid;gap:12px}.nlinner>h3{display:none}.nlth{margin-bottom:8px}.nlsh .dlg{max-height:88vh;overflow-y:auto}.nlinner.setcard{padding:0}
 .frtxt[data-act]{cursor:pointer}
+.plinfo{margin-left:auto;color:var(--ruby);display:grid;flex:none;align-self:center}.plitem.open .plinfo{opacity:.55}@media(max-width:600px){.pltog .pltt{flex-basis:calc(100% - 32px)}}.nlsp .dlg{max-height:92vh;padding-bottom:24px}.nlsp .mout .card{box-shadow:none;border:0;border-radius:0;background:none;padding-left:0;padding-right:0;margin:0}.nlsp .mout .mone{padding:0}.nlsp .mout .mone>.card+.card{border-top:1px solid var(--line)}.nlsp .msumtop .msmall{margin-right:52px;flex:none}.nlsp .mhelp{margin-bottom:8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -560,7 +561,7 @@ function heroHTML(title,sub,totals,label,ctl,card){
 }
 
 /* ---------- New owner layout (phone-first): balance card, Splits / Plans / History / People, + button ---------- */
-let NLS=null,NLSIN=false,SOPEN=false,HF='all';
+let NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
 const NLT=[['outings','Splits'],['plans','Plans'],['history','History'],['people','People']];
 function nlPairs(){const by={};for(const o of S.outings)for(const d of calc(o).debts){if(d.left<=0.004)continue;const mine=d.to===ME?'in':d.from===ME?'out':null;if(!mine)continue;const who=mine==='in'?d.from:d.to,k=mine+'|'+who,t=(by[k]=by[k]||{dir:mine,who,amt:{},items:[]});t.amt[o.currency]=r2((t.amt[o.currency]||0)+d.left);t.items.push({o,d})}
   return Object.values(by).map(r=>({...r,tot:Object.values(r.amt).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.tot-a.tot)}
@@ -576,8 +577,7 @@ function nlSplitRow(o){const c=calc(o);let inn={},out={};for(const d of c.debts)
     sub=o.kind==='iou'?(o.people[0]?(o.dir==='borrowed'?'You borrowed from '+nm(o.people[0]):'You lent '+nm(o.people[0])):'Pick a friend'):(o.shared?'Shared':'Private');
   return `<li><button type="button" class="nlsplit" data-act="sOpen" data-id="${o.id}"><span class="nlst"><b>${esc(nlName(o))}${o.kind==='iou'?'<span class="nltag">IOU</span>':''}</b><small>${esc(meta)}</small><small>${esc(sub)}</small></span>${right}</button></li>`}
 function nlSplits(){
-  if(SOPEN&&cur()){const o=cur();return `<div class="nlback"><button type="button" class="ibtn nlbk" data-act="sBack" aria-label="Back to splits">${ICN.chev}</button><span>Splits</span></div>`+(o.kind!=='iou'?mDetail(o):detail(o))}
-  SOPEN=false;if(OF===null){try{OF=localStorage.getItem('galaOF')||'all'}catch(e){OF='all'}}
+if(OF===null){try{OF=localStorage.getItem('galaOF')||'all'}catch(e){OF='all'}}
   const all=S.outings.filter(o=>!planOnly(o)).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const isClosed=o=>{const d=calc(o).debts;return d.length>0&&d.every(x=>x.left<=0.004)};const nOpen=all.filter(o=>!isClosed(o)).length;
   const list=OF==='open'?all.filter(o=>!isClosed(o)):OF==='closed'?all.filter(isClosed):all;
@@ -619,11 +619,12 @@ function renderNL(){
   const sh=NLS?nlSheetBody():'';if(NLS&&!sh)NLS=null;
   $('#app').innerHTML=`<div class="nl"><header class="nlh"><div><h1>KKB Club</h1><p>Hi ${esc(S.ownerName||'Charlie')} · <span id="status">${esc(stText)}</span></p></div><button type="button" class="nlav" data-act="nlOpen" data-id="me" aria-label="You and settings">${esc((S.ownerName||'C')[0].toUpperCase())}</button></header>
   ${pendingOffer?`<div class="note"><b>You have changes from ${esc(new Date(pendingOffer.at).toLocaleString())} that never synced.</b><div class="row" style="margin-top:8px"><button class="pri" data-act="syncPending">Sync them now</button><button data-act="dropPending">Discard them</button></div></div>`:''}${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}
-  ${SOPEN&&tab==='outings'?'':nlCard()}
-  ${SOPEN&&tab==='outings'?'':`<nav class="nltabs" role="tablist">${NLT.map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}${k==='plans'&&n1?`<span class="tabn">${n1}</span>`:k==='history'&&n2?`<span class="tabn">${n2}</span>`:''}</button>`).join('')}</nav>`}
-  <main class="nlmain">${view}</main>${SOPEN&&tab==='outings'?'':'<button type="button" class="nlfab" data-act="nlOpen" data-id="new" aria-label="New"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'}${sh}${SUMSHEET||''}</div>`;
-  NLSIN=false;MSIN=false;NPIN=false;OSHIN=false;document.body.classList.toggle('noscroll',!!((SH&&tab==='outings')||NLS));logClamp();
+  ${nlCard()}
+  ${`<nav class="nltabs" role="tablist">${NLT.map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}${k==='plans'&&n1?`<span class="tabn">${n1}</span>`:k==='history'&&n2?`<span class="tabn">${n2}</span>`:''}</button>`).join('')}</nav>`}
+  <main class="nlmain">${view}</main>${'<button type="button" class="nlfab" data-act="nlOpen" data-id="new" aria-label="New"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'}${tab==='outings'?nlSplitSheet():''}${sh}${SUMSHEET||''}</div>`;
+  NLSIN=false;SPIN=false;MSIN=false;NPIN=false;OSHIN=false;document.body.classList.toggle('noscroll',!!((SOPEN&&tab==='outings')||NLS));logClamp();
 }
+function nlSplitSheet(){const o=cur();if(!SOPEN||!o)return '';return `<div class="modal msh nlsh nlsp${SPIN?' enter':''}"><div class="scrim" data-act="sBack"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(nlName(o))}"><button type="button" class="ibtn dlgx" data-act="sBack" aria-label="Close">\u00d7</button>${o.kind!=='iou'?mDetail(o):detail(o)}</div></div>`}
 function nlClose(after){const m=document.querySelector('.modal.nlsh'),done=()=>{NLS=null;if(after)after();render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240)}
 function render(){
   if(mode==='loading')return;
@@ -642,7 +643,7 @@ function logClamp(){document.querySelectorAll('.logscroll').forEach(w=>{const ro
 // Fade the tab bar's right edge while more tabs are off-screen.
 function tabFade(){const t=document.querySelector('.tabs');if(!t)return;const f=()=>t.classList.toggle('more',t.scrollWidth-t.clientWidth-t.scrollLeft>4);f();t.onscroll=f}
 let wasPhone=PHONE();addEventListener('resize',()=>{tabFade();logClamp();if(mode==='owner'&&PHONE()!==wasPhone){wasPhone=PHONE();if(!wasPhone)SH=null;render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='owner'&&SH)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||mode!=='owner')return;if(SH)return closeSheet();if(NLS)return nlClose();if(SOPEN){const b=document.querySelector('.nlsp .dlgx');if(b)b.click()}});
 // Plan-only outings (a plan's fee, or a trip/IOU that's just you and the plan's friend) live on the Payments tab, not here.
 function planOnly(o){return !!o.fee||(S.plans||[]).some(p=>(p.outingIds||[]).includes(o.id)&&(o.people||[]).length===1&&o.people[0]===p.friend)}
 function outingsView(){
@@ -865,7 +866,7 @@ function plansCard(){
   const rq=reqs.map(r=>{const o=r.outingId&&S.outings.find(x=>x.id===r.outingId);return `<div class="claim plreq"><div><b>${esc(nm(r.from))}</b> asked for a payment plan${o?' for <b>'+esc(o.name)+'</b>':' for their whole balance'}${r.months?' over '+r.months+' months':''}<div class="mut" style="font-size:13px">${esc(fdate(String(r.at).slice(0,10)))}${r.note?' · “'+esc(r.note)+'”':''}</div></div><div class="row"><span class="grow"></span><button class="ghost delpill${armed==='Q'+r.id?' armed':''}" data-act="plDecline" data-id="${esc(r.id)}">${armed==='Q'+r.id?'Confirm decline':'Decline'}</button><button class="pri" data-act="plApprove" data-id="${esc(r.id)}">Set up plan</button></div></div>`}).join('');
   const list=plans.map(p=>{const info=planInfo(p),op=PLX.has(p.id)||PLE===p.id,ed=PLE===p.id;
     return `<div class="claim plitem${op?' open':''}"><button type="button" class="pltog" data-act="plToggle" data-id="${esc(p.id)}" aria-expanded="${op}"><span class="pltt"><b>${esc(nm(p.friend))}</b> · ${esc(info.label)}<small>${esc(fmt(info.paid,info.cur))} of ${esc(fmt(info.total,info.cur))} paid · ${info.months} months, due on day ${info.day}${info.fee?' · '+esc(fmt(info.fee,info.cur))+' fee':''}</small></span>
-      <span class="pstat ${info.done?'confirmed':info.overdue?'rejected':'pending'}">${info.done?'Completed':info.overdue?esc(fmt(info.overdue,info.cur))+' overdue':info.next?'Next: '+esc(fmt(info.next.amount-info.next.paid,info.cur))+' on '+esc(fdate(info.next.due)):'On track'}</span></button>
+      <span class="pstat ${info.done?'confirmed':info.overdue?'rejected':'pending'}">${info.done?'Completed':info.overdue?esc(fmt(info.overdue,info.cur))+' overdue':info.next?'Next: '+esc(fmt(info.next.amount-info.next.paid,info.cur))+' on '+esc(fdate(info.next.due)):'On track'}</span><span class="plinfo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span></button>
       <div class="plbar" aria-hidden="true"><i style="width:${info.total?Math.min(100,info.paid/info.total*100).toFixed(1):0}%"></i></div>
       ${!info.done&&Math.abs(info.drift)>0.009?`<div class="pldrift"><span>The trip total ${info.drift>0?'went up':'went down'} by <b>${esc(fmt(Math.abs(info.drift),info.cur))}</b> since this plan was made.</span><button class="ghost" data-act="plRecalc" data-id="${esc(p.id)}">Recalculate</button></div>`:''}
       ${op?`<div class="plbody">${planRowsHTML(info,p.id)+planPaysHTML(p,info.cur)}
@@ -1304,8 +1305,8 @@ document.addEventListener('click',e=>{
   if(a==='nlRec'){RP={from:p==='in'?id:ME,to:p==='in'?ME:id,cur:'',amt:'',date:today(),msg:''};NLS='rec';return render()}
   if(a==='nlPlan'){NLS=null;tab='plans';const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:'',cover:'',months:3,start:ym(d),day:15,fee:''};return render()}
   if(a==='nlEdit'){NLS=null;tab='people';FE=id;return render()}
-  if(a==='sOpen'){NLS=null;SUMSH=null;sel=id;SOPEN=true;SH=null;tab='outings';render();scrollTo(0,0);return}
-  if(a==='sBack'){SOPEN=false;SH=null;render();return}
+  if(a==='sOpen'){NLS=null;SUMSH=null;sel=id;SOPEN=true;SPIN=true;SH=null;tab='outings';return render()}
+  if(a==='sBack'){const m=document.querySelector('.modal.nlsp'),done=()=>{SOPEN=false;SH=null;render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240);return}
   if(a==='hflt'){HF=id;return render()}
   if(a==='pinOff'){if(armed!=='PINX'){armed='PINX';render();return}armed=null;gs({action:'setPin',admin:BOOT.admin,pin:''}).then(()=>{PINON=false;try{sessionStorage.removeItem('galaSess');localStorage.setItem('galaPinOn','')}catch(e){}setStatus('Admin PIN turned off.');render()}).catch(e=>setStatus(e.message));return}
   if(a==='exportXlsx'){b.disabled=true;b.textContent='Preparing\u2026';exportXlsx().then(()=>{b.textContent='Downloaded'}).catch(e=>{b.textContent='Download Excel file';setStatus(e.message||'Could not export.')}).finally(()=>{setTimeout(()=>{b.disabled=false;b.textContent='Download Excel file'},2500)});return}
@@ -1425,8 +1426,8 @@ document.addEventListener('click',e=>{
   if(a==='hideSettled'){HS=!HS;try{localStorage.setItem('galaHideSettled',HS?'1':'0')}catch(err){}return render()}
   if(a==='oflt'){OF=id;try{localStorage.setItem('galaOF',OF)}catch(err){}return render()}
   if(a==='pick'){SH=null;OSH=false;sel=id;render();if(matchMedia('(max-width:860px)').matches){const sec=document.querySelector('.split>section');if(sec)sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}return}
-  if(a==='newOuting'){NP=false;NLS=null;SOPEN=true;const n={id:nid(),name:'New split',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
-  if(a==='newIou'){NP=false;NLS=null;SOPEN=true;const n={id:nid(),kind:'iou',dir:'lent',note:'',name:'',date:today(),currency:S.outings[0]?.currency||'PHP',shared:true,access:{},people:[],expenses:[],covers:[],payments:[]};syncIou(n);S.outings.push(n);sel=n.id;tab='outings';return commit()}
+  if(a==='newOuting'){NP=false;NLS=null;SOPEN=true;SPIN=true;const n={id:nid(),name:'New split',date:today(),currency:S.outings[0]?.currency||'CAD',shared:false,people:[],expenses:[],covers:[],payments:[]};S.outings.push(n);sel=n.id;tab='outings';return commit()}
+  if(a==='newIou'){NP=false;NLS=null;SOPEN=true;SPIN=true;const n={id:nid(),kind:'iou',dir:'lent',note:'',name:'',date:today(),currency:S.outings[0]?.currency||'PHP',shared:true,access:{},people:[],expenses:[],covers:[],payments:[]};syncIou(n);S.outings.push(n);sel=n.id;tab='outings';return commit()}
   if(a==='togglePerson'){const i=o.people.indexOf(id);i<0?o.people.push(id):o.people.splice(i,1);return commit()}
   if(a==='toggleShare'){const x=o.expenses.find(z=>z.id===id),l=x.included?x.included:(x.excluded=x.excluded||[]),i=l.indexOf(p);i<0?l.push(p):l.splice(i,1);return commit()}
   if(a==='pendShare'){const i=pend.indexOf(p);i<0?pend.push(p):pend.splice(i,1);b.classList.toggle('on',i<0);const w=document.getElementById('pendMsg');if(w)w.textContent=pend.length?'':'Pick who shares this expense.';return}
