@@ -684,7 +684,7 @@ function splitView(o,ed){const c=calc(o),C=o.currency,total=o.expenses.reduce((a
   const ib=(act,id,label,icon)=>ed&&!lk?`<button type="button" class="svib" data-act="${act}" data-id="${esc(id)}" aria-label="${esc(label)}">${icon||ICN.pen}</button>`:'';
   const row=(main,sub,right,dot,btn)=>`<div class="svrow">${dot?`<span class="mdot" style="background:${dot}"></span>`:''}<span class="svm"><span>${main}</span>${sub?`<small>${sub}</small>`:''}</span>${right!=null?`<b>${right}</b>`:''}${btn||''}</div>`;
   const av=x=>x===ME?'<span class="svav me">You</span>':`<span class="svav">${esc((nm(x)||'?')[0].toUpperCase())}</span>`,who=x=>x===ME?'You':nm(x);
-  const exps=stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length)return '';const multi=(o.stops||[]).length>0;return `<div class="svcat${multi?'':' plain'}">${multi?`<div class="svcath"><b>${esc(g.name||'No category')}</b><span>${esc(fmt(ge.reduce((a,e)=>a+amt(e,o),0),C))}</span></div>`:''}${ge.map(e=>row(esc(e.name||'Expense'),esc(expSummary(o,c,e)),esc(fmt(amt(e,o),C)),null,ib('msh','exp:'+e.id,'Edit '+(e.name||'expense')))).join('')}</div>`}).join('');
+  const exps=stopGroups(o).map(g=>{const ge=o.expenses.filter(e=>inGroup(o,e,g.id));if(!ge.length)return '';const multi=(o.stops||[]).length>0;return `<div class="svcat${multi?'':' plain'}">${multi?`<div class="svcath"><b>${esc(g.name||'No category')}</b><span>${esc(fmt(ge.reduce((a,e)=>a+amt(e,o),0),C))}</span></div>`:''}${ge.map(e=>row(esc(e.name||'Expense'),esc(expWho(o,c,e)),esc(fmt(amt(e,o),C)),null,ib('msh','exp:'+e.id,'Edit '+(e.name||'expense')))).join('')}</div>`}).join('');
   const open=c.debts.filter(d=>d.left>0.004),settled=c.debts.filter(d=>d.left<=0.004);
   const prow=(d,isDone)=>`<div class="svpay${isDone?' done':''}">${av(d.from)}<span class="svarr" aria-hidden="true">→</span>${av(d.to)}<span class="svm"><span>${esc(who(d.from))} ${d.from===ME?'pay':'pays'} ${esc(d.to===ME?'you':nm(d.to))}</span>${isDone?`<small>Settled${d.refund?' · refund':''}</small>`:(d.refund||d.paid>0.004?`<small>${d.refund?'Refund':''}${d.refund&&d.paid>0.004?' · ':''}${d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):''}</small>`:'')}</span><b class="${!isDone&&d.from===ME?'out':''}">${esc(fmt(isDone?d.amount:d.left,C))}</b></div>`;
   const debts=open.map(d=>prow(d,false)).join('')+settled.map(d=>prow(d,true)).join('');
@@ -698,8 +698,8 @@ function splitView(o,ed){const c=calc(o),C=o.currency,total=o.expenses.reduce((a
   <div class="mstats"><div>Spent<b>${esc(fmt(total,C))}</b></div><div>Still owed<b>${esc(fmt(left,C))}</b></div></div>
   ${sec('Expenses',o.expenses.length,(ed?svCats(o):'')+`<div class="svcats">${exps||'<p class="mut svempty">No expenses yet.</p>'}</div>`+add('msh','add','+ Add expense'))}
   
-  ${covers||ed?sec('Covered shares',(o.covers||[]).length,(covers?`<div class="svcovs">${covers}</div>`:'')||'<p class="mut svempty">No one is being covered.</p>',ed&&!lk?`<button type="button" class="svlink" data-act="msh" data-id="covers">${covers?'Change':'Add'}</button>`:''):''}
   ${sec('Splits',open.length?open.length+' open'+(settled.length?' \u00b7 '+settled.length+' settled':''):(settled.length?'All settled':null),(debts||'<p class="mut svempty">'+(c.debts.length?'Everyone is settled up.':'No one owes anyone yet.')+'</p>'))}
+  ${covers||ed?sec('Covered shares',(o.covers||[]).length,(covers?`<div class="svcovs">${covers}</div>`:'')||'<p class="mut svempty">No one is being covered.</p>',ed&&!lk?`<button type="button" class="svlink" data-act="msh" data-id="covers">${covers?'Change':'Add'}</button>`:''):''}
   ${outingPlansHTML(o,true)}
   ${ed&&ROLE!=='editor'?`<section class="svsec"><div class="svh"><h3>Sharing</h3></div>${svShare(o)}</section>`:''}${ed?`<section class="svsec svld">${svLockDel(o)}</section><button type="button" class="svlink svhelp" data-act="msh" data-id="help">How splitting works</button>`:''}</div>${ed&&SH?mSheet(o,c):''}`}
 function ivView(o){const c=calc(o),C=o.currency,left=c.debts.reduce((a,d)=>a+Math.max(0,d.left),0);
@@ -747,6 +747,8 @@ function outingsView(){
 /* ---------- phone outing screen: read first, edit in sheets ---------- */
 function PHONE(){return ROLE==='owner'||matchMedia('(max-width:600px)').matches}
 const dotC={Paid:'var(--ok)',Partial:'var(--part)',Unpaid:'var(--warn)'};
+function expWho(o,c,e){const md=e.mode||'equal',pb=payer(e,c.people);let ppl=md==='items'?[...new Set((e.items||[]).flatMap(it=>it.who||[]))].filter(p=>c.people.includes(p)):sharers(e,c.people);
+  const names=ppl.map(p=>p===ME?'You':nm(p));return 'Paid by '+(pb===ME?'you':nm(pb))+' · '+(names.length?names.join(', '):'no one yet')+(md==='items'?' (by item)':md==='shares'?' (by shares)':'')}
 function expSummary(o,c,e){const md=e.mode||'equal',n=sharers(e,c.people).length;return 'Paid by '+(payer(e,c.people)===ME?(ROLE==='editor'?nm(ME):'you'):nm(payer(e,c.people)))+' · '+(md==='items'?'by item':md==='shares'?'by shares':n===1?'for '+(sharers(e,c.people)[0]===ME?'you':nm(sharers(e,c.people)[0])):'split '+n+' ways')+(o.covers.some(cv=>cv.expenseId===e.id)?' · covered share':'')}
 // Payment plans that include this outing (one trip, or a whole balance that covers it).
 function outingPlansHTML(o,phone){if(ROLE!=='owner')return '';const ps=(S.plans||[]).filter(p=>(p.outingIds||[]).includes(o.id));if(!ps.length)return '';
