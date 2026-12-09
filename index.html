@@ -449,6 +449,7 @@ body.noscroll{overflow:hidden}
 .plinfo{margin-left:auto;color:var(--ruby);display:grid;flex:none;align-self:center}.plitem.open .plinfo{opacity:.55}@media(max-width:600px){.pltog .pltt{flex-basis:calc(100% - 32px)}}.nlsp .dlg{max-height:92vh;padding-bottom:24px}.nlsp .mout .card{box-shadow:none;border:0;border-radius:0;background:none;padding-left:0;padding-right:0;margin:0}.nlsp .mout .mone{padding:0}.nlsp .mout .mone>.card+.card{border-top:1px solid var(--line)}.nlsp .msumtop .msmall{margin-right:52px;flex:none}.nlsp .mhelp{margin-bottom:8px}
 .pltog{flex-wrap:wrap}.pltog .pstat{order:-1;flex-basis:auto}.pltog .plinfo{order:-1;margin-left:auto;align-self:center}.pltog .pltt{flex-basis:100%!important}
 .nlsp .dlg{max-height:calc(100dvh - 120px)!important}.nlsh .dlg{max-height:calc(100dvh - 96px)}.fesheet{margin:0}.fesheet .fredit{border:0;margin:0;padding:0}.fesh .frhead{padding-right:44px}
+.demobar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-16px -16px 0;padding:8px 16px;background:#151412;color:#fff;font-size:13px}.demobar span{flex:1 1 180px}.demobar button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;font-size:13px}.demobar button:hover:not(:disabled){border-color:#fff}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -461,9 +462,12 @@ const APP=location.origin+location.pathname.replace(/index\.html$/,'');
 const API="https://splits-tracker.charlieguiamoy.workers.dev/api";
 const BOOT=(()=>{const q=new URLSearchParams(location.search),c=x=>String(x||'').replace(/[^A-Za-z0-9]/g,'').slice(0,64);let b={admin:c(q.get('admin')),token:c(q.get('k')),editor:c(q.get('e'))};
   if(PREVIEW)return b;try{if(b.admin||b.token||b.editor)localStorage.setItem('galaBoot',JSON.stringify(b));else b=JSON.parse(localStorage.getItem('galaBoot')||'null')||b}catch(e){}return b})();
+// Demo mode (owner only): the app runs on made-up data in this browser and never talks to the real tracker.
+const DEMO=!!BOOT.admin&&!PREVIEW&&(()=>{try{return localStorage.getItem('galaDemo')==='1'}catch(e){return false}})();let DEMOP=null;
+const demoSrv=()=>DEMOP||(DEMOP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='demo.js?v=2';sc.onload=()=>window.DEMO_SERVER?ok(window.DEMO_SERVER):no(new Error('Demo data did not load.'));sc.onerror=()=>no(new Error('Could not load the demo data. Check your connection.'));document.head.appendChild(sc)}));
 let ROLE='owner',PROOF={},PAY=null,PAYV=null,HISTORY=null,CLM=null,vmsg='',payLoading=false;
 const MEV=()=>ROLE==='editor'?null:ME;
-const PKEY=()=>'galaPending_'+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'owner');
+const PKEY=()=>(typeof DEMO!=='undefined'&&DEMO?'galaDemoPending_':'galaPending_')+(ROLE==='editor'?String(BOOT.editor).slice(0,8):'owner');
 let saved=null,hist=[],lastJ='',pendingSync=false,retryT=null,pendingOffer=null,BK=null,viewsDirty=false;
 let BASE='',mode='loading',tab='outings',sel=null,armed=null,saveT=null,saving=false,again=false,note='',V=null;
 const cur=()=>S.outings.find(o=>o.id===sel);
@@ -471,7 +475,7 @@ let HBAL=(()=>{try{return localStorage.getItem('galaHB')==='1'}catch(e){return f
 
 /* ---------- saving ---------- */
 let stText='';const setStatus=t=>{stText=t;const s=$('#status');if(s)s.textContent=t};
-const SESS=()=>{try{return sessionStorage.getItem('galaSess')||''}catch(e){return ''}};const gs=req=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(req&&req.admin?Object.assign({},req,{sess:SESS()}):req)}).then(r=>{if(!r.ok)throw new Error('The tracker did not respond ('+r.status+'). Try again.');return r.json()}).then(j=>{if(j&&j.locked&&req.action!=='load'){pinScreen();throw new Error('Enter your PIN to continue.')}if(j&&j.error)throw new Error(j.error);try{if(j&&j.state&&mode==='owner')localStorage.setItem(CKEY(),JSON.stringify({mode:'owner',role:ROLE,state:j.state}));else if(j&&j.view&&mode==='viewer')localStorage.setItem(CKEY(),JSON.stringify({mode:'viewer',view:j.view}))}catch(e){}return j});
+const SESS=()=>{try{return sessionStorage.getItem('galaSess')||''}catch(e){return ''}};const gs=req=>DEMO?demoSrv().then(D=>D.call(JSON.parse(JSON.stringify(req&&req.admin?Object.assign({},req,{admin:'ADMINTEST0001'}):req)))).then(j=>{if(j&&j.error)throw new Error(j.error);return j}):fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(req&&req.admin?Object.assign({},req,{sess:SESS()}):req)}).then(r=>{if(!r.ok)throw new Error('The tracker did not respond ('+r.status+'). Try again.');return r.json()}).then(j=>{if(j&&j.locked&&req.action!=='load'){pinScreen();throw new Error('Enter your PIN to continue.')}if(j&&j.error)throw new Error(j.error);try{if(j&&j.state&&mode==='owner')localStorage.setItem(CKEY(),JSON.stringify({mode:'owner',role:ROLE,state:j.state}));else if(j&&j.view&&mode==='viewer')localStorage.setItem(CKEY(),JSON.stringify({mode:'viewer',view:j.view}))}catch(e){}return j});
 function storePending(){try{localStorage.setItem(PKEY(),JSON.stringify({S:clone(S),saved,at:Date.now()}))}catch(e){}}
 function clearPending(){if(pendingOffer)return;try{localStorage.removeItem(PKEY())}catch(e){}}
 function commit(){
@@ -610,7 +614,7 @@ function nlSheetBody(){const k=NLS||'';let t='',b='',sub='';
     b=`<div class="nlbig ${e.to===ME?'in':''}">${esc(fmt(e.amount,e.cur))}</div><div class="nlrows">${e.parts.map(x=>`<button type="button" class="nlrow" data-act="sOpen" data-id="${x.o.id}"><span><b>${esc(nlName(x.o))}</b><small>${esc(fdate(x.o.date))}</small></span><b>${esc(fmt(x.amt,x.o.currency))}</b>${ICN.chev}</button>`).join('')}</div>${e.note?`<p class="cnote">“${esc(e.note)}”</p>`:''}`}
   else if(k==='new'){t='New';b=`<div class="nlrows">${[['newOuting','Split','A trip, dinner or anything shared'],...(S.iou?[['newIou','IOU','Money you lent to, or borrowed from, one friend']]:[]),['nlRecOpen','Record a payment','Cash or bank, made outside the app'],['nlPlan','Payment plan','For someone who owes you']].map(([a,l,d])=>`<button type="button" class="nlrow" data-act="${a}"><span><b>${l}</b><small>${d}</small></span>${ICN.chev}</button>`).join('')}</div>`}
   else if(k==='rec'){t='Record a payment';b=recordCard().replace('<div class="card','<div class="nlinner')||'<p class="mut">Nothing is owed right now.</p>'}
-  else if(k==='me'){if(PAY===null&&!payLoading)loadPay();t='You';sub=S.ownerName||'Charlie';b=`<div class="frsw nlth"><span>Night mode</span>${themeBtn()}</div>`+nlMe().replace('<div class="card setcard">','<div class="nlinner setcard">')+`<div class="nlrows"><button type="button" class="nlrow" data-act="nlOpen" data-id="logs"><span><b>Change history and backups</b><small>Every change, deleted items, Excel export</small></span>${ICN.chev}</button></div>`}
+  else if(k==='me'){if(PAY===null&&!payLoading)loadPay();t='You';sub=S.ownerName||'Charlie';b=`<div class="frsw nlth"><span>Night mode</span>${themeBtn()}</div>${typeof DEMO!=='undefined'?`<div class="frsw nlth"><span>Test with demo data<small class="mut" style="display:block;font-size:12px">Made-up friends and splits. Your real data stays as it is.</small></span><button type="button" class="sw" role="switch" data-act="nlDemo" aria-checked="${DEMO}" aria-label="Test with demo data"><span class="sw-track"><span class="sw-knob"></span></span></button></div>`:''}`+nlMe().replace('<div class="card setcard">','<div class="nlinner setcard">')+`<div class="nlrows"><button type="button" class="nlrow" data-act="nlOpen" data-id="logs"><span><b>Change history and backups</b><small>Every change, deleted items, Excel export</small></span>${ICN.chev}</button></div>`}
   else if(k==='logs'){if(HISTORY===null&&!HLOAD)loadHist();t='Change history';b=trashView()}
   else return null;
   return `<div class="modal msh nlsh${NLSIN?' enter':''}"><div class="scrim" data-act="nlX"></div><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(t)}"><button type="button" class="ibtn dlgx" data-act="nlX" aria-label="Close">×</button><h3 class="mshh">${esc(t)}</h3>${sub?`<p class="sub nlsub">${esc(sub)}</p>`:''}<div class="mshb">${b}</div></div></div>`}
@@ -619,7 +623,7 @@ function renderNL(){
   const n1=planReqCount(),n2=pendingCount();
   const view=tab==='outings'?nlSplits():tab==='plans'?plansCard():tab==='history'?nlHistory():nlPeople();
   const sh=NLS?nlSheetBody():'';if(NLS&&!sh)NLS=null;
-  $('#app').innerHTML=`<div class="nl"><header class="nlh"><div><h1>KKB Club</h1><p>Hi ${esc(S.ownerName||'Charlie')} · <span id="status">${esc(stText)}</span></p></div><button type="button" class="nlav" data-act="nlOpen" data-id="me" aria-label="You and settings">${esc((S.ownerName||'C')[0].toUpperCase())}</button></header>
+  $('#app').innerHTML=`<div class="nl">${typeof DEMO!=='undefined'&&DEMO?`<div class="demobar"><span><b>Demo data</b> \u00b7 your real tracker isn\u2019t touched</span><button type="button" data-act="demoReset">${armed==='DEMOR'?'Confirm reset':'Reset'}</button><button type="button" data-act="nlDemo">Use real data</button></div>`:''}<header class="nlh"><div><h1>KKB Club</h1><p>Hi ${esc(S.ownerName||'Charlie')} · <span id="status">${esc(stText)}</span></p></div><button type="button" class="nlav" data-act="nlOpen" data-id="me" aria-label="You and settings">${esc((S.ownerName||'C')[0].toUpperCase())}</button></header>
   ${pendingOffer?`<div class="note"><b>You have changes from ${esc(new Date(pendingOffer.at).toLocaleString())} that never synced.</b><div class="row" style="margin-top:8px"><button class="pri" data-act="syncPending">Sync them now</button><button data-act="dropPending">Discard them</button></div></div>`:''}${note?`<div class="note">${esc(note)} <button class="ghost" data-act="dismissNote">Dismiss</button></div>`:''}
   ${nlCard()}
   ${`<nav class="nltabs" role="tablist">${NLT.map(([k,l])=>`<button role="tab" data-act="tab" data-id="${k}" aria-selected="${tab===k}">${l}${k==='plans'&&n1?`<span class="tabn">${n1}</span>`:k==='history'&&n2?`<span class="tabn">${n2}</span>`:''}</button>`).join('')}</nav>`}
@@ -1301,6 +1305,8 @@ document.addEventListener('click',e=>{
   const vp=e.target.closest('[data-vp]');if(vp&&mode==='viewer'){VP=vp.dataset.vp;try{localStorage.setItem('galaPay',VP)}catch(err){}return renderViewer()}
   const b=e.target.closest('[data-act]'); if(!b||mode!=='owner')return;
   const a=b.dataset.act,id=b.dataset.id,p=b.dataset.p,o=cur();
+  if(a==='nlDemo'){if(typeof DEMO==='undefined')return;if(!DEMO&&J(S)!==J(saved)){setStatus('Wait until it says All changes saved, then try again.');return}try{if(DEMO)localStorage.removeItem('galaDemo');else localStorage.setItem('galaDemo','1')}catch(err){}location.reload();return}
+  if(a==='demoReset'){if(armed!=='DEMOR'){armed='DEMOR';return render()}armed=null;demoSrv().then(D=>D.reset());return}
   if(a==='nlOpen'){if(id==='rec'||id==='new'||id==='me'||id==='owed'||id==='owe'||id==='logs'||id.startsWith('p:')||id.startsWith('h:')){const was=!!NLS;NLS=id;NLSIN=!was;return render()}return}
   if(a==='nlX'){return nlClose()}
   if(a==='nlRecOpen'){NLS='rec';return render()}
@@ -1541,10 +1547,10 @@ document.addEventListener('submit',async e=>{
   if(f.dataset.form==='pay'){const a=num(v('a'));if(!a)return;const dt=/^\d{4}-\d{2}-\d{2}$/.test(v('d'))?v('d'):today();const nt=v('nt');o.payments.push(Object.assign({id:nid(),personId:f.dataset.p,to:f.dataset.to||ME,amount:a,date:dt},nt?{note:nt.slice(0,200)}:{}));return commit()}
 });
 /* ---------- start ---------- */
-const CKEY=()=>'galaCache_'+(BOOT.admin?'owner':BOOT.editor?'e'+BOOT.editor.slice(0,8):'v'+String(BOOT.token).slice(0,8));
+const CKEY=()=>(DEMO?'galaDemoCache_':'galaCache_')+(BOOT.admin?'owner':BOOT.editor?'e'+BOOT.editor.slice(0,8):'v'+String(BOOT.token).slice(0,8));
 function begin(r){
   BASE=APP;
-  if(r.mode==='owner'){ROLE=r.role||'owner';PINON=!!r.pin;try{localStorage.setItem('galaPinOn',PINON?'1':'')}catch(e){}S=Object.assign(S,r.state||{});S.trash=S.trash||[];S.claims=S.claims||[];S.organizers=S.organizers||[];S.plans=S.plans||[];S.planReqs=S.planReqs||[];if(ROLE==='editor')ME_LABEL=S.ownerName||'Owner';saved=clone(S);if(ROLE==='owner')S.friends.forEach(f=>{if(!f.token)f.token=tok()});
+  if(r.mode==='owner'){ROLE=r.role||'owner';PINON=!!r.pin;if(!DEMO)try{localStorage.setItem('galaPinOn',PINON?'1':'')}catch(e){}S=Object.assign(S,r.state||{});S.trash=S.trash||[];S.claims=S.claims||[];S.organizers=S.organizers||[];S.plans=S.plans||[];S.planReqs=S.planReqs||[];if(ROLE==='editor')ME_LABEL=S.ownerName||'Owner';saved=clone(S);if(ROLE==='owner')S.friends.forEach(f=>{if(!f.token)f.token=tok()});
     // One-time: a plan's fee becomes its own line (due with the first payment) instead of being folded into the months.
     if(ROLE==='owner')for(const p of S.plans)if(+p.fee>0&&!p.feeSep&&(p.amounts||[]).length){const tot=r2(p.amounts.reduce((x,y)=>x+y,0));p.amounts=splitMonths(r2(tot-p.fee),p.amounts.length);p.feeSep=true;delete p.feeFirst}
     lastJ=J(S);mode='owner';viewsDirty=ROLE==='owner';
