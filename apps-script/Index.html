@@ -460,6 +460,7 @@ body.noscroll{overflow:hidden}
 .svcats{display:grid;gap:10px;margin-top:6px}.svcat{border-left:3px solid var(--ruby);padding:2px 0 2px 12px}.svcat.plain{border-left:0;padding-left:0}.svcath{display:flex;justify-content:space-between;align-items:baseline}.svcath b{font-weight:600;font-size:14px}.svcath span{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}.svcat .svrow+.svrow{border-top:0}.svcat .svrow{padding:7px 0}
 .svpay{display:flex;align-items:center;gap:8px;padding:9px 0}.svpay+.svpay{border-top:1px solid var(--line)}.svav{width:28px;height:28px;flex:none;border-radius:999px;background:var(--blush);color:var(--ruby);display:grid;place-items:center;font-size:12px;font-weight:600}.svarr{color:var(--mut)}.svpay .svm{margin-left:4px}.svpay>b{font-size:14px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.svpay>b.out{color:var(--warn)}.svdone{font-size:13px;margin:6px 0 0}
 .svav.me{background:var(--ruby);color:var(--on-ruby);font-size:10px}
+.pplrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.pplpill{display:inline-flex;align-items:center;gap:2px;min-height:34px;padding:0 4px 0 12px;border-radius:999px;border:1px solid var(--acc-line);color:var(--ink);font-size:14px}.pplpill.me{padding:0 12px;background:var(--blush);color:var(--ruby);border-color:transparent;font-weight:500}.pplpill button{width:26px;height:26px;min-height:26px;padding:0;border:0;border-radius:999px;background:none;color:var(--mut);font-size:16px;display:grid;place-items:center}.pplpill button:hover:not(:disabled){background:rgba(0,0,0,.06);border-color:transparent}.pplpill.armed{background:var(--warn);border-color:var(--warn);color:#fff}.pplpill.armed button{color:#fff}.ppladd{margin-top:10px;padding:10px;border-radius:12px;background:var(--raise)}.svfields .lockfs{border:0;padding:0;margin:0;min-width:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -571,7 +572,7 @@ function heroHTML(title,sub,totals,label,ctl,card){
 }
 
 /* ---------- New owner layout (phone-first): balance card, Splits / Plans / History / People, + button ---------- */
-let TAGADD=null,SEDIT=false,FEIN=false,NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
+let PADD=false,TAGADD=null,SEDIT=false,FEIN=false,NLS=null,NLSIN=false,SOPEN=false,SPIN=false,HF='all';
 const NLT=[['outings','Splits'],['plans','Plans'],['history','History'],['people','People']];
 function nlPairs(){const by={};for(const o of S.outings)for(const d of calc(o).debts){if(d.left<=0.004)continue;const mine=d.to===ME?'in':d.from===ME?'out':null;if(!mine)continue;const who=mine==='in'?d.from:d.to,k=mine+'|'+who,t=(by[k]=by[k]||{dir:mine,who,amt:{},items:[]});t.amt[o.currency]=r2((t.amt[o.currency]||0)+d.left);t.items.push({o,d})}
   return Object.values(by).map(r=>({...r,tot:Object.values(r.amt).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.tot-a.tot)}
@@ -634,12 +635,21 @@ function renderNL(){
   <main class="nlmain">${view}</main>${'<button type="button" class="nlfab" data-act="nlOpen" data-id="new" aria-label="New"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'}${tab==='outings'?nlSplitSheet():''}${sh}${SUMSHEET||''}</div>`;
   NLSIN=false;SPIN=false;MSIN=false;NPIN=false;OSHIN=false;document.body.classList.toggle('noscroll',!!((SOPEN&&tab==='outings')||NLS||(FE&&tab==='people')));logClamp();
 }
+function svDate(o){const C=o.currency,c=calc(o),friends=c.people.filter(p=>p!==ME),lk=o.locked?' disabled':'';return `<fieldset class="lockfs"${lk}><div class="m2"><label class="pf">Date<input type="date" data-f="date" value="${esc(o.date)}"></label><label class="pf">Currency<input data-f="currency" list="curs" maxlength="3" value="${esc(C)}"></label></div></fieldset>`}
+function svShare(o){const C=o.currency,c=calc(o),friends=c.people.filter(p=>p!==ME),lk=o.locked?' disabled':'';return `<fieldset class="lockfs"${lk}><div class="mform">
+    ${ROLE==='editor'?'':`<label class="pf">Who can see it<select data-f="shared"><option value="0"${o.shared?'':' selected'}>Private, only you</option><option value="1"${o.shared?' selected':''}>Shared with friends</option></select></label>
+    `}${o.shared&&friends.length?`<div class="pf">What each person sees${friends.map(p=>{const f=fr(p);return `<label class="accrow"><span>${esc(f.name)}</span><select data-oa="${p}">${Object.entries(ACCESS).map(([kk,l])=>`<option value="${kk}"${effAcc(o,f)===kk?' selected':''}>${l}</option>`).join('')}</select></label>`}).join('')}</div>`:''}${orgPick(o,'pf')}
+    </div></fieldset>`}
+function svCats(o){const lk=o.locked?' disabled':'';return `<fieldset class="lockfs"${lk}>${tagsHTML(o)}</fieldset>`}
 function svFields(o){const C=o.currency,c=calc(o),friends=c.people.filter(p=>p!==ME),lk=o.locked?' disabled':'';return `<fieldset class="lockfs"${lk}><div class="mform">
     
     <div class="m2"><label class="pf">Date<input type="date" data-f="date" value="${esc(o.date)}"></label><label class="pf">Currency<input data-f="currency" list="curs" maxlength="3" value="${esc(C)}"></label></div>
     ${ROLE==='editor'?'':`<label class="pf">Who can see it<select data-f="shared"><option value="0"${o.shared?'':' selected'}>Private, only you</option><option value="1"${o.shared?' selected':''}>Shared with friends</option></select></label>
     `}${o.shared&&friends.length?`<div class="pf">What each person sees${friends.map(p=>{const f=fr(p);return `<label class="accrow"><span>${esc(f.name)}</span><select data-oa="${p}">${Object.entries(ACCESS).map(([kk,l])=>`<option value="${kk}"${effAcc(o,f)===kk?' selected':''}>${l}</option>`).join('')}</select></label>`}).join('')}</div>`:''}${orgPick(o,'pf')}
     ${tagsHTML(o)}</div></fieldset>`}
+function svPeople(o){const c=calc(o),lk=o.locked;const others=S.friends.filter(f=>!o.people.includes(f.id));
+  return `<div class="pplrow"><span class="pplpill me">You</span>${o.people.filter(fr).map(p=>`<span class="pplpill${armed==='P'+p?' armed':''}">${armed==='P'+p?'Remove?':esc(nm(p))}${lk?'':`<button type="button" data-act="pplX" data-id="${p}" aria-label="Remove ${esc(nm(p))}">×</button>`}</span>`).join('')}${lk?'':`<button type="button" class="tagadd" data-act="pplAdd" aria-expanded="${PADD}">${PADD?'Close':'+ Add'}</button>`}</div>
+  ${PADD&&!lk?`<div class="ppladd">${others.length?`<div class="chips">${others.map(f=>`<button type="button" class="chip" data-act="togglePerson" data-id="${f.id}">+ ${esc(f.name)}</button>`).join('')}</div>`:''}<form class="row" data-form="quickFriend" style="margin-top:8px"><input name="n" placeholder="Someone new" maxlength="40" style="flex:1 1 160px"><button>Add</button></form></div>`:''}`}
 function svLockDel(o){return `
     ${ROLE==='editor'?'':`<button type="button" class="sw mlock" role="switch" data-act="lock" aria-checked="${!!o.locked}"><span class="sw-track"><span class="sw-knob"></span></span><span>Lock this split<small>Stops accidental edits once it’s settled</small></span></button>
     <div class="delrow" style="margin-top:4px"><button class="delpill${armed===o.id?' armed':''}" data-act="delOuting" data-id="${o.id}">${armed===o.id?'Confirm: move to trash':'Delete split'}</button></div>`}`}
@@ -655,14 +665,14 @@ function splitView(o,ed){const c=calc(o),C=o.currency,total=o.expenses.reduce((a
   const sec=(t,n,body,btn)=>`<section class="svsec"><div class="svh"><h3>${t}</h3>${btn||(n!=null?`<span>${n}</span>`:'')}</div>${body}</section>`;
   const sub=c.people.length+' '+(c.people.length===1?'person':'people')+' · '+(o.shared?'Shared':'Private');
   return `<div class="sv${ed?' editing':''}"><div class="svtop"><div class="svtt">${ed&&!lk?`<input class="svname" data-f="name" value="${esc(o.name)}" aria-label="Split name" placeholder="Split name">`:`<h2>${esc(nlName(o))}</h2>`}<p class="sub">${ed?'':esc(fdate(o.date))+' · '}${esc(sub)}${lk?' · <b>Locked</b>':''}${orgLine(o)?`<br><span class="orgline">${esc(orgLine(o))}</span>`:''}</p></div><button type="button" class="${ed?'pri':'soft'} svedit" data-act="sEdit">${ed?'Done':'Edit'}</button></div>
-  ${ed?`<div class="svfields">${svFields(o)}</div>`:''}
+  ${ed?`<div class="svfields">${svDate(o)}</div>`:''}
   <div class="mstats"><div>Spent<b>${esc(fmt(total,C))}</b></div><div>Still owed<b>${esc(fmt(left,C))}</b></div></div>
-  ${sec('Expenses',o.expenses.length,`<div class="svcats">${exps||'<p class="mut svempty">No expenses yet.</p>'}</div>`+add('msh','add','+ Add expense'))}
-  ${sec('Who went',c.people.length,`<p class="svppl">${c.people.map(p=>esc(p===ME?'You':nm(p))).join(', ')}</p>`,ed&&!lk?`<button type="button" class="svlink" data-act="msh" data-id="people">Change</button>`:'')}
+  ${sec('Expenses',o.expenses.length,(ed?svCats(o):'')+`<div class="svcats">${exps||'<p class="mut svempty">No expenses yet.</p>'}</div>`+add('msh','add','+ Add expense'))}
+  ${sec('Who went',c.people.length,ed?svPeople(o):`<p class="svppl">${c.people.map(p=>esc(p===ME?'You':nm(p))).join(', ')}</p>`)}
   ${covers||ed?sec('Covered shares',(o.covers||[]).length,covers||'<p class="mut svempty">No one is being covered.</p>',ed&&!lk?`<button type="button" class="svlink" data-act="msh" data-id="covers">${covers?'Change':'Add'}</button>`:''):''}
   ${sec('Settle up',open.length?open.length+' open':null,(debts||'<p class="mut svempty">'+(c.debts.length?'Everyone is settled up.':'No one owes anyone yet.')+'</p>')+(ed&&open.length?'<p class="mut svhint">Tap + to record a payment.</p>':''))}
   ${outingPlansHTML(o,true)}
-  ${ed?`<section class="svsec svld">${svLockDel(o)}</section><button type="button" class="svlink svhelp" data-act="msh" data-id="help">How splitting works</button>`:''}</div>${ed&&SH?mSheet(o,c):''}`}
+  ${ed&&ROLE!=='editor'?`<section class="svsec"><div class="svh"><h3>Sharing</h3></div>${svShare(o)}</section>`:''}${ed?`<section class="svsec svld">${svLockDel(o)}</section><button type="button" class="svlink svhelp" data-act="msh" data-id="help">How splitting works</button>`:''}</div>${ed&&SH?mSheet(o,c):''}`}
 function ivView(o){const c=calc(o),C=o.currency,left=c.debts.reduce((a,d)=>a+Math.max(0,d.left),0);
   const debts=c.debts.map(d=>`<div class="svrow"><span class="mdot" style="background:${dotC[d.status]}"></span><span class="svm"><span>${esc(owes(d,nm,ME))}</span><small>${d.left>0.004?(d.paid>0.004?esc(fmt(d.paid,C))+' paid of '+esc(fmt(d.amount,C)):'Unpaid'):'Paid'}</small></span><b>${esc(fmt(Math.max(0,d.left),C))}</b></div>`).join('');
   const sub=(o.people[0]?(o.dir==='borrowed'?'You borrowed from '+nm(o.people[0]):'You lent '+nm(o.people[0])):'Pick a friend')+(o.note?' · '+o.note:'');
@@ -1352,9 +1362,13 @@ document.addEventListener('click',e=>{
   if(a==='nlRec'){RP={from:p==='in'?id:ME,to:p==='in'?ME:id,cur:'',amt:'',date:today(),msg:''};NLS='rec';return render()}
   if(a==='nlPlan'){NLS=null;tab='plans';const d=new Date();d.setMonth(d.getMonth()+1);PLF={friend:'',cover:'',months:3,start:ym(d),day:15,fee:''};return render()}
   if(a==='nlEdit'){NLS=null;tab='people';FE=id;FEIN=true;render();FEIN=false;return}
-  if(a==='sOpen'){NLS=null;SUMSH=null;sel=id;SOPEN=true;SPIN=true;SEDIT=false;SH=null;tab='outings';return render()}
+  if(a==='sOpen'){NLS=null;SUMSH=null;sel=id;SOPEN=true;SPIN=true;SEDIT=false;PADD=false;SH=null;tab='outings';return render()}
   if(a==='sBack'){const m=document.querySelector('.modal.nlsp'),done=()=>{SOPEN=false;SEDIT=false;SH=null;render()};if(!m||noMotion())return done();m.classList.add('closing');setTimeout(done,240);return}
   if(a==='sEdit'){SEDIT=!SEDIT;SH=null;render();const d=document.querySelector('.nlsp .dlg');if(d)d.scrollTop=0;return}
+  if(a==='pplAdd'){PADD=!PADD;return render()}
+  if(a==='pplX'){if(!o)return;const used=o.expenses.some(e=>e.paidBy===id||(e.items||[]).some(it=>(it.who||[]).includes(id)&&false))||(o.payments||[]).some(pm=>pm.personId===id||pm.to===id)||(o.covers||[]).some(cv=>cv.personId===id||(cv.coverers||[]).includes(id));
+    if(used){armed=null;setStatus(nm(id)+' paid an expense, has payments or a cover on this split. Change those first.');return render()}
+    if(armed!=='P'+id){armed='P'+id;return render()}armed=null;const i=o.people.indexOf(id);if(i>=0)o.people.splice(i,1);return commit()}
   if(a==='tagAdd'){TAGADD=id;render();const n=document.querySelector('.tagform input');if(n)n.focus();return}
   if(a==='tagX'){TAGADD=null;return render()}
   if(a==='hflt'){HF=id;return render()}
