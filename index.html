@@ -331,7 +331,7 @@ body.noscroll{overflow:hidden}
 .pltog{display:flex;align-items:center;gap:12px;width:100%;padding:0;margin:0;border:0;background:none;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer}.pltog:hover:not(:disabled){border-color:transparent}.pltog:active:not(:disabled){transform:none}
 .pltt{flex:1;min-width:0;font-size:15px}.pltt small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
 .pltog .chev{margin-top:0}.plitem.open .chev::before{transform:translateY(2px) rotate(225deg)}.plbody{display:grid;gap:4px}.plact{margin-top:8px}
-@media(max-width:600px){.pltog{flex-wrap:wrap}.pltog .pstat{order:-1;flex-basis:auto}.pltog .pltt{flex-basis:calc(100% - 44px)}}
+@media(max-width:600px){.pltog{flex-wrap:wrap}.pltog .pstat{order:-1;flex-basis:auto}.pltog .pltt{flex-basis:100%}}
 .fpltot{margin-top:12px}.fpltot dd{font-variant-numeric:tabular-nums}.fplsum:empty{display:none}
 .flipwrap{perspective:1400px;cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent}.flipwrap:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:3px}
 .flipin{display:grid}
@@ -776,13 +776,13 @@ function plansCard(){
   const rq=reqs.map(r=>{const o=r.outingId&&S.outings.find(x=>x.id===r.outingId);return `<div class="claim plreq"><div><b>${esc(nm(r.from))}</b> asked for a payment plan${o?' for <b>'+esc(o.name)+'</b>':' for their whole balance'}${r.months?' over '+r.months+' months':''}<div class="mut" style="font-size:13px">${esc(fdate(String(r.at).slice(0,10)))}${r.note?' · “'+esc(r.note)+'”':''}</div></div><div class="row"><span class="grow"></span><button class="ghost delpill${armed==='Q'+r.id?' armed':''}" data-act="plDecline" data-id="${esc(r.id)}">${armed==='Q'+r.id?'Confirm decline':'Decline'}</button><button class="pri" data-act="plApprove" data-id="${esc(r.id)}">Set up plan</button></div></div>`}).join('');
   const list=plans.map(p=>{const info=planInfo(p),op=PLX.has(p.id)||PLE===p.id,ed=PLE===p.id;
     return `<div class="claim plitem${op?' open':''}"><button type="button" class="pltog" data-act="plToggle" data-id="${esc(p.id)}" aria-expanded="${op}"><span class="pltt"><b>${esc(nm(p.friend))}</b> · ${esc(info.label)}<small>${esc(fmt(info.paid,info.cur))} of ${esc(fmt(info.total,info.cur))} paid · ${info.months} months, due on day ${info.day}${info.fee?' · '+esc(fmt(info.fee,info.cur))+' fee':''}</small></span>
-      <span class="pstat ${info.done?'confirmed':info.overdue?'rejected':'pending'}">${info.done?'Completed':info.overdue?esc(fmt(info.overdue,info.cur))+' overdue':info.next?'Next: '+esc(fmt(info.next.amount-info.next.paid,info.cur))+' on '+esc(fdate(info.next.due)):'On track'}</span><span class="chev" aria-hidden="true"></span></button>
+      <span class="pstat ${info.done?'confirmed':info.overdue?'rejected':'pending'}">${info.done?'Completed':info.overdue?esc(fmt(info.overdue,info.cur))+' overdue':info.next?'Next: '+esc(fmt(info.next.amount-info.next.paid,info.cur))+' on '+esc(fdate(info.next.due)):'On track'}</span></button>
       <div class="plbar" aria-hidden="true"><i style="width:${info.total?Math.min(100,info.paid/info.total*100).toFixed(1):0}%"></i></div>
       ${!info.done&&Math.abs(info.drift)>0.009?`<div class="pldrift"><span>The trip total ${info.drift>0?'went up':'went down'} by <b>${esc(fmt(Math.abs(info.drift),info.cur))}</b> since this plan was made.</span><button class="ghost" data-act="plRecalc" data-id="${esc(p.id)}">Recalculate</button></div>`:''}
       ${op?`<div class="plbody">${planRowsHTML(info,p.id)+planPaysHTML(p,info.cur)}
       ${ed?`<div class="rpgrid pledit"><label class="pf">Name<input class="pleName" maxlength="60" value="${esc(p.name||'')}" placeholder="${esc(info.label)}"></label><label class="pf">Months<input class="pleMonths" type="number" min="1" max="36" value="${info.months}"></label><label class="pf">First payment month<input class="pleStart" type="month" value="${esc(p.start)}"></label><label class="pf">Due on day<input class="pleDay" type="number" min="1" max="31" value="${info.day}"></label><div class="pfact" style="align-self:end"><button class="pri" data-act="plSave" data-id="${esc(p.id)}">Save</button><button class="ghost" data-act="plEditX">Cancel</button><span class="warn pleMsg"></span></div></div><p class="mut" style="font-size:13px;margin:0">Changing the months keeps past months as they are and re-splits what’s left over the new remaining months.</p>`
       :`<div class="row plact"><button class="ghost" data-act="plEdit" data-id="${esc(p.id)}">Edit plan</button><span class="grow"></span><button class="ghost delpill${armed==='P'+p.id?' armed':''}" data-act="plDelete" data-id="${esc(p.id)}">${armed==='P'+p.id?'Confirm delete':'Delete plan'}</button></div>`}</div>`:''}</div>`}).join('');
-  return `<div class="card plcard"><h3>Payment plans</h3><p class="sub">Split a big balance into monthly payments. Extra or short payments carry into the next month.</p>
+  return `<div class="card plcard"><h3>Payment plans</h3><p class="sub">Split a big balance into monthly payments. Extra or short payments carry into the next month.</p>${list?'<p class="mut sumhint">Tap a plan to see its schedule and payments.</p>':''}
   ${rq?`<div class="paylist">${rq}</div>`:''}${list?`<div class="paylist">${list}</div>`:''}
   ${PLF?planForm():`<div class="row" style="margin-top:16px"><button class="pri" data-act="plNew">New payment plan</button></div>`}</div>`;
 }
@@ -1303,7 +1303,7 @@ document.addEventListener('click',e=>{
     PMK=null;const bt=parts.length>1?nid():'';for(const [o,x] of parts)o.payments.push(Object.assign({id:nid(),personId:p.friend,to:ME,amount:x,date:pdt,note},bt?{batch:bt}:{}));return commit()}
   if(a==='plDecline'){if(armed!=='Q'+id){armed='Q'+id;return render()}armed=null;const r=(S.planReqs||[]).find(x=>x.id===id);if(r)r.status='declined';return commit()}
   if(a==='plCancel'){PLF=null;return render()}
-  if(a==='plToggle'){PLX.has(id)?PLX.delete(id):PLX.add(id);return render()}
+  if(a==='plToggle'){const sel2=()=>{const t=document.querySelector(`[data-act=plToggle][data-id="${CSS.escape(id)}"]`);return t&&t.closest('.plitem').querySelector('.plbody')};if(PLX.has(id))return foldClose(sel2(),()=>{PLX.delete(id);render()});PLX.add(id);render();return foldOpen(sel2())}
   if(a==='plEdit'){PLE=id;return render()}
   if(a==='plEditX'){PLE=null;return render()}
   if(a==='plSave'){const p=(S.plans||[]).find(x=>x.id===id),box=b.closest('.plitem');if(!p||!box)return;const n=parseInt(box.querySelector('.pleMonths').value),dy=parseInt(box.querySelector('.pleDay').value),msg=box.querySelector('.pleMsg');
