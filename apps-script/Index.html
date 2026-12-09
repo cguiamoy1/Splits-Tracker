@@ -467,6 +467,7 @@ body.noscroll{overflow:hidden}
 .svgrp{display:grid;gap:6px}.svlab{font-size:12px;color:var(--mut);font-weight:500}.pplpill.org{border-color:var(--ruby);color:var(--ruby)}.pplpill.org:not(.armed) button{color:var(--ruby)}.svhead2{gap:10px}
 .pplpill.org.ro{border-color:var(--ruby)}
 .svpay.done .svm>span,.svpay.done>b{color:var(--mut)}.svpay.done .svm small{color:#2f6d47}.svpay.done .svav{opacity:.6}
+.m2>.pf,.m2 input,.m2 select{min-width:0;max-width:100%}.m2 input[type=date]{width:100%;box-sizing:border-box}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <datalist id="curs"><option value="CAD"><option value="PHP"><option value="USD"><option value="EUR"><option value="GBP"></datalist>
@@ -797,7 +798,7 @@ function oSheetHTML(list,nAll,nOpen,nClosed){
   <div class="pills" role="group" aria-label="Filter splits">${[['all','All',nAll],['open','Open',nOpen],['closed','Closed',nClosed]].map(([k,lb,n])=>`<button type="button" class="pillbtn${OF===k?' on':''}" data-act="oflt" data-id="${k}" aria-pressed="${OF===k}">${lb} <span class="mut">${n}</span></button>`).join('')}</div>
   <div class="oslist">${rows||`<p class="mut">No ${OF} outings.</p>`}</div></div></div>`;
 }
-function closeSheet(){const m=document.querySelector('.modal.msh'),done=()=>{SH=null;EP=null;render()};if(!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return done();m.classList.add('closing');setTimeout(done,260)}
+function closeSheet(){const m=[...document.querySelectorAll('.modal.msh:not(.nlsp)')].pop(),done=()=>{SH=null;EP=null;render()};if(!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return done();m.classList.add('closing');setTimeout(done,260)}
 /* ---------- IOUs: a loan between you and one friend, outside any outing ---------- */
 const iouTitle=o=>{const e=o.expenses[0]||{},n=o.people[0]?nm(o.people[0]):'Pick a friend',you=ROLE==='editor'?nm(ME):'you';return ((o.dir==='borrowed'?(ROLE==='editor'?nm(ME):'You')+' borrowed from '+n:n+' borrowed from '+you))+(o.note?' \u00b7 '+o.note:'')};
 function syncIou(o){
