@@ -2,6 +2,10 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.27 · 2026-12-10
+- Plans, History and People tabs sit on one white card with the tab name at the top, like the Splits tab
+- Removed the small "Payment plans" and "Your friends" headings inside those cards
+
 ## 2.26 · 2026-12-10
 - Version numbers now show as 2.26, 2.27 and so on
 - The app checks for a new version whenever it comes back on screen (and every few minutes) and refreshes itself, unless you are in the middle of an edit
