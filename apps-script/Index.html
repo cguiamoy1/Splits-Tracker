@@ -527,7 +527,7 @@ let HBAL=(()=>{try{return localStorage.getItem('galaHB')==='1'}catch(e){return f
 /* ---------- saving ---------- */
 let stText='';
 const stKind=t=>!t?'':/^(Saving|Restoring|Confirming|Rejecting|Undone|Getting today)/.test(t)?'busy':/^(All changes saved|Saved)/.test(t)||/ saved\.$/.test(t)?'ok':t==='Unsaved changes'?'uns':'msg';
-const ST_ICON={busy:'<svg class="stspin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',ok:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',uns:'<span class="stdot"></span>'};
+const ST_ICON={busy:'<svg class="stspin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.36-6.36L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.36 6.36L3 16"/><path d="M3 21v-5h5"/></svg>',ok:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',uns:'<span class="stdot"></span>'};
 function stHTML(t){const k=stKind(t);return {icon:k&&k!=='msg'?`<span class="nlsti nlst-${k}" role="status" aria-label="${esc(t)}" title="${esc(t)}">${ST_ICON[k]}</span>`:'',msg:k==='msg'?esc(t):''}}
 const setStatus=t=>{stText=t;const s=$('#status');if(!s)return;if(s.classList.contains('nlst8')){const h=stHTML(t);s.innerHTML=h.icon;const m=$('#stmsg');if(m){m.textContent=h.msg?t:'';m.hidden=!h.msg}}else s.textContent=t};
 const gs=req=>new Promise((ok,no)=>google.script.run.withSuccessHandler(r=>ok(JSON.parse(r))).withFailureHandler(no).api(req));
@@ -678,7 +678,7 @@ function nlHistory(){const all=nlActivity(),list=HF==='in'?all.filter(e=>e.to===
   return claims+`<div class="pills" role="group" aria-label="Show">${[['all','Everyone'],['in','To you'],['out','From you']].map(([k,l])=>`<button type="button" class="pillbtn${HF===k?' on':''}" data-act="hflt" data-id="${k}" aria-pressed="${HF===k}">${l}</button>`).join('')}</div>
   <div class="card nlhist">${list.length?`<ul>${list.slice(0,150).map(e=>`<li><button type="button" data-act="nlOpen" data-id="h:${esc(e.k)}"><span><small>${esc(fdate(e.date))}</small><b>${esc(e.kind==='deduction'?'Deducted from '+nm(e.from):who(e.from)+' paid '+(e.to===ME?'you':nm(e.to)))}</b><small>${esc(e.parts.length>1?'Split across '+e.parts.length+' splits':nlName(e.parts[0].o))}${e.note?' · “'+esc(e.note)+'”':''}</small></span><b class="${e.to===ME?'in':''}">${e.to===ME?'+':e.from===ME?'−':''}${esc(fmt(e.amount,e.cur))}</b></button></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">No payments yet.</p>'}</div>`+payHistoryHTML()}
 function nlPeople(){return friendsView().split('<div class="card setcard">')[0]}
-const APPV='223';
+const APPV='224';
 function nlMe(){return '<div class="card setcard">'+friendsView().split('<div class="card setcard">')[1]+'<p class="mut" style="font-size:12px;text-align:center;margin:16px 0 0">Version '+APPV+'</p>'}
 function nlSheetBody(){const k=NLS||'';let t='',b='',sub='';
   if(k==='owed'||k==='owe'){const rows=nlPairs().filter(r=>r.dir===(k==='owed'?'in':'out')),tot=outstanding(k==='owed'?'in':'out');
