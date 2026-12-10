@@ -33,8 +33,20 @@ const payer=(e,people)=>people.includes(e.paidBy)?e.paidBy:ME;
 // Phase 3: each expense can be in its own currency (with a rate into the trip currency),
 // and split equally, by shares, or by item (fees then split equally among everyone who had an item).
 const ecur=(e,o)=>String(e.cur||'').toUpperCase()||o.currency;
-const conv=(e,o)=>ecur(e,o)===o.currency?1:(+e.rate||0);
-const needsRate=(e,o)=>ecur(e,o)!==o.currency&&!(+e.rate>0);
+// Pay-back currency: what people settle this expense in. Default is the expense's own currency
+// (no conversion). e.payCur picks another one (e.g. your main currency) at a rate you type in.
+// Older expenses that had a rate into the split's currency keep settling in the split's currency.
+const settleCur=(e,o)=>{const ec=ecur(e,o),pc=String(e.payCur||'').toUpperCase();if(pc)return pc;if(ec!==o.currency&&+e.rate>0)return o.currency;return ec};
+const conv=(e,o)=>ecur(e,o)===settleCur(e,o)?1:(+e.rate||0);
+const needsRate=(e,o)=>ecur(e,o)!==settleCur(e,o)&&!(+e.rate>0);
+const payCurOf=(x,o)=>String(x.cur||'').toUpperCase()||o.currency;
+// A split can owe in more than one currency. Each currency is worked out on its own ("layer"), never mixed.
+function layers(o){
+  const ks=[...new Set([...o.expenses.map(e=>settleCur(e,o)),...o.payments.map(x=>payCurOf(x,o))])];
+  if(!ks.length||(ks.length===1&&ks[0]===o.currency))return [o];
+  return ks.map(K=>{const ex=o.expenses.filter(e=>settleCur(e,o)===K),ids=new Set(ex.map(e=>e.id));
+    return {...o,currency:K,_layerOf:o.id,expenses:ex,payments:o.payments.filter(x=>payCurOf(x,o)===K),covers:o.covers.filter(cv=>cv.expenseId?ids.has(cv.expenseId):true)}});
+}
 const eTotal=e=>e.mode==='items'?r2((e.items||[]).reduce((a,i)=>a+(+i.amount||0),0)+(+e.fees||0)):(+e.amount||0);
 const amt=(e,o)=>eTotal(e)*conv(e,o);
 const wOf=(e,p)=>{const w=e.weights&&e.weights[p];return w===undefined||w===''||w===null?1:Math.max(0,+w||0)};
@@ -55,6 +67,13 @@ function split(e,people,o){
 }
 const payTo=x=>x.to||ME;
 function calc(o){
+  const ls=o._layerOf?[o]:layers(o);
+  if(ls.length===1&&ls[0]===o||o._layerOf)return calc1(o);
+  const out={people:null,rows:{},per:{},s:{},issues:[],debts:[],byCur:{}};
+  for(const L of ls){const c=calc1(L);out.people=out.people||c.people;Object.assign(out.per,c.per);Object.assign(out.s,c.s);out.issues.push(...c.issues);out.debts.push(...c.debts);out.byCur[L.currency]=c.rows;if(L.currency===o.currency||!Object.keys(out.rows).length)out.rows=c.rows}
+  out.people=out.people||[ME,...o.people.filter(fr)];return out;
+}
+function calc1(o){
   const people=[ME,...o.people.filter(fr)], per={}, s={}, issues=[];
   for(const e of o.expenses){const sp=split(e,people,o);per[e.id]={};s[e.id]={};for(const p in sp){per[e.id][p]=sp[p];s[e.id][p]=sp[p]}if(needsRate(e,o))issues.push(e.id)}
   for(const c of o.covers){
@@ -83,12 +102,13 @@ function calc(o){
     if(left<-0.004){debts.push({from,to,amount:r2(amt),paid:r2(amt),left:0,status:'Paid'});debts.push({from:to,to:from,amount:r2(-left),paid:0,left:r2(-left),status:'Unpaid',refund:true})}
     else debts.push({from,to,amount:r2(amt),paid:r2(paid),left,status:left<=0.004?'Paid':paid>0?'Partial':'Unpaid'});
   }
+  for(const d of debts)d.cur=o.currency;
   return {people,rows,per,s,issues,debts};
 }
 const owes=(d,name,me)=>`${d.from===me?'You owe':name(d.from)+' owes'} ${d.to===me?'you':name(d.to)}${d.refund?' (overpaid, refund due)':''}`;
 function outstanding(dir){
   const t={};
-  for(const o of S.outings)for(const d of calc(o).debts)if(d.left>0.004&&(dir==='out'?d.from===ME:d.to===ME))t[o.currency]=(t[o.currency]||0)+d.left;
+  for(const o of S.outings)for(const d of calc(o).debts)if(d.left>0.004&&(dir==='out'?d.from===ME:d.to===ME))t[d.cur||o.currency]=(t[d.cur||o.currency]||0)+d.left;
   return Object.entries(t).sort((a,b)=>b[1]-a[1]);
 }
 
@@ -107,7 +127,7 @@ function outingView(o,meId,full){
     if(cv.personId===meId&&pb!==meId)covFor.push({by:vn(p),payer:vn(pb),amount:v});else if(p===meId&&pb!==meId)covBy.push({who:vn(cv.personId),payer:vn(pb),amount:v})}}
   const iou=o.kind==='iou',fv=iou?vn(o.people[0]):'',pln=!o.fee&&!!meId&&(S.plans||[]).find(p=>p.friend===meId&&(p.outingIds||[]).includes(o.id)),oname=o.fee?'Payment plan fee':pln?(String(pln.name||'').trim()||o.note||o.name||'Payment plan'):iou?(o.dir==='borrowed'?ON+' borrowed from '+(fv==='You'?'you':fv):fv+' borrowed from '+ON)+(o.note?' \u00b7 '+o.note:''):o.name;
   return {id:o.id,name:oname,kind:iou?'iou':'',fee:!!o.fee,plan:!!o.fee||(!!meId&&(S.plans||[]).some(p=>p.friend===meId&&(p.outingIds||[]).includes(o.id)&&o.people.length===1&&o.people[0]===meId)),note:o.note||'',date:o.date,cur:o.currency,total:r2(o.expenses.reduce((a,e)=>a+amt(e,o),0)),people:c.people.length,full:!!full,claims,pays,covFor,covBy,
-    debts:c.debts.filter(d=>(full||d.from===meId||d.to===meId)&&!(meId&&d.refund&&d.to===meId&&d.from===ME)).map(d=>({label:owes(d,vn,meId),amount:d.amount,paid:d.paid,left:d.left,status:d.status,you:!!meId&&(d.from===meId||d.to===meId),fromMe:!!meId&&d.from===meId&&!d.refund,toId:d.to,iOwe:!!meId&&d.from===meId,owedMe:!!meId&&d.to===meId,other:meId?vn(d.from===meId?d.to:d.from):''})),
+    debts:c.debts.filter(d=>(full||d.from===meId||d.to===meId)&&!(meId&&d.refund&&d.to===meId&&d.from===ME)).map(d=>({label:owes(d,vn,meId),cur:d.cur,amount:d.amount,paid:d.paid,left:d.left,status:d.status,you:!!meId&&(d.from===meId||d.to===meId),fromMe:!!meId&&d.from===meId&&!d.refund,toId:d.to,iOwe:!!meId&&d.from===meId,owedMe:!!meId&&d.to===meId,other:meId?vn(d.from===meId?d.to:d.from):''})),
     expenses:exps,covers};
 }
 /* ---------- payment plans ----------
@@ -117,8 +137,8 @@ function outingView(o,meId,full){
 function planDue(p,i){const [y,m]=String(p.start||'').split('-').map(Number);if(!y||!m)return '';const mm=m-1+i,yy=y+Math.floor(mm/12),mo=((mm%12)+12)%12,dim=new Date(yy,mo+1,0).getDate();return yy+'-'+String(mo+1).padStart(2,'0')+'-'+String(Math.min(+p.day||1,dim)).padStart(2,'0')}
 function planInfo(p,td){
   td=td||today();const outs=(p.outingIds||[]).map(id=>S.outings.find(o=>o.id===id)).filter(Boolean),base=new Set(p.base||[]);
-  const paidRaw=outs.reduce((t,o)=>t+o.payments.filter(x=>x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)).reduce((a,x)=>a+(+x.amount||0),0),0);
-  const left=r2(outs.reduce((t,o)=>t+calc(o).debts.filter(d=>d.from===p.friend&&d.to===ME&&!d.refund).reduce((a,d)=>a+Math.max(0,d.left),0),0));
+  const paidRaw=outs.reduce((t,o)=>t+o.payments.filter(x=>x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)&&(!p.cur||payCurOf(x,o)===p.cur)).reduce((a,x)=>a+(+x.amount||0),0),0);
+  const left=r2(outs.reduce((t,o)=>t+calc(o).debts.filter(d=>d.from===p.friend&&d.to===ME&&!d.refund&&(!p.cur||d.cur===p.cur)).reduce((a,d)=>a+Math.max(0,d.left),0),0));
   // A plan fee kept separate is its own line, due with the first payment; payments cover it first.
   const sched=(p.amounts||[]).map((a,i)=>({i,due:planDue(p,i),amount:Number(a)}));if(p.feeSep&&+p.fee>0)sched.unshift({i:-1,fee:true,due:planDue(p,0),amount:+p.fee});
   const amts=(p.amounts||[]).map(Number),total=r2(sched.reduce((a,r)=>a+r.amount,0)),done=amts.length>0&&(left<=0.004||paidRaw>=total-0.004),paid=done?total:r2(Math.min(paidRaw,total));
@@ -138,7 +158,7 @@ function buildViews(){
     const mine=shared.filter(o=>o.people.includes(f.id)&&effAcc(o,f)!=='none');
     if(!mine.length)continue;
     const outs=mine.map(o=>outingView(o,f.id,effAcc(o,f)==='all'));
-    const owe={},owed={};for(const o of mine)for(const d of calc(o).debts){if(d.left<=0.004)continue;if(d.from===f.id)owe[o.currency]=(owe[o.currency]||0)+d.left;if(d.to===f.id)owed[o.currency]=(owed[o.currency]||0)+d.left}
+    const owe={},owed={};for(const o of mine)for(const d of calc(o).debts){if(d.left<=0.004)continue;if(d.from===f.id)owe[d.cur||o.currency]=(owe[d.cur||o.currency]||0)+d.left;if(d.to===f.id)owed[d.cur||o.currency]=(owed[d.cur||o.currency]||0)+d.left}
     const plans=(S.plans||[]).filter(p=>p.friend===f.id).map(p=>planInfo(p)),rq=(S.planReqs||[]).filter(r=>r.from===f.id).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
     views[f.token]={title:'Hi '+f.name,owner:ON,pay:!!S.hasPay,access:'own',outings:outs,totals:{owe:Object.entries(owe),owed:Object.entries(owed)},plans,credit:(()=>{const cr={...(f.credit||{})};for(const o of mine)for(const d of calc(o).debts)if(d.refund&&d.from===ME&&d.to===f.id&&d.left>0.004)cr[o.currency]=r2((+cr[o.currency]||0)+d.left);return Object.entries(cr).filter(([c,x])=>+x>0.004)})(),canAskPlan:!!f.allowPlan,dueDay:+f.dueDay||+S.dueDay||0,planReq:rq?{status:rq.status,at:rq.at,scope:rq.scope}:null};
   }
@@ -320,9 +340,9 @@ class Tracker extends DurableObject {
     return { ch: out, blocked };
   }
   // What a friend still owes `to` on one trip (after confirmed payments).
-  owesOn(S, o, fid, to) {
-    L.setS(S);
-    return r2(L.calc(o).debts.filter(d => d.from === fid && d.to === to && !d.refund).reduce((t, d) => t + Math.max(0, d.left), 0));
+  owesOn(S, o, fid, to, cur) {
+    L.setS(S); cur = cur || o.currency;
+    return r2(L.calc(o).debts.filter(d => d.from === fid && d.to === to && !d.refund && (d.cur || o.currency) === cur).reduce((t, d) => t + Math.max(0, d.left), 0));
   }
   // Netting: when two people owe each other (same currency) across trips, record matching offset payments on both sides so every balance shows the net.
   applyOffsets(S) {
@@ -334,8 +354,8 @@ class Tracker extends DurableObject {
       if (o.locked) continue;
       for (const d of L.calc(o).debts) {
         if (d.refund || d.left <= 0.004) continue;
-        const k = d.from + '|' + d.to + '|' + o.currency;
-        (owed[k] = owed[k] || []).push({ o, left: r2(d.left) });
+        const k = d.from + '|' + d.to + '|' + (d.cur || o.currency);
+        (owed[k] = owed[k] || []).push({ o, left: r2(d.left), cur: d.cur || o.currency });
       }
     }
     const lines = [], seen = new Set();
@@ -350,7 +370,7 @@ class Tracker extends DurableObject {
         for (const x of list) {
           if (need <= 0.004) break;
           const amt = r2(Math.min(x.left, need)); need = r2(need - amt);
-          x.o.payments.push({ id: 'n' + uid(), personId: from, to, amount: amt, date: today(), offset: true, note: 'Offset against ' + other.map(y => title(y.o)).filter((t, i, z) => z.indexOf(t) === i).slice(0, 3).join(', ') });
+          x.o.payments.push({ id: 'n' + uid(), personId: from, to, amount: amt, date: today(), offset: true, ...(x.cur !== x.o.currency ? { cur: x.cur } : {}), note: 'Offset against ' + other.map(y => title(y.o)).filter((t, i, z) => z.indexOf(t) === i).slice(0, 3).join(', ') });
           x.o.rev = (x.o.rev || 0) + 1;
         }
       };
@@ -366,12 +386,12 @@ class Tracker extends DurableObject {
       const cr = f.credit || {};
       for (const cur of Object.keys(cr)) {
         let left = r2(+cr[cur] || 0); if (left <= 0.004) { delete cr[cur]; continue; }
-        const outs = S.outings.filter(o => o.currency === cur && (o.people || []).includes(f.id)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        const outs = S.outings.filter(o => (o.people || []).includes(f.id)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
         for (const o of outs) {
           if (left <= 0.004) break;
-          const owe = this.owesOn(S, o, f.id, 'me'); if (owe <= 0.004) continue;
+          const owe = this.owesOn(S, o, f.id, 'me', cur); if (owe <= 0.004) continue;
           const x = r2(Math.min(owe, left));
-          o.payments.push({ id: 'k' + uid(), personId: f.id, to: 'me', amount: x, date: today(), note: 'Paid from credit', credit: true });
+          o.payments.push({ id: 'k' + uid(), personId: f.id, to: 'me', amount: x, date: today(), note: 'Paid from credit', credit: true, ...(cur !== o.currency ? { cur } : {}) });
           o.rev = (o.rev || 0) + 1; left = r2(left - x); lines.push('Used ' + x + ' of ' + f.name + '\u2019s credit on ' + (o.name || o.note || 'a trip'));
         }
         if (left <= 0.004) delete cr[cur]; else cr[cur] = left;

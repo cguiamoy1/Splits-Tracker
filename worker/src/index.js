@@ -167,9 +167,9 @@ export class Tracker extends DurableObject {
     return { ch: out, blocked };
   }
   // What a friend still owes `to` on one trip (after confirmed payments).
-  owesOn(S, o, fid, to) {
-    L.setS(S);
-    return r2(L.calc(o).debts.filter(d => d.from === fid && d.to === to && !d.refund).reduce((t, d) => t + Math.max(0, d.left), 0));
+  owesOn(S, o, fid, to, cur) {
+    L.setS(S); cur = cur || o.currency;
+    return r2(L.calc(o).debts.filter(d => d.from === fid && d.to === to && !d.refund && (d.cur || o.currency) === cur).reduce((t, d) => t + Math.max(0, d.left), 0));
   }
   // Netting: when two people owe each other (same currency) across trips, record matching offset payments on both sides so every balance shows the net.
   applyOffsets(S) {
@@ -181,8 +181,8 @@ export class Tracker extends DurableObject {
       if (o.locked) continue;
       for (const d of L.calc(o).debts) {
         if (d.refund || d.left <= 0.004) continue;
-        const k = d.from + '|' + d.to + '|' + o.currency;
-        (owed[k] = owed[k] || []).push({ o, left: r2(d.left) });
+        const k = d.from + '|' + d.to + '|' + (d.cur || o.currency);
+        (owed[k] = owed[k] || []).push({ o, left: r2(d.left), cur: d.cur || o.currency });
       }
     }
     const lines = [], seen = new Set();
@@ -197,7 +197,7 @@ export class Tracker extends DurableObject {
         for (const x of list) {
           if (need <= 0.004) break;
           const amt = r2(Math.min(x.left, need)); need = r2(need - amt);
-          x.o.payments.push({ id: 'n' + uid(), personId: from, to, amount: amt, date: today(), offset: true, note: 'Offset against ' + other.map(y => title(y.o)).filter((t, i, z) => z.indexOf(t) === i).slice(0, 3).join(', ') });
+          x.o.payments.push({ id: 'n' + uid(), personId: from, to, amount: amt, date: today(), offset: true, ...(x.cur !== x.o.currency ? { cur: x.cur } : {}), note: 'Offset against ' + other.map(y => title(y.o)).filter((t, i, z) => z.indexOf(t) === i).slice(0, 3).join(', ') });
           x.o.rev = (x.o.rev || 0) + 1;
         }
       };
@@ -213,12 +213,12 @@ export class Tracker extends DurableObject {
       const cr = f.credit || {};
       for (const cur of Object.keys(cr)) {
         let left = r2(+cr[cur] || 0); if (left <= 0.004) { delete cr[cur]; continue; }
-        const outs = S.outings.filter(o => o.currency === cur && (o.people || []).includes(f.id)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        const outs = S.outings.filter(o => (o.people || []).includes(f.id)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
         for (const o of outs) {
           if (left <= 0.004) break;
-          const owe = this.owesOn(S, o, f.id, 'me'); if (owe <= 0.004) continue;
+          const owe = this.owesOn(S, o, f.id, 'me', cur); if (owe <= 0.004) continue;
           const x = r2(Math.min(owe, left));
-          o.payments.push({ id: 'k' + uid(), personId: f.id, to: 'me', amount: x, date: today(), note: 'Paid from credit', credit: true });
+          o.payments.push({ id: 'k' + uid(), personId: f.id, to: 'me', amount: x, date: today(), note: 'Paid from credit', credit: true, ...(cur !== o.currency ? { cur } : {}) });
           o.rev = (o.rev || 0) + 1; left = r2(left - x); lines.push('Used ' + x + ' of ' + f.name + '\u2019s credit on ' + (o.name || o.note || 'a trip'));
         }
         if (left <= 0.004) delete cr[cur]; else cr[cur] = left;
