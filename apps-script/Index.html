@@ -630,7 +630,7 @@ function nlHistory(){const all=nlActivity(),list=HF==='in'?all.filter(e=>e.to===
   return claims+`<div class="pills" role="group" aria-label="Show">${[['all','Everyone'],['in','To you'],['out','From you']].map(([k,l])=>`<button type="button" class="pillbtn${HF===k?' on':''}" data-act="hflt" data-id="${k}" aria-pressed="${HF===k}">${l}</button>`).join('')}</div>
   <div class="card nlhist">${list.length?`<ul>${list.slice(0,150).map(e=>`<li><button type="button" data-act="nlOpen" data-id="h:${esc(e.k)}"><span><small>${esc(fdate(e.date))}</small><b>${esc(e.kind==='deduction'?'Deducted from '+nm(e.from):who(e.from)+' paid '+(e.to===ME?'you':nm(e.to)))}</b><small>${esc(e.parts.length>1?'Split across '+e.parts.length+' splits':nlName(e.parts[0].o))}${e.note?' · “'+esc(e.note)+'”':''}</small></span><b class="${e.to===ME?'in':''}">${e.to===ME?'+':e.from===ME?'−':''}${esc(fmt(e.amount,e.cur))}</b></button></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">No payments yet.</p>'}</div>`+payHistoryHTML()}
 function nlPeople(){return friendsView().split('<div class="card setcard">')[0]}
-const APPV='182';
+const APPV='183';
 function nlMe(){return '<div class="card setcard">'+friendsView().split('<div class="card setcard">')[1]+'<p class="mut" style="font-size:12px;text-align:center;margin:16px 0 0">Version '+APPV+'</p>'}
 function nlSheetBody(){const k=NLS||'';let t='',b='',sub='';
   if(k==='owed'||k==='owe'){const rows=nlPairs().filter(r=>r.dir===(k==='owed'?'in':'out')),tot=outstanding(k==='owed'?'in':'out');

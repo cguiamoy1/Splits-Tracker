@@ -662,12 +662,19 @@ function seed(){
       expenses:[ex('e8','Payment plan fee',300,'me',['cara'])]}),
     out({id:'con',kind:'iou',dir:'lent',note:'Concert ticket',name:'Dan borrowed from you · Concert ticket',date:'2026-11-05',people:['dan'],access:{dan:'own'},
       expenses:[ex('e9','Concert ticket',5000,'me',['dan'])],payments:[P('p5','dan',2000,'2026-11-10')]}),
+    out({id:'t6',name:"Ana's birthday dinner",date:'2026-12-05',people:['ana','ben','cara','dan'],
+      expenses:[ex('e11','Dinner',6000,'ana',null),ex('e12','Cake',1200,'ana',null)]}),
+    out({id:'t7',name:'Siargao trip',date:'2026-11-14',people:['ben','cara','finn'],stops:[{id:'s3',name:'Day 1'},{id:'s4',name:'Day 2'}],
+      expenses:[ex('e13','Resort',16000,'ben',null,{stop:'s3'}),ex('e14','Island hopping',4000,'cara',null,{stop:'s4'}),ex('e15','Boat transfer',2400,'ben',null,{stop:'s3'})],
+      payments:[P('p6','me',2000,'2026-11-25',{to:'ben'})]}),
+    out({id:'t8',name:"Gia's housewarming",date:'2026-10-25',people:['gia','eve'],
+      expenses:[ex('e16','Groceries',3000,'gia',null)],payments:[P('p7','me',1000,'2026-10-28',{to:'gia'})]}),
   ];
   const plans=[{id:'pl1',friend:'cara',scope:'trip',outingIds:['lap','fee1'],cur:'PHP',base:[],amounts:[3000,3000,3000,3000],start:'2026-10',day:25,fee:300,feeOuting:'fee1',feeSep:true,name:'Laptop',created:'2026-09-30'}];
-  return {ownerName:'Charlie',publicLevel:'none',friends,outings,plans,planReqs:[],claims:[],trash:[],organizers:[{id:'o1',name:'Olive',token:'EOLIVE000001',trips:['t2'],rev:1}]};
+  return {ownerName:'Charlie',publicLevel:'none',friends,outings,plans,planReqs:[],claims:[],trash:[],organizers:[{id:'o1',name:'Olive',token:'EOLIVE000001',trips:['t2'],rev:1},{id:'o2',name:'Ana',token:'EANA00000001',trips:['t6'],rev:1},{id:'o3',name:'Ben',token:'EBEN00000001',trips:['t7'],rev:1},{id:'o4',name:'Gia',token:'EGIA00000001',trips:['t8'],rev:1}]};
 }
 
-const KEY='kkbDemoKV2';let kv=new Map();
+const KEY='kkbDemoKV3';let kv=new Map();
 try{const raw=localStorage.getItem(KEY);if(raw)kv=new Map(JSON.parse(raw))}catch(e){}
 const fresh=()=>{kv=new Map();kv.set('admin','ADMINTEST0001');kv.set('state',JSON.stringify(seed()))};
 if(!kv.has('state'))fresh();
