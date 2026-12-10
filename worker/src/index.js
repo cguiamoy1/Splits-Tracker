@@ -262,20 +262,41 @@ export class Tracker extends DurableObject {
   }
 
   /* ---------- live exchange rates ---------- */
+  // Reference rates for display only (people type the rate that counts).
+  // Frankfurter first (free, no key, central-bank data); ExchangeRate-API's open feed as backup.
+  // Each answer is saved and reused for an hour, so the sources see at most ~24 calls a day per pair.
   async rates(from, to) {
     const code = c => { c = String(c || '').toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 3) throw new Error('Use 3-letter currency codes, like PHP or USD.'); return c; };
     to = code(to); from = [].concat(from || []).map(code);
-    let tab = JSON.parse(this.get('fx:' + to) || 'null');
-    if (!tab || Date.now() - tab.t > 60 * 60 * 1000) {
-      try {
-        const j = await (await fetch('https://open.er-api.com/v6/latest/' + to)).json();
-        if (j && j.result === 'success' && j.rates) { tab = { t: Date.now(), rates: j.rates }; this.put('fx:' + to, JSON.stringify(tab)); }
-      } catch (e) { /* fall through to the saved table, if any */ }
+    const HOUR = 60 * 60 * 1000, out = {}, src = {}, miss = [];
+    let tab = null;
+    const erTable = async () => {
+      if (tab) return tab;
+      tab = JSON.parse(this.get('fx:' + to) || 'null');
+      if (!tab || Date.now() - tab.t > HOUR) {
+        try {
+          const j = await (await fetch('https://open.er-api.com/v6/latest/' + to)).json();
+          if (j && j.result === 'success' && j.rates) { tab = { t: Date.now(), rates: j.rates }; this.put('fx:' + to, JSON.stringify(tab)); }
+        } catch (e) { /* keep the saved table, if any */ }
+      }
+      return tab;
+    };
+    for (const f of from) {
+      if (f === to) { out[f] = 1; continue; }
+      const key = 'fxf:' + f + '>' + to;
+      let hit = JSON.parse(this.get(key) || 'null');
+      if (!hit || Date.now() - hit.t > HOUR) {
+        try {
+          const r = await fetch('https://api.frankfurter.dev/v2/rate/' + f + '/' + to, { headers: { accept: 'application/json' } });
+          if (r.ok) { let j = await r.json(); if (Array.isArray(j)) j = j[0] || {}; const v = +j.rate; if (v > 0 && isFinite(v)) { hit = { t: Date.now(), rate: Math.round(v * 1e6) / 1e6, date: String(j.date || '') }; this.put(key, JSON.stringify(hit)); } }
+        } catch (e) { /* use the saved value or the backup */ }
+      }
+      if (hit && hit.rate > 0 && Date.now() - hit.t < 3 * 24 * HOUR) { out[f] = hit.rate; src[f] = 'frankfurter'; continue; }
+      const t = await erTable();
+      if (t && t.rates[f] > 0) { out[f] = Math.round(1e6 / t.rates[f]) / 1e6; src[f] = 'erapi'; } else miss.push(f);
     }
-    const out = {}, miss = [];
-    for (const f of from) { if (f === to) out[f] = 1; else if (tab && tab.rates[f] > 0) out[f] = Math.round(1e6 / tab.rates[f]) / 1e6; else miss.push(f); }
     if (miss.length) throw new Error('Could not get a live rate for ' + miss.join(', ') + ' to ' + to + '. Type the rate in yourself.');
-    return out;
+    return { rates: out, src };
   }
 
   /* ---------- API ---------- */
@@ -398,7 +419,7 @@ export class Tracker extends DurableObject {
       return { state: this.forRole(S, role), conflicts };
     }
     if (req.action === 'views') return { ok: true };
-    if (req.action === 'rate') return { rates: await this.rates(req.from, req.to), at: now() };
+    if (req.action === 'rate') { const r = await this.rates(req.from, req.to); return { rates: r.rates, src: r.src, at: now() }; }
     if (req.action === 'resolve') {
       const first = S.claims.find(x => x.id === req.id);
       const okFor = c => c.credit ? role.kind === 'owner' : allowed(c.outingId);
