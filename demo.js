@@ -439,7 +439,7 @@ class Tracker extends DurableObject {
     const code = c => { c = String(c || '').toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 3) throw new Error('Use 3-letter currency codes, like PHP or USD.'); return c; };
     to = code(to); from = [].concat(from || []).map(code);
     let tab = JSON.parse(this.get('fx:' + to) || 'null');
-    if (!tab || Date.now() - tab.t > 30 * 60 * 1000) {
+    if (!tab || Date.now() - tab.t > 60 * 60 * 1000) {
       try {
         const j = await (await fetch('https://open.er-api.com/v6/latest/' + to)).json();
         if (j && j.result === 'success' && j.rates) { tab = { t: Date.now(), rates: j.rates }; this.put('fx:' + to, JSON.stringify(tab)); }
