@@ -2,6 +2,10 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.28 · 2026-12-11
+- Plans tab: each plan shows a progress ring on the right (red overdue, blue on track, green completed) instead of the progress bar and ⓘ icon
+- Plan details on separate lines (amount paid, then months and due day, then the fee), with the status pill below them
+
 ## 2.27 · 2026-12-10
 - Plans, History and People tabs sit on one white card with the tab name at the top, like the Splits tab
 - Removed the small "Payment plans" and "Your friends" headings inside those cards
