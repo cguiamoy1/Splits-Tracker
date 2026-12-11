@@ -132,9 +132,9 @@ function outingView(o,meId,full){
 }
 /* ---------- payment plans ----------
    A plan spreads what a friend owes you (one trip, or their whole balance in one currency) over months.
-   p = {id, friend, scope:'trip'|'all', outingIds, cur, base:[payment ids that existed when it started], amounts:[...], start:'YYYY-MM', day, fee, feeOuting}
+   p = {id, friend, scope:'trip'|'all', outingIds, cur, base:[payment ids that existed when it started], amounts:[...], start:'YYYY-MM' (weekly: freq:'week', start:'YYYY-MM-DD' = first due date), day, fee, feeKind:'flat'|'pct', feePct, feeOuting}
    Payments made after it starts count toward it; extra carries into the next month, a shortfall rolls forward. */
-function planDue(p,i){const [y,m]=String(p.start||'').split('-').map(Number);if(!y||!m)return '';const mm=m-1+i,yy=y+Math.floor(mm/12),mo=((mm%12)+12)%12,dim=new Date(yy,mo+1,0).getDate();return yy+'-'+String(mo+1).padStart(2,'0')+'-'+String(Math.min(+p.day||1,dim)).padStart(2,'0')}
+function planDue(p,i){if(p.freq==='week'){const [wy,wm,wd]=String(p.start||'').split('-').map(Number);if(!wy||!wm||!wd)return '';return new Date(Date.UTC(wy,wm-1,wd+7*i)).toISOString().slice(0,10)}const [y,m]=String(p.start||'').split('-').map(Number);if(!y||!m)return '';const mm=m-1+i,yy=y+Math.floor(mm/12),mo=((mm%12)+12)%12,dim=new Date(yy,mo+1,0).getDate();return yy+'-'+String(mo+1).padStart(2,'0')+'-'+String(Math.min(+p.day||1,dim)).padStart(2,'0')}
 function planInfo(p,td){
   td=td||today();const outs=(p.outingIds||[]).map(id=>S.outings.find(o=>o.id===id)).filter(Boolean),base=new Set(p.base||[]);
   const paidRaw=outs.reduce((t,o)=>t+o.payments.filter(x=>x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)&&(!p.cur||payCurOf(x,o)===p.cur)).reduce((a,x)=>a+(+x.amount||0),0),0);
@@ -148,7 +148,7 @@ function planInfo(p,td){
   // Payments made toward the plan (one line per batch), newest first, for the friend's view.
   const pm={};for(const o of outs)for(const x of o.payments)if(x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)){const k=x.batch||x.id;pm[k]=pm[k]||{date:x.date||'',amount:0};pm[k].amount=r2(pm[k].amount+(+x.amount||0))}
   const pays=Object.values(pm).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,pays,outingIds:(p.outingIds||[]).slice(),feeOuting:p.feeOuting||'',day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left,drift:r2(paidRaw+left-total)};
+  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,freq:p.freq==='week'?'week':'month',wday:p.freq==='week'?new Date(String(p.start)+'T12:00:00').getDay():null,feeKind:p.feeKind==='pct'?'pct':'flat',feePct:+p.feePct||0,months:amts.length,pays,outingIds:(p.outingIds||[]).slice(),feeOuting:p.feeOuting||'',day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left,drift:r2(paidRaw+left-total)};
 }
 function buildViews(){
   const shared=S.outings.filter(o=>o.shared).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -165,7 +165,6 @@ function buildViews(){
   const pub=S.publicLevel==='totals'?{title:'Shared outings',owner:ON,pay:false,access:'public',outings:shared.map(o=>outingView(o,null,true)),totals:{owe:[],owed:[]}}:{title:'',access:'none',outings:[],totals:{owe:[],owed:[]}};
   return {views,pub};
 }
-
 function setS(x){S=x}
 
 
@@ -673,7 +672,8 @@ class Tracker extends DurableObject {
   }
 }
 
-// Made-up data only. Nothing here touches the real tracker.
+// Demo data for "Test with demo data" (made-up people and amounts; the real tracker is never touched).
+// History (payments) is the same as before; the new splits and plans add no payments.
 const P=(id,pid,amt,date,extra={})=>Object.assign({id,personId:pid,to:'me',amount:amt,date},extra);
 const ex=(id,name,amount,paidBy,included,extra={})=>Object.assign({id,name,amount,paidBy,included,excluded:[],stop:''},extra);
 const out=(o)=>Object.assign({shared:true,access:{},stops:[],covers:[],payments:[],rev:1,currency:'PHP'},o);
@@ -686,8 +686,15 @@ function seed(){
     {id:'eve',name:'Eve',token:'TEVE00000001',access:'own',rev:1},
     {id:'finn',name:'Finn',token:'TFINN0000001',access:'own',rev:1},
     {id:'gia',name:'Gia',token:'TGIA00000001',access:'own',rev:1},
+    {id:'hana',name:'Hana',token:'THANA0000001',access:'own',rev:1,dueDay:30,allowPlan:true},
+    {id:'ivan',name:'Ivan',token:'TIVAN0000001',access:'all',rev:1},
+    {id:'jo',name:'Jo',token:'TJO000000001',access:'own',rev:1,allowPlan:true},
+    {id:'kai',name:'Kai',token:'TKAI00000001',access:'own',rev:1,dueDay:5},
+    {id:'lia',name:'Lia',token:'TLIA00000001',access:'own',rev:1},
+    {id:'miko',name:'Miko',token:'TMIKO0000001',access:'own',rev:1,allowPlan:true},
   ];
   const outings=[
+    // ---- the original demo splits (their payments are the History tab, kept as is)
     out({id:'t1',name:'Baguio trip',date:'2026-10-10',people:['ana','ben','cara','eve'],stops:[{id:'s1',name:'Day 1'},{id:'s2',name:'Day 2'}],
       expenses:[ex('e1','Hotel',8000,'me',null,{stop:'s1'}),ex('e2','Dinner',2000,'eve',null,{stop:'s2'})],
       payments:[P('p1','ana',1000,'2026-10-20'),P('p2','ben',2500,'2026-10-15')]}),
@@ -710,12 +717,64 @@ function seed(){
       payments:[P('p6','me',2000,'2026-11-25',{to:'ben'})]}),
     out({id:'t8',org:'gia',name:"Gia's housewarming",date:'2026-10-25',people:['gia','eve'],
       expenses:[ex('e16','Groceries',3000,'gia',null)],payments:[P('p7','me',1000,'2026-10-28',{to:'gia'})]}),
+    // ---- new splits you organized
+    out({id:'n1',name:'Seoul food crawl',date:'2026-12-02',currency:'KRW',people:['hana','ivan','jo'],
+      expenses:[ex('n1a','Korean BBQ',240000,'me',null),ex('n1b','Street food',60000,'hana',null),ex('n1c','Cafe',48000,'me',['me','jo'])]}),
+    out({id:'n2',name:'Bangkok weekend',date:'2026-11-07',currency:'THB',people:['kai','lia','miko','ana'],stops:[{id:'s5',name:'Saturday'},{id:'s6',name:'Sunday'}],
+      expenses:[ex('n2a','Hotel',9600,'me',null,{stop:'s5'}),ex('n2b','Night market',2400,'kai',null,{stop:'s5'}),ex('n2c','Flights',14000,'me',['kai','lia','miko','ana'],{cur:'PHP',stop:'s6'})]}),
+    out({id:'n3',name:'Office secret Santa',date:'2026-12-09',people:['ana','ben','cara','dan','eve','finn','gia','hana'],
+      expenses:[ex('n3a','Venue',8000,'me',null),ex('n3b','Food trays',6400,'me',null)]}),
+    out({id:'n4',name:'Singapore layover',date:'2026-10-30',currency:'SGD',people:['ivan','miko'],
+      expenses:[ex('n4a','Dinner at the hawker centre',90,'me',null),ex('n4b','Airport hotel',260,'me',['ivan','miko']),ex('n4c','Taxi',36,'ivan',null)]}),
+    out({id:'n5',name:'Boracay',date:'2026-08-15',people:['cara','dan','jo','kai','lia'],stops:[{id:'s7',name:'Stay'},{id:'s8',name:'Activities'}],
+      expenses:[ex('n5a','Villa',30000,'me',null,{stop:'s7'}),ex('n5b','Parasailing',7500,'dan',['dan','jo','kai'],{stop:'s8'}),ex('n5c','Helmet diving',220,'me',['me','cara','lia'],{cur:'USD',stop:'s8'})],
+      payments:[]}),
+    out({id:'n6',name:'Tokyo Disney',date:'2026-06-20',currency:'JPY',people:['hana','gia','miko'],
+      expenses:[ex('n6a','Park tickets',37600,'me',null),ex('n6b','Lunch',9200,'gia',null),ex('n6c','Train',4000,'me',null)]}),
+    out({id:'n7',name:'Hiking in Batad',date:'2026-12-06',people:['eve','finn','ivan'],
+      expenses:[ex('n7a','Van',6000,'me',null),ex('n7b','Guide',2000,'finn',null),ex('n7c','Homestay',3600,'me',null)]}),
+    out({id:'n8',name:'Concert in Manila',date:'2026-11-29',currency:'USD',people:['jo','lia'],
+      expenses:[ex('n8a','Tickets',300,'me',null),ex('n8b','Merch',45,'me',['jo'])]}),
+    // ---- new splits organized by friends
+    out({id:'n9',org:'hana',name:"Hana's graduation lunch",date:'2026-12-01',people:['hana','ana','kai'],
+      expenses:[ex('n9a','Lunch',5200,'hana',null),ex('n9b','Flowers',800,'ana',null)]}),
+    out({id:'n10',org:'ivan',name:'Ski trip to Hokkaido',date:'2026-02-14',currency:'JPY',people:['ivan','ben','miko'],stops:[{id:'s9',name:'Gear'},{id:'s10',name:'Stay'}],
+      expenses:[ex('n10a','Lift passes',48000,'ivan',null,{stop:'s9'}),ex('n10b','Lodge',90000,'ivan',null,{stop:'s10'}),ex('n10c','Ramen',6000,'me',null,{stop:'s10'})]}),
+    out({id:'n11',org:'kai',name:'Badminton court rental',date:'2026-12-08',people:['kai','dan','jo','lia'],
+      expenses:[ex('n11a','Court',1500,'kai',null),ex('n11b','Shuttlecocks',500,'dan',null)]}),
+    // ---- money lent, each on a payment plan (these sit on the Plans tab, not in the Splits list)
+    out({id:'l1',kind:'iou',dir:'lent',note:'Phone',name:'Hana borrowed from you · Phone',date:'2026-09-01',people:['hana'],access:{hana:'own'},expenses:[ex('l1a','Phone',24000,'me',['hana'])]}),
+    out({id:'l2',kind:'iou',dir:'lent',note:'Rent',name:'Jo borrowed from you · Rent',date:'2026-11-20',people:['jo'],access:{jo:'own'},expenses:[ex('l2a','Rent',9000,'me',['jo'])]}),
+    out({id:'l3',kind:'iou',dir:'lent',note:'Tuition',name:'Miko borrowed from you · Tuition',date:'2026-10-01',people:['miko'],access:{miko:'own'},expenses:[ex('l3a','Tuition',36000,'me',['miko'])]}),
+    out({id:'l4',kind:'iou',dir:'lent',note:'Car repair',name:'Dan borrowed from you · Car repair',date:'2026-11-12',people:['dan'],access:{dan:'own'},expenses:[ex('l4a','Car repair',15000,'me',['dan'])]}),
+    out({id:'l5',kind:'iou',dir:'lent',note:'Camera',name:'Lia borrowed from you · Camera',date:'2026-12-03',currency:'USD',people:['lia'],access:{lia:'own'},expenses:[ex('l5a','Camera',640,'me',['lia'])]}),
   ];
-  const plans=[{id:'pl1',friend:'cara',scope:'trip',outingIds:['lap','fee1'],cur:'PHP',base:[],amounts:[3000,3000,3000,3000],start:'2026-10',day:25,fee:300,feeOuting:'fee1',feeSep:true,name:'Laptop',created:'2026-09-30'}];
-  return {ownerName:'Charlie',publicLevel:'none',friends,outings,plans,planReqs:[],claims:[],trash:[],organizers:[{id:'o1',name:'Olive',token:'EOLIVE000001',trips:['t2'],rev:1},{id:'o2',name:'Cara',token:'ECARA0000001',trips:['t7'],rev:1}]};
+  const feeOut=(id,pid,fid,amt,date,cur,pct)=>out({id,kind:'iou',dir:'lent',fee:pid,note:pct?'Payment plan interest':'Payment plan fee',name:pct?'Payment plan interest':'Payment plan fee',date,currency:cur||'PHP',people:[fid],access:{[fid]:'own'},expenses:[ex(id+'x',pct?'Payment plan interest':'Payment plan fee',amt,'me',[fid])]});
+  outings.push(feeOut('f2','pl2','hana',500,'2026-09-01'),feeOut('f4','pl4','miko',1800,'2026-10-01','PHP',true),feeOut('f6','pl6','lia',32,'2026-12-03','USD',true),feeOut('f9','pl9','kai',250,'2026-11-10'));
+  const split=(t,n)=>{const each=Math.floor(t/n*100)/100,a=Array(n).fill(each);a[n-1]=Math.round((t-each*(n-1))*100)/100;return a};
+  const plans=[
+    {id:'pl1',friend:'cara',scope:'trip',outingIds:['lap','fee1'],cur:'PHP',base:[],amounts:[3000,3000,3000,3000],start:'2026-10',day:25,fee:300,feeOuting:'fee1',feeSep:true,name:'Laptop',created:'2026-09-30'},
+    {id:'pl2',friend:'hana',scope:'trip',outingIds:['l1','f2'],cur:'PHP',base:[],amounts:split(24000,6),start:'2026-10',day:30,fee:500,feeOuting:'f2',feeSep:true,name:'Phone',created:'2026-09-01'},
+    {id:'pl3',friend:'jo',scope:'trip',outingIds:['l2'],cur:'PHP',base:[],amounts:split(9000,6),freq:'week',start:'2026-12-04',fee:0,feeOuting:'',name:'Rent',created:'2026-11-20'},
+    {id:'pl4',friend:'miko',scope:'trip',outingIds:['l3','f4'],cur:'PHP',base:[],amounts:split(36000,12),start:'2026-11',day:1,fee:1800,feeKind:'pct',feePct:5,feeOuting:'f4',feeSep:true,name:'Tuition',created:'2026-10-01'},
+    {id:'pl5',friend:'dan',scope:'trip',outingIds:['l4'],cur:'PHP',base:[],amounts:split(15000,3),start:'2027-01',day:15,fee:0,feeOuting:'',name:'Car repair',created:'2026-11-12'},
+    {id:'pl6',friend:'lia',scope:'trip',outingIds:['l5','f6'],cur:'USD',base:[],amounts:split(640,8),freq:'week',start:'2026-12-18',fee:32,feeKind:'pct',feePct:5,feeOuting:'f6',feeSep:true,name:'Camera',created:'2026-12-03'},
+    {id:'pl7',friend:'ivan',scope:'trip',outingIds:['n4'],cur:'SGD',base:[],amounts:split(153.33,2),start:'2026-11',day:20,fee:0,feeOuting:'',name:'Singapore layover',created:'2026-11-01'},
+    {id:'pl8',friend:'gia',scope:'trip',outingIds:['n6'],cur:'JPY',base:[],amounts:split(13867,4),start:'2026-08',day:10,fee:0,feeOuting:'',name:'Tokyo Disney',created:'2026-07-01'},
+    {id:'pl9',friend:'kai',scope:'trip',outingIds:['n2','f9'],cur:'THB',base:[],amounts:split(2400,3),start:'2026-12',day:5,fee:250,feeOuting:'f9',feeSep:true,name:'Bangkok weekend',created:'2026-11-10'},
+    {id:'pl10',friend:'jo',scope:'trip',outingIds:['n5'],cur:'PHP',base:[],amounts:split(8500,10),freq:'week',start:'2026-09-04',fee:0,feeOuting:'',name:'Boracay',created:'2026-08-20'},
+  ];
+  // each plan spreads exactly what the friend owes on its outings (in the plan's currency)
+  L.setS({friends,outings,plans:[],organizers:[]});
+  for(const p of plans){const os=p.outingIds.filter(id=>id!==p.feeOuting).map(id=>outings.find(o=>o.id===id));
+    const bal=Math.round(os.reduce((t,o)=>t+L.calc(o).debts.filter(d=>d.from===p.friend&&d.to==='me'&&!d.refund&&(d.cur||o.currency)===p.cur).reduce((a,d)=>a+Math.max(0,d.left),0),0)*100)/100;
+    if(p.id!=='pl1'&&bal>0)p.amounts=split(bal,p.amounts.length);
+    if(p.feeKind==='pct'){p.fee=Math.round(bal*p.feePct)/100;const fo=outings.find(o=>o.id===p.feeOuting);fo.expenses[0].amount=p.fee}}
+  return {ownerName:'Charlie',publicLevel:'none',friends,outings,plans,planReqs:[],claims:[],trash:[],
+    organizers:[{id:'o1',name:'Olive',token:'EOLIVE000001',trips:['t2','n3'],rev:1},{id:'o2',name:'Cara',token:'ECARA0000001',trips:['t7','n5'],rev:1},{id:'o3',name:'Hana',token:'EHANA0000001',trips:['n1','n6'],rev:1},{id:'o4',name:'Ivan',token:'EIVAN0000001',trips:['n4','n7','n8'],rev:1}]};
 }
 
-const KEY='kkbDemoKV4';let kv=new Map();
+const KEY='kkbDemoKV5';let kv=new Map();
 try{const raw=localStorage.getItem(KEY);if(raw)kv=new Map(JSON.parse(raw))}catch(e){}
 const fresh=()=>{kv=new Map();kv.set('admin','ADMINTEST0001');kv.set('state',JSON.stringify(seed()))};
 if(!kv.has('state'))fresh();

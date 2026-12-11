@@ -2,6 +2,11 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.41 · 2026-12-11
+- Demo data: 20 splits (11 new) with different groups of people, owed currencies (PHP, JPY, KRW, THB, SGD, USD, some mixed), co-organizers, and 6 splits organized by friends; 6 new demo friends
+- Demo data: 10 payment plans (monthly and weekly, flat fee or 5% interest or none, several currencies, overdue and upcoming); History is unchanged
+- Anyone who already opened the demo gets the new data the next time demo data is turned on
+
 ## 2.40 · 2026-12-11
 - Split names and plan names stop at 40 characters
 - Long names wrap inside their own column (split rows, plan rows, the plan card and split card headers) instead of running into the date, people or buttons, even as one long word
