@@ -2,6 +2,11 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.37 · 2026-12-11
+- Plan card: the plan title sits on top in bold with the friend's name under it in grey, then the start line (was "Cara · Laptop" on one line); same in edit mode
+- New plan: "Plan name" on top and "Pick a friend" under it
+- Plans tab rows stay as "Cara · Laptop"
+
 ## 2.36 · 2026-12-11
 - Switches follow the design system: Monthly / Weekly and Flat fee / Interest on the plan card, and Equally / By percentage on the Edit expense card, are now rounded pills (pill thumb, blue selected text, 13px, 32px tall) instead of rounded squares
 
