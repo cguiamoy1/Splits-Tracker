@@ -2,6 +2,9 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.31 · 2026-12-11
+- Plans: the progress ring stays blue while a plan is in progress (even when a payment is overdue) and turns green only at 100%; no more red ring
+
 ## 2.30 · 2026-12-11
 - + menu: icons now match the pill height (36px) instead of the pills growing to the icon size
 
