@@ -4,6 +4,7 @@ One version per major change, newest first.
 
 ## 1.59 · 2026-12-11 · Plan details text size
 - Everything in the plan card's Plan details is 16px (amount paid, length, due day, "Additional fees:", Flat fee / Interest), so it matches the fee amount and interest rate fields, which stay 16px so iPhones don't zoom in when you tap them
+- Fix: the dotted line under the fee amount or interest rate is only as wide as what's typed, with the text on the left
 
 ## 1.58 · 2026-12-11 · Schedule and payments in one list
 - The plan card's Schedule and Payments sections are merged: every row is two lines, the due date and amount, then the status
