@@ -2,6 +2,11 @@
 
 One version per major change, newest first.
 
+## 1.55 · 2026-12-11 · Cards stay put when the keyboard opens
+- Tapping a field on any card (plan title, amounts, notes, names) no longer slides the whole screen up when the phone keyboard opens: the card keeps its place and the keyboard covers its bottom
+- If the keyboard would hide the field, only the card's own content scrolls to show it
+- When the keyboard closes, the card and the page behind it are back where they were
+
 ## 1.54 · 2026-12-11 · Dotted underline spacing
 - Every dotted underline (split card, Edit expense card, plan card, and small editable values like percentages, currencies and rates) sits 2px up into the tails of letters like g, p and y, at every text size
 - Letters that cross the line get a thin edge in the card colour so they don't merge with the dots
