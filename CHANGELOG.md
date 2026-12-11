@@ -2,6 +2,9 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.33 · 2026-12-11
+- Filter pills: the selected pill's blue border is 0.5px thicker (1.5px) without changing the pill's size
+
 ## 2.32 · 2026-12-11
 - Filter pills: the selected pill keeps the same thin border and size (only the border turns blue), so it no longer bulges when tapped
 
