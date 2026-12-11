@@ -731,7 +731,7 @@ function nlHistory(){const all=nlActivity(),list=HF==='in'?all.filter(e=>e.to===
   return claims+`<div class="pills" role="group" aria-label="Show">${[['all','Everyone'],['in','To you'],['out','From you']].map(([k,l])=>`<button type="button" class="pillbtn${HF===k?' on':''}" data-act="hflt" data-id="${k}" aria-pressed="${HF===k}">${l}</button>`).join('')}</div>
   <div class="card nlhist">${list.length?`<ul>${list.slice(0,150).map(e=>`<li><button type="button" data-act="nlOpen" data-id="h:${esc(e.k)}"><span><small>${esc(fdate(e.date))}</small><b>${esc(e.kind==='deduction'?'Deducted from '+nm(e.from):who(e.from)+' paid '+(e.to===ME?'you':nm(e.to)))}</b><small>${esc(e.parts.length>1?'Split across '+e.parts.length+' splits':nlName(e.parts[0].o))}${e.note?' · “'+esc(e.note)+'”':''}</small></span><b class="${e.to===ME?'in':''}">${e.to===ME?'+':e.from===ME?'−':''}${esc(fmt(e.amount,e.cur))}</b></button></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">No payments yet.</p>'}</div>`+payHistoryHTML()}
 function nlPeople(){return friendsView().split('<div class="card setcard">')[0]}
-const APPV='263';
+const APPV='264';
 // The version people see (one number per major change, matching CHANGELOG.md). APPV above is only the update counter.
 const APPVL='1.59';
 window.kkbBusy=()=>{try{return draftDirty(DRAFT)||draftDirty(XDRAFT)||!!UNS||diff().n>0}catch(e){return true}};
@@ -1970,7 +1970,9 @@ document.addEventListener('focusout',e=>{if(e.target.type==='date'||e.target.typ
 //    under the keyboard, the card gets room at the bottom and only its own content scrolls to show the field.
 (function(){const R=document.documentElement,B=document.body,vv=window.visualViewport;let ly=0;
 const lock=on=>{if(on===R.classList.contains('locked'))return;if(on){ly=window.scrollY;B.style.top=-ly+'px';R.classList.add('locked')}else{R.classList.remove('locked');B.style.top='';window.scrollTo(0,ly)}};
-let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;lock(!!document.querySelector('.modal .dlg'))})}).observe(B,{childList:true,subtree:true});
+// fields aren't passwords, cards or addresses: tell iOS so it doesn't offer AutoFill for them (password fields keep it)
+const noAF=()=>document.querySelectorAll('input:not([type=password]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([data-af]),textarea:not([data-af])').forEach(i=>{i.dataset.af='1';if(!i.hasAttribute('autocomplete'))i.setAttribute('autocomplete','off');i.setAttribute('autocorrect','off');if(!i.hasAttribute('spellcheck'))i.setAttribute('spellcheck','false')});
+let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;lock(!!document.querySelector('.modal .dlg'));noAF()})}).observe(B,{childList:true,subtree:true});noAF();
 const NOKB=/^(checkbox|radio|range|color|file|image|button|submit|reset|date|month|week|time|datetime-local|hidden)$/;
 const field=t=>{t=t&&t.closest&&t.closest('input,textarea,[contenteditable]');if(!t)return null;if(t.tagName==='INPUT'&&NOKB.test(t.type))return null;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA'&&!t.isContentEditable)return null;if(t.disabled||t.readOnly)return null;return t};
 const inDlg=t=>{const f=field(t);return f&&f.closest('.modal .dlg')};
