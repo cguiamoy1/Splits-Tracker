@@ -2,6 +2,10 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.40 · 2026-12-11
+- Split names and plan names stop at 40 characters
+- Long names wrap inside their own column (split rows, plan rows, the plan card and split card headers) instead of running into the date, people or buttons, even as one long word
+
 ## 2.39 · 2026-12-11
 - Plan card (edit and new plan): fee or interest is a sentence instead of a switch: "Add a flat fee or interest", where tapping "flat fee" or "interest" adds it; once added, a "Use interest instead" / "Use a flat fee instead" link switches it
 - Plan card (edit and new plan): the tappable values ("4 months", "25th", what the plan covers) are the same 15px size as the rest of their line (were 13px)
