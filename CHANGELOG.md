@@ -2,6 +2,9 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.32 · 2026-12-11
+- Filter pills: the selected pill keeps the same thin border and size (only the border turns blue), so it no longer bulges when tapped
+
 ## 2.31 · 2026-12-11
 - Plans: the progress ring stays blue while a plan is in progress (even when a payment is overdue) and turns green only at 100%; no more red ring
 
