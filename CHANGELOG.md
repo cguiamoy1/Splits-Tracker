@@ -7,6 +7,7 @@ One version per major change, newest first.
 - If the keyboard would hide the field, only the card's own content scrolls to show it
 - When the keyboard closes, the card and the page behind it are back where they were
 - Fix: the page behind an open card is now fully frozen (iOS could still scroll it), and the card is held in place on every frame while the keyboard slides in, instead of being put back after it finished
+- Fix: tapping a field in a card stops iOS from sliding the screen at all (the app focuses the field itself, so iOS has nothing to scroll to); the card keeps its full height and the keyboard covers its bottom instead of the card being cut short; the cursor goes to the end of the text
 
 ## 1.54 · 2026-12-11 · Dotted underline spacing
 - Every dotted underline (split card, Edit expense card, plan card, and small editable values like percentages, currencies and rates) sits 2px up into the tails of letters like g, p and y, at every text size

@@ -236,7 +236,7 @@ tr.sumsub td:first-child{padding-left:28px}tr.sumsub td{font-size:12px}.sumlink{
 .asum{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px}.asum .ghost{min-height:36px;padding:0 12px;font-size:13px;margin-right:-12px}
 .pfact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}.pfact .pri{min-width:120px}
 .pfnote{margin:-4px 0 0;font-size:13px;color:var(--mut)}
-body.noscroll{overflow:hidden}html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}html.locked body{position:fixed;left:0;right:0;width:100%}html.kbf .modal{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);align-items:start}html.kbf .modal>.dlg{margin-top:var(--kbtop,0px);max-height:calc(var(--vvh,100dvh) - var(--kbtop,0px))!important;animation:none}html.kb .modal>.dlg{padding-bottom:20px}
+body.noscroll{overflow:hidden}html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}html.locked body{position:fixed;left:0;right:0;width:100%}html.kbf .modal{align-items:start;transform:translateY(var(--vvt,0px))}html.kbf .modal>.dlg{margin-top:var(--kbtop,0px);max-height:calc(100% - var(--kbtop,0px))!important;animation:none}html.kb .modal>.dlg{padding-bottom:calc(var(--kbh,0px) + 24px)}
 .newrow{display:flex;gap:8px;flex-wrap:wrap}.newrow button{flex:1 1 auto}
 .badge{font-size:12px;font-weight:500;color:var(--ruby);background:var(--blush);border:1px solid var(--acc-line);border-radius:999px;padding:0 8px;margin-left:8px}
 @media(max-width:600px){main{padding-top:16px}.card{border-radius:18px;padding:16px;box-shadow:var(--shadow-card);border-color:transparent}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
@@ -731,7 +731,7 @@ function nlHistory(){const all=nlActivity(),list=HF==='in'?all.filter(e=>e.to===
   return claims+`<div class="pills" role="group" aria-label="Show">${[['all','Everyone'],['in','To you'],['out','From you']].map(([k,l])=>`<button type="button" class="pillbtn${HF===k?' on':''}" data-act="hflt" data-id="${k}" aria-pressed="${HF===k}">${l}</button>`).join('')}</div>
   <div class="card nlhist">${list.length?`<ul>${list.slice(0,150).map(e=>`<li><button type="button" data-act="nlOpen" data-id="h:${esc(e.k)}"><span><small>${esc(fdate(e.date))}</small><b>${esc(e.kind==='deduction'?'Deducted from '+nm(e.from):who(e.from)+' paid '+(e.to===ME?'you':nm(e.to)))}</b><small>${esc(e.parts.length>1?'Split across '+e.parts.length+' splits':nlName(e.parts[0].o))}${e.note?' · “'+esc(e.note)+'”':''}</small></span><b class="${e.to===ME?'in':''}">${e.to===ME?'+':e.from===ME?'−':''}${esc(fmt(e.amount,e.cur))}</b></button></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">No payments yet.</p>'}</div>`+payHistoryHTML()}
 function nlPeople(){return friendsView().split('<div class="card setcard">')[0]}
-const APPV='257';
+const APPV='258';
 // The version people see (one number per major change, matching CHANGELOG.md). APPV above is only the update counter.
 const APPVL='1.55';
 window.kkbBusy=()=>{try{return draftDirty(DRAFT)||draftDirty(XDRAFT)||!!UNS||diff().n>0}catch(e){return true}};
@@ -1933,25 +1933,37 @@ document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classLi
 document.addEventListener('input',e=>{const t=e.target;if(mode!=='viewer')return;if(t.classList.contains('alc'))t.dataset.touched='1';if(t.id==='clAmt'&&![...document.querySelectorAll('.alc')].some(i=>i.dataset.touched)){let left=num(t.value||0);document.querySelectorAll('.alc').forEach(i=>{const x=Math.max(0,Math.min(left,+i.dataset.max));i.value=x>0?r2(x):'';left=r2(left-x)})}if(t.id==='clAmt'||t.classList.contains('alc'))updAlloc()});
 document.addEventListener('focusin',e=>{if(e.target.type==='date'||e.target.type==='month')e.target._in=true});
 document.addEventListener('focusout',e=>{if(e.target.type==='date'||e.target.type==='month')e.target._in=false},true);
-// Keyboard: on iPhones the keyboard doesn't shrink the page. iOS scrolls the page (even with overflow hidden) and slides the
-// visible area up to show the field, which carries the open card with it. So: while a card is open the page behind it is
-// frozen (body position:fixed, so iOS has nothing to scroll), and while a field in a card is focused the card is pinned to the
-// visible area every frame, with its top kept where it was; the keyboard covers the card's bottom and only the card scrolls.
-(function(){const R=document.documentElement,B=document.body,vv=window.visualViewport;let ly=0,top=null,h0=0,raf=0,last='';
+// Keyboard: on iPhones the keyboard doesn't shrink the page; when a field gets focus iOS slides the whole screen up to show it,
+// which carries the open card with it. Three parts:
+// 1. While a card is open the page behind it is frozen (body position:fixed), so iOS has no page to scroll.
+// 2. Tapping a field in a card: the app focuses it itself while the field is moved far above the screen for one frame, so
+//    iOS finds nothing to scroll to; it is back in place before the screen is drawn (the method React Aria uses on iOS).
+// 3. While the keyboard is open the card keeps its place and full height (the keyboard covers its bottom). If the field is
+//    under the keyboard, the card gets room at the bottom and only its own content scrolls to show the field.
+(function(){const R=document.documentElement,B=document.body,vv=window.visualViewport;let ly=0;
 const lock=on=>{if(on===R.classList.contains('locked'))return;if(on){ly=window.scrollY;B.style.top=-ly+'px';R.classList.add('locked')}else{R.classList.remove('locked');B.style.top='';window.scrollTo(0,ly)}};
 let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;lock(!!document.querySelector('.modal .dlg'))})}).observe(B,{childList:true,subtree:true});
-if(!vv)return;
-const ED='input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]),textarea,[contenteditable]:not([contenteditable=false])';
-const inDlg=el=>el&&el.closest&&el.matches&&el.matches(ED)&&el.closest('.modal .dlg');
-const show=()=>{const a=document.activeElement,d=inDlg(a);if(!d)return;const r=a.getBoundingClientRect(),dr=d.getBoundingClientRect(),gap=24;
-  if(r.bottom>dr.bottom-gap)d.scrollTop+=r.bottom-dr.bottom+gap;else if(r.top<dr.top+gap)d.scrollTop-=dr.top+gap-r.top};
-const tick=()=>{raf=0;if(!R.classList.contains('kbf'))return;const k=vv.offsetTop+'|'+vv.height;if(k!==last){last=k;R.style.setProperty('--vvt',vv.offsetTop+'px');R.style.setProperty('--vvh',vv.height+'px');
-    R.style.setProperty('--kbtop',Math.min(top,Math.max(0,vv.height-160))+'px');const kb=vv.height<h0-120;R.classList.toggle('kb',kb);if(kb)requestAnimationFrame(show)}
+const NOKB=/^(checkbox|radio|range|color|file|image|button|submit|reset|date|month|week|time|datetime-local|hidden)$/;
+const field=t=>{t=t&&t.closest&&t.closest('input,textarea,[contenteditable]');if(!t)return null;if(t.tagName==='INPUT'&&NOKB.test(t.type))return null;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA'&&!t.isContentEditable)return null;if(t.disabled||t.readOnly)return null;return t};
+const inDlg=t=>{const f=field(t);return f&&f.closest('.modal .dlg')};
+const hop=t=>{t.style.transform='translateY(-2000px)';requestAnimationFrame(()=>{t.style.transform=''})};
+const caretEnd=t=>{try{if(t.isContentEditable){const r=document.createRange();r.selectNodeContents(t);r.collapse(false);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}else{const n=t.value.length;t.setSelectionRange(n,n)}}catch(e){}};
+let tx=0,ty=0,tm=false;
+document.addEventListener('touchstart',e=>{const p=e.touches[0];tx=p.clientX;ty=p.clientY;tm=false},{capture:true,passive:true});
+document.addEventListener('touchmove',e=>{const p=e.touches[0];if(Math.abs(p.clientX-tx)>8||Math.abs(p.clientY-ty)>8)tm=true},{capture:true,passive:true});
+document.addEventListener('touchend',e=>{const t=field(e.target);if(!t||tm||t===document.activeElement||!t.closest('.modal .dlg'))return;
+  e.preventDefault();start(t.closest('.modal .dlg'));t.style.transform='translateY(-2000px)';t.focus({preventScroll:true});caretEnd(t);requestAnimationFrame(()=>{t.style.transform=''})},{capture:true,passive:false});
+if(!vv){var start=()=>{};return}
+let top=0,raf=0,last='';
+const show=()=>{const a=document.activeElement,d=inDlg(a);if(!d)return;const r=a.getBoundingClientRect(),gap=24,vis=vv.height+vv.offsetTop;
+  if(r.bottom>vis-gap)d.scrollTop+=r.bottom-(vis-gap);else if(r.top<d.getBoundingClientRect().top+gap)d.scrollTop-=d.getBoundingClientRect().top+gap-r.top};
+const tick=()=>{raf=0;if(!R.classList.contains('kbf'))return;const k=vv.offsetTop+'|'+vv.height;if(k!==last){last=k;R.style.setProperty('--vvt',vv.offsetTop+'px');
+    const kbh=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);R.style.setProperty('--kbh',kbh+'px');const kb=vv.height<window.innerHeight-120;R.classList.toggle('kb',kb);if(kb)requestAnimationFrame(show)}
   raf=requestAnimationFrame(tick)};
-const start=d=>{if(!R.classList.contains('kbf')){top=Math.max(0,Math.round(d.getBoundingClientRect().top));h0=vv.height;last='';R.style.setProperty('--vvt',vv.offsetTop+'px');R.style.setProperty('--vvh',vv.height+'px');R.style.setProperty('--kbtop',top+'px');R.classList.add('kbf')}
+var start=d=>{if(!R.classList.contains('kbf')){top=Math.max(0,Math.round(d.getBoundingClientRect().top));last='';R.style.setProperty('--vvt','0px');R.style.setProperty('--kbtop',top+'px');R.classList.add('kbf')}
   else requestAnimationFrame(show);if(!raf)raf=requestAnimationFrame(tick)};
-const stop=()=>{R.classList.remove('kbf','kb');top=null;if(raf){cancelAnimationFrame(raf);raf=0}};
-document.addEventListener('focusin',e=>{const d=inDlg(e.target);if(d)start(d)},true);
+const stop=()=>{R.classList.remove('kbf','kb');if(raf){cancelAnimationFrame(raf);raf=0}};
+document.addEventListener('focusin',e=>{const d=inDlg(e.target);if(!d)return;if(!R.classList.contains('kbf'))hop(field(e.target));start(d)},true);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(!inDlg(document.activeElement))stop()},60),true);
 })();
 
