@@ -2,6 +2,13 @@
 
 One version per major change, newest first.
 
+## 1.58 · 2026-12-11 · Schedule and payments in one list
+- The plan card's Schedule and Payments sections are merged: every row is two lines, the due date and amount, then the status
+- Status lines: "Paid" + the date it was paid (the payment that finished that row), "Overdue · ₱2,300.00 left", "Due next", "Upcoming"
+- Each row starts with a circle showing its number, coloured by status (green paid, red overdue, amber due next, grey upcoming); the fee row shows F, or % for interest
+- In edit mode, paid dates (and the part paid on a partly paid row) are dotted and open an Edit payment card: amount, date paid, note, which rows the payment covers, other payments on the same row, Save and Remove payment
+- The dot key under the schedule is removed
+
 ## 1.57 · 2026-12-11 · Plan card section spacing
 - The plan card uses the split card's section system: a divider under the header and above Schedule, Payments and Delete, with 16px between blocks and 12px from each divider to its section
 - One line between payments instead of a double line
