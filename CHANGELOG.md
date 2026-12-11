@@ -2,6 +2,9 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.36 · 2026-12-11
+- Switches follow the design system: Monthly / Weekly and Flat fee / Interest on the plan card, and Equally / By percentage on the Edit expense card, are now rounded pills (pill thumb, blue selected text, 13px, 32px tall) instead of rounded squares
+
 ## 2.35 · 2026-12-11
 - Plans: tapping a plan opens its card from the bottom (like a split): name, start, Monthly/Weekly tag, amount paid, length, due day, fee or interest, a big progress ring and the status pill, then Record a payment and Remind buttons, the schedule and the payments
 - Plans: Edit works like the split card: the parts you can change get a dotted underline (name, start, number of months or weeks, due day), Save, and "Save your changes?" if you close; payments get edit and remove buttons and Delete plan sits at the bottom
