@@ -2,8 +2,8 @@
 
 One version per major change, newest first.
 
-## 1.49 · 2026-12-11 · Splits list lines and version number
-- Split cards list each person who owes you on their own line ("Ana owes you ₱1,600.00"); someone who owes in several currencies stays on one line ("Lia owes you ₱5,000.00 + $73.33")
+## 1.49 · 2026-12-11 · Split card totals and version number
+- Split cards show at most two money lines, totals per currency: "Owed to you ₱12,960.00 + THB 7,200.00" and "You owe ₱900.00" (open the split to see who owes what)
 - The You sheet shows the version number from this changelog (one number per major change)
 
 ## 1.48 · 2026-12-11 · New demo data
