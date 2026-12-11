@@ -6,6 +6,7 @@ One version per major change, newest first.
 - Every dotted underline (split card, Edit expense card, plan card, and small editable values like percentages, currencies and rates) sits 2px up into the tails of letters like g, p and y, at every text size
 - Letters that cross the line get a thin edge in the card colour so they don't merge with the dots
 - Fields keep the same size, so nothing moves
+- Fix: the line is placed from the letters' real tails and never closer than 1.5px under letters without tails, so it no longer cuts through small text; the edge around crossing letters is 1px; on dropdown values the line stops where the text ends
 
 ## 1.53 · 2026-12-11 · Plan card doesn't move when editing
 - Tapping Edit or Save on the plan card no longer moves anything: view and edit share one layout, and edit mode only adds dotted underlines and swaps Edit for Save
