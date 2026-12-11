@@ -2,6 +2,12 @@
 
 One version per major change, newest first.
 
+## 1.53 · 2026-12-11 · Plan card doesn't move when editing
+- Tapping Edit or Save on the plan card no longer moves anything: view and edit share one layout, and edit mode only adds dotted underlines and swaps Edit for Save
+- The Monthly / Weekly switch shows in view mode too (read-only); the Additional fees line, its note and the progress ring are the same in both modes
+- Record a payment and Remind stay in place (faded) while editing; the "Changing the months…" note sits at the bottom next to Delete plan
+- Payment rows keep their height when the edit and remove buttons appear
+
 ## 1.52 · 2026-12-11 · Additional fees on the plan card
 - Plan card shows "Additional fees: None", "₱300.00 flat fee" or "5% interest · ₱600.00"
 - When editing or creating a plan, tap the value for a small floating menu (None, Flat fee, Interest); the amount or rate goes in a blank beside it, with the ₱ or % centered in the blank
