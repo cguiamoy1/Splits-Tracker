@@ -2,6 +2,11 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.38 · 2026-12-11
+- Plan card: no status pill (the schedule already shows paid, overdue, due and upcoming for each payment)
+- Plan card: Record a payment is a Primary pill and Remind is a Soft pill, both 36px with 13px text and sized to their label (were stretched half-width buttons with 14px text and a blue border)
+- Soft buttons (Edit, Remind, Copy link and others) no longer have a blue border, as in the design system
+
 ## 2.37 · 2026-12-11
 - Plan card: the plan title sits on top in bold with the friend's name under it in grey, then the start line (was "Cara · Laptop" on one line); same in edit mode
 - New plan: "Plan name" on top and "Pick a friend" under it
