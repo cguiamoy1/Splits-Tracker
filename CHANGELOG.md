@@ -1,17 +1,17 @@
 # KKB Club · Changelog
 
-Changes are grouped by feature, newest first. Each heading lists the versions it covers. The version number shows at the bottom of the You sheet.
+One version per major change, newest first.
 
-## 2.41 · 2026-12-11 · New demo data
+## 1.48 · 2026-12-11 · New demo data
 - 20 demo splits with different groups of people, owed currencies (PHP, JPY, KRW, THB, SGD, USD, some mixed), co-organizers, and 6 splits organized by friends; 13 demo friends
 - 10 demo payment plans: monthly and weekly, flat fee, 5% interest or none, several currencies, overdue and upcoming
 - History is unchanged; anyone who already opened the demo gets the new data the next time demo data is turned on
 
-## 2.40 · 2026-12-11 · Name limits
+## 1.47 · 2026-12-11 · Name limits
 - Split names and plan names stop at 40 characters
 - Long names, even one long word, wrap inside their own column instead of running into the date, people or buttons
 
-## 2.35–2.39 · 2026-12-11 · Payment plan card
+## 1.46 · 2026-12-11 · Payment plan card
 - Tapping a plan opens its card from the bottom, like a split: the plan title in bold with the friend's name under it, the start date, a Monthly or Weekly tag, amount paid, length, due day, fee or interest, and a big progress ring
 - Record a payment (primary) and Remind (soft) buttons, then the schedule (each payment marked paid, overdue, due or upcoming) and the payments; no status pill on the card
 - Edit works like the split card: dotted underlines on what you can change, Save, and "Save your changes?" if you close; payments get edit and remove buttons, and Delete plan sits at the bottom
@@ -22,70 +22,70 @@ Changes are grouped by feature, newest first. Each heading lists the versions it
 - Friend picker: search your friends (with their balance), or type a new name to add them to People
 - Plans tab rows keep "Cara · Laptop" on one line
 
-## 2.35–2.38 · 2026-12-11 · Design system pass
+## 1.45 · 2026-12-11 · Design system pass
 - No text smaller than 13px; tappable values match the size of their line
 - One Lucide icon per action: x for every close button, Lucide icons in the tab bar and + menu, no "open" arrows on rows
 - Icon buttons (edit, copy link, remind) are light-blue rounds; soft buttons have no border
 - Switches (Monthly / Weekly, Equally / By percentage) are rounded pills with blue selected text, 32px tall
 
-## 2.27–2.34 · 2026-12-10 to 12-11 · Plans, History and People tabs
+## 1.44 · 2026-12-10 to 12-11 · Plans, History and People tabs
 - Each tab sits on one white card with the tab name at the top, like the Splits tab
 - Plan rows: details on separate lines with the status pill below, and a progress ring on the right as tall as the details; the ring is blue while in progress and green at 100%
 - Filter pills keep their size when selected (only the border turns blue, 1.5px)
 - Design rule: a pill button and the round icon button beside it are always the same height (36px), including the + menu
 
-## 2.25–2.26 · 2026-12-10 · + menu and updates
+## 1.43 · 2026-12-10 · + menu and updates
 - The + button opens a vertical menu: Split, Record a payment, Payment plan
-- Version numbers show as 2.25, 2.26 and so on, with this changelog
+- This changelog
 - The app checks for a new version when it comes back on screen (and every few minutes) and refreshes itself, unless you're in the middle of an edit
 
-## 2.11–2.24 · 2026-12-10 · Tab bar, header and Splits card
+## 1.42 · 2026-12-10 · Tab bar, header and Splits card
 - Rounded bottom tab bar with a sliding blue pill, tab names that swipe out from their icon, and the + button
 - Header: no greeting; the save status is an icon beside the title (spinning arrows while saving, green check when saved)
 - Splits tab on one card: dashed split outlines whose dashes march while pressed, and Show / Hide paid splits; no unpaid count in the heading
 - No text selection on long press and no double-tap zoom anywhere
 
-## 2.03–2.10 · 2026-12-10 · Balance card and splits list
+## 1.41 · 2026-12-10 · Balance card and splits list
 - Balance card: one line per currency, regular weight, aligned to the right edge, green for owed to you and red for you owe, no arrows
 - Splits list rows show who owes you and who you owe in each currency, with the full date and the people on the right
 - Unpaid splits show 5 at a time and scroll; paid splits unfold under their own row, 3 at a time, sliding in one by one
 
-## 1.97–2.02 · 2026-12-09 · Converted amounts and drafts
+## 1.40 · 2026-12-09 · Converted amounts and drafts
 - Split card: the converted amount ("2,960.00 in PHP") sits as plain text under the expense amount, with "paid back in …" under Paid by
 - Edits are drafts until Save; closing with unsaved edits asks Save / Discard / Keep editing (split card, edit expense, new split, edit friend)
 
-## 1.91–1.96 · 2026-12-09 · Currencies per expense
+## 1.39 · 2026-12-09 · Currencies per expense
 - Each expense can have its own currency; pay it back in that currency or your main currency at a typed rate, with today's rate shown
 - A split can owe in several currencies
 - Reference rates from Frankfurter, with ExchangeRate-API as backup, checked at most hourly
 - Fix: the demo switch no longer gets stuck after saving
 
-## 1.84–1.90 · 2026-12-09 · Organizers and filters
+## 1.38 · 2026-12-09 · Organizers and filters
 - Splits organized by someone else are view-only, with an "Organized by" row
 - Splits tab: All / Organized by you / Organized by others pills, with paid splits tucked into their own row
 - Edit expense: currency field beside the total with a searchable list; Main currency setting
 - Demo data includes splits organized and paid by friends
 
-## 1.76–1.83 · 2026-12-09 · Edit expense card
+## 1.37 · 2026-12-09 · Edit expense card
 - Total on top, Paid by and Split between as pills, an Equally / By percentage switch, and a receipt of amounts that line up
 - IOUs became ordinary splits
 - "Who went" became "Included"; title underlines only as long as the title; no zoom when tapping a percentage
 - The app version shows at the bottom of the You sheet
 
-## 1.46–1.75 · 2026-12-09 · Split card
+## 1.36 · 2026-12-09 · Split card
 - Everything at a glance and read-only until Edit; editing happens in the same card with dotted underlines on what you can change
 - Header: name, date, then Included and Co-organizers as pills with x and + Add
 - Expenses grouped by category, each listing who shares it; tap an amount for a receipt of each person's share
 - "Splits" shows who pays whom, including settled payments; covered shares as a small card per person
 - Save pill instead of Done; scroll position kept while editing; sharing moved to the bottom
 
-## 1.40–1.45 · 2026-12-09 · New phone layout
+## 1.35 · 2026-12-09 · New phone layout
 - Balance card with detail sheets, Splits / Plans / History / People, and a + button
 - Splits and friend edits open as bottom sheets; round close buttons on all cards
 - Switch between real and demo data (demo never touches the tracker)
 - Co-organizers per split, with their links, and per-split view settings
 
-## 1.34–1.39 · 2026-12-09 · Summary, friends and plans
+## 1.34 · 2026-12-09 · Summary, friends and plans
 - Summary: person rows open a pop-up card; paid trips hidden in each breakdown
 - Friends & access: read-only rows with a pencil to edit and Save
 - Payment plans: tap a plan to open it; the schedule fits on phones
