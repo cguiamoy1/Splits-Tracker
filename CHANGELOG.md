@@ -2,6 +2,9 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.34 · 2026-12-11
+- Plans: the progress ring is now exactly as tall as the plan's detail lines (about 64px with a fee line, smaller with two lines)
+
 ## 2.33 · 2026-12-11
 - Filter pills: the selected pill's blue border is 0.5px thicker (1.5px) without changing the pill's size
 
