@@ -2,6 +2,10 @@
 
 One version per major change, newest first.
 
+## 1.51 · 2026-12-11 · Plan row details
+- Plan rows use the plan card's wording: "4 months", then "Due every 25th of the month" (weekly: "Due every Friday")
+- Plan rows always show 4 detail lines: the fee line reads "₱300.00 fee", "5% interest · ₱1,800.00", or "No fees added"
+
 ## 1.50 · 2026-12-11 · Organizers on split cards
 - Every split card ends with who organizes it: "Organized by you", "Organized by you and Olive", "Organized by you, Olive, and Hana", or "Organized by Ben" for a friend's split
 - Your co-organizers show only on your own splits
