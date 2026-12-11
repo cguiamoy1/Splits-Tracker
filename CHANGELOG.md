@@ -2,6 +2,10 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.39 · 2026-12-11
+- Plan card (edit and new plan): fee or interest is a sentence instead of a switch: "Add a flat fee or interest", where tapping "flat fee" or "interest" adds it; once added, a "Use interest instead" / "Use a flat fee instead" link switches it
+- Plan card (edit and new plan): the tappable values ("4 months", "25th", what the plan covers) are the same 15px size as the rest of their line (were 13px)
+
 ## 2.38 · 2026-12-11
 - Plan card: no status pill (the schedule already shows paid, overdue, due and upcoming for each payment)
 - Plan card: Record a payment is a Primary pill and Remind is a Soft pill, both 36px with 13px text and sized to their label (were stretched half-width buttons with 14px text and a blue border)
