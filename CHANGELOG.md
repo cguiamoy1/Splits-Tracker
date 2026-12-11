@@ -2,6 +2,14 @@
 
 One version per major change, newest first.
 
+## 1.61 · 2026-12-11 · Split card doesn't move when editing
+- Tapping Edit on a split card no longer moves anything above Splits: view and edit share one layout, and edit mode adds dotted underlines to what you can change (name, date, expense names and amounts)
+- The split name is edited in place, like the plan title; Edit and Save are the same size
+- Included and Co-organizers: the chips keep their size with a small remove × on the corner, and "+ Add" sits on the label line; Co-organizers shows in view mode too ("None" when there are none)
+- Expenses: rows keep their layout with no pencil buttons; in edit mode tap a row to open the Edit expense card; "+ Add expense" takes the place of the count
+- Categories, Covered shares, Sharing and Delete split sit at the bottom in edit mode; Sharing choices are dotted text that open the phone's own list (no ⌄ arrows)
+- Text fields and amounts use the app's keyboard and keypad with the blinking cursor
+
 ## 1.60 · 2026-12-11 · In-app keypad and keyboard
 - On phones, number fields on your side (fee amounts and rates, payment and expense amounts, rates, shares) open the app's own keypad docked at the bottom of the card instead of the iPhone keyboard, so iOS's AutoFill bar no longer shows for them
 - The keypad bar says what you're typing (e.g. "Fee amount") with Done on the right; keys 1–9, 0, decimal point and delete; two decimal places at most
