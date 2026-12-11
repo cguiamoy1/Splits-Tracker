@@ -703,8 +703,8 @@ const fdateL=s=>{if(!s)return'No date';const [y,m,d]=s.split('-').map(Number);re
 function nlNames(a,n){return a.length<=n?a.join(', '):a.slice(0,n).join(', ')+' +'+(a.length-n)}
 function nlSplitRow(o){const c=calc(o),inn={},out={};
   for(const d of c.debts){if(d.left<=0.004)continue;const cu=d.cur||o.currency;if(d.to===ME){const m=inn[d.from]||(inn[d.from]={});m[cu]=r2((m[cu]||0)+d.left)}else if(d.from===ME){const m=out[d.to]||(out[d.to]={});m[cu]=r2((m[cu]||0)+d.left)}}
-  const grp={};for(const [p,m] of Object.entries(inn)){const k=Object.keys(m).sort().join('|');(grp[k]||(grp[k]={ppl:[],tot:{}})).ppl.push(p);for(const [cu,v] of Object.entries(m))grp[k].tot[cu]=r2((grp[k].tot[cu]||0)+v)}
-  const lines=[];for(const g of Object.values(grp))lines.push(`<small class="nlown">${esc(nlNames(g.ppl.map(nm),3)+(g.ppl.length===1?' owes':' owe')+' you '+nlAmt(g.tot))}</small>`);
+  // one line per person; a person who owes in several currencies gets them on the same line
+  const lines=[];for(const [p,m] of Object.entries(inn))lines.push(`<small class="nlown">${esc(nm(p)+' owes you '+nlAmt(m))}</small>`);
   for(const [p,m] of Object.entries(out))lines.push(`<small class="nlowe">${esc('You owe '+nm(p)+' '+nlAmt(m))}</small>`);
   if(!lines.length)lines.push(`<small>${c.debts.length?'Settled':'No balances'}</small>`);
   if(o.kind==='iou'&&!o.people[0])lines.push('<small>Pick a friend</small>');
@@ -731,9 +731,11 @@ function nlHistory(){const all=nlActivity(),list=HF==='in'?all.filter(e=>e.to===
   return claims+`<div class="pills" role="group" aria-label="Show">${[['all','Everyone'],['in','To you'],['out','From you']].map(([k,l])=>`<button type="button" class="pillbtn${HF===k?' on':''}" data-act="hflt" data-id="${k}" aria-pressed="${HF===k}">${l}</button>`).join('')}</div>
   <div class="card nlhist">${list.length?`<ul>${list.slice(0,150).map(e=>`<li><button type="button" data-act="nlOpen" data-id="h:${esc(e.k)}"><span><small>${esc(fdate(e.date))}</small><b>${esc(e.kind==='deduction'?'Deducted from '+nm(e.from):who(e.from)+' paid '+(e.to===ME?'you':nm(e.to)))}</b><small>${esc(e.parts.length>1?'Split across '+e.parts.length+' splits':nlName(e.parts[0].o))}${e.note?' · “'+esc(e.note)+'”':''}</small></span><b class="${e.to===ME?'in':''}">${e.to===ME?'+':e.from===ME?'−':''}${esc(fmt(e.amount,e.cur))}</b></button></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">No payments yet.</p>'}</div>`+payHistoryHTML()}
 function nlPeople(){return friendsView().split('<div class="card setcard">')[0]}
-const APPV='241';
+const APPV='242';
+// The version people see (one number per major change, matching CHANGELOG.md). APPV above is only the update counter.
+const APPVL='1.49';
 window.kkbBusy=()=>{try{return draftDirty(DRAFT)||draftDirty(XDRAFT)||!!UNS||diff().n>0}catch(e){return true}};
-function nlMe(){return '<div class="card setcard">'+friendsView().split('<div class="card setcard">')[1]+'<p class="mut" style="font-size:12px;text-align:center;margin:16px 0 0">Version '+(APPV/100).toFixed(2)+'</p>'}
+function nlMe(){return '<div class="card setcard">'+friendsView().split('<div class="card setcard">')[1]+'<p class="mut" style="font-size:12px;text-align:center;margin:16px 0 0">Version '+APPVL+'</p>'}
 function nlSheetBody(){const k=NLS||'';let t='',b='',sub='';
   if(k==='owed'||k==='owe'){const rows=nlPairs().filter(r=>r.dir===(k==='owed'?'in':'out')),tot=outstanding(k==='owed'?'in':'out');
     t=k==='owed'?'Owed to you':'You owe';sub=tot.map(([c,v])=>fmt(v,c)).join(' + ')+(k==='owed'?' from '+rows.length+(rows.length===1?' person':' people'):'')+' · tap someone for details';

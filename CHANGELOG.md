@@ -2,6 +2,10 @@
 
 One version per major change, newest first.
 
+## 1.49 · 2026-12-11 · Splits list lines and version number
+- Split cards list each person who owes you on their own line ("Ana owes you ₱1,600.00"); someone who owes in several currencies stays on one line ("Lia owes you ₱5,000.00 + $73.33")
+- The You sheet shows the version number from this changelog (one number per major change)
+
 ## 1.48 · 2026-12-11 · New demo data
 - 20 demo splits with different groups of people, owed currencies (PHP, JPY, KRW, THB, SGD, USD, some mixed), co-organizers, and 6 splits organized by friends; 13 demo friends
 - 10 demo payment plans: monthly and weekly, flat fee, 5% interest or none, several currencies, overdue and upcoming
