@@ -130,9 +130,9 @@ function outingView(o,meId,full){
 }
 /* ---------- payment plans ----------
    A plan spreads what a friend owes you (one trip, or their whole balance in one currency) over months.
-   p = {id, friend, scope:'trip'|'all', outingIds, cur, base:[payment ids that existed when it started], amounts:[...], start:'YYYY-MM', day, fee, feeOuting}
+   p = {id, friend, scope:'trip'|'all', outingIds, cur, base:[payment ids that existed when it started], amounts:[...], start:'YYYY-MM' (weekly: freq:'week', start:'YYYY-MM-DD' = first due date), day, fee, feeKind:'flat'|'pct', feePct, feeOuting}
    Payments made after it starts count toward it; extra carries into the next month, a shortfall rolls forward. */
-function planDue(p,i){const [y,m]=String(p.start||'').split('-').map(Number);if(!y||!m)return '';const mm=m-1+i,yy=y+Math.floor(mm/12),mo=((mm%12)+12)%12,dim=new Date(yy,mo+1,0).getDate();return yy+'-'+String(mo+1).padStart(2,'0')+'-'+String(Math.min(+p.day||1,dim)).padStart(2,'0')}
+function planDue(p,i){if(p.freq==='week'){const [wy,wm,wd]=String(p.start||'').split('-').map(Number);if(!wy||!wm||!wd)return '';return new Date(Date.UTC(wy,wm-1,wd+7*i)).toISOString().slice(0,10)}const [y,m]=String(p.start||'').split('-').map(Number);if(!y||!m)return '';const mm=m-1+i,yy=y+Math.floor(mm/12),mo=((mm%12)+12)%12,dim=new Date(yy,mo+1,0).getDate();return yy+'-'+String(mo+1).padStart(2,'0')+'-'+String(Math.min(+p.day||1,dim)).padStart(2,'0')}
 function planInfo(p,td){
   td=td||today();const outs=(p.outingIds||[]).map(id=>S.outings.find(o=>o.id===id)).filter(Boolean),base=new Set(p.base||[]);
   const paidRaw=outs.reduce((t,o)=>t+o.payments.filter(x=>x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)&&(!p.cur||payCurOf(x,o)===p.cur)).reduce((a,x)=>a+(+x.amount||0),0),0);
@@ -146,7 +146,7 @@ function planInfo(p,td){
   // Payments made toward the plan (one line per batch), newest first, for the friend's view.
   const pm={};for(const o of outs)for(const x of o.payments)if(x.personId===p.friend&&payTo(x)===ME&&!base.has(x.id)){const k=x.batch||x.id;pm[k]=pm[k]||{date:x.date||'',amount:0};pm[k].amount=r2(pm[k].amount+(+x.amount||0))}
   const pays=Object.values(pm).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,months:amts.length,pays,outingIds:(p.outingIds||[]).slice(),feeOuting:p.feeOuting||'',day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left,drift:r2(paidRaw+left-total)};
+  return {id:p.id,label,cur:p.cur,fee:+p.fee||0,freq:p.freq==='week'?'week':'month',wday:p.freq==='week'?new Date(String(p.start)+'T12:00:00').getDay():null,feeKind:p.feeKind==='pct'?'pct':'flat',feePct:+p.feePct||0,months:amts.length,pays,outingIds:(p.outingIds||[]).slice(),feeOuting:p.feeOuting||'',day:+p.day||1,start:p.start,rows,paid,total,overdue,next,done,left,drift:r2(paidRaw+left-total)};
 }
 function buildViews(){
   const shared=S.outings.filter(o=>o.shared).sort((a,b)=>(b.date||'').localeCompare(a.date||''));

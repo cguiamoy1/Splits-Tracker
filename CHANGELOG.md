@@ -2,6 +2,16 @@
 
 Each version of the app, newest first. The version number shows at the bottom of the You sheet.
 
+## 2.35 · 2026-12-11
+- Plans: tapping a plan opens its card from the bottom (like a split): name, start, Monthly/Weekly tag, amount paid, length, due day, fee or interest, a big progress ring and the status pill, then Record a payment and Remind buttons, the schedule and the payments
+- Plans: Edit works like the split card: the parts you can change get a dotted underline (name, start, number of months or weeks, due day), Save, and "Save your changes?" if you close; payments get edit and remove buttons and Delete plan sits at the bottom
+- Plans: weekly payments. In edit mode a Monthly / Weekly switch turns months into weeks and the due day into a day of the week; friends see "8 weeks, due every Friday" on their page
+- Plans: changing the length keeps paid months or weeks as they are and re-splits what's still owed
+- Plans: "+ Add fee or interest" adds a flat fee or a fixed % interest; either one is added once, due with the first payment
+- New payment plan opens in the same card, already in edit mode, with grey guiding text ("Pick a friend", "Select what this plan covers") and a live schedule; Create stays off until a friend and what it covers are picked
+- Friend picker for new plans: search your friends (with their balance), or type a new name and tap Add to add them to People (name only)
+- Design system: no text smaller than 13px, Lucide x for every close button, one light-blue round style for icon buttons (edit, copy link, remind), Lucide icons in the tab bar and + menu, and no more "open" arrows on rows
+
 ## 2.34 · 2026-12-11
 - Plans: the progress ring is now exactly as tall as the plan's detail lines (about 64px with a fee line, smaller with two lines)
 
