@@ -10,6 +10,7 @@ One version per major change, newest first.
 - Fix: dotted lines no longer jump when tapping Edit or changing the fee (each line is placed before the card is drawn, and the old border no longer fades out underneath it)
 - Fix: in edit mode the start date is the same size as "Started" (14px), on the plan card and the split card
 - Fix: the plan name is edited in place, so it stays on exactly the same line in view and edit mode on every phone (still 40 characters, Enter to finish)
+- Fix: tapping the start date on a plan opens a full date picker (day, month and year); on monthly plans the day picked also sets the due day
 
 ## 1.53 · 2026-12-11 · Plan card doesn't move when editing
 - Tapping Edit or Save on the plan card no longer moves anything: view and edit share one layout, and edit mode only adds dotted underlines and swaps Edit for Save
