@@ -2,9 +2,10 @@
 
 One version per major change, newest first.
 
-## 1.51 · 2026-12-11 · Plan row details
+## 1.51 · 2026-12-11 · Plan row details and start date
 - Plan rows use the plan card's wording: "4 months", then "Due every 25th of the month" (weekly: "Due every Friday")
 - Plan rows always show 4 detail lines: the fee line reads "₱300.00 fee", "5% interest · ₱1,800.00", or "No fees added"
+- Plan card: the start line always shows the full date of the first payment with the month spelled out ("Started October 25, 2026"), in view and edit mode and when switching Monthly / Weekly
 
 ## 1.50 · 2026-12-11 · Organizers on split cards
 - Every split card ends with who organizes it: "Organized by you", "Organized by you and Olive", "Organized by you, Olive, and Hana", or "Organized by Ben" for a friend's split
