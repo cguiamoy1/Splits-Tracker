@@ -2,6 +2,11 @@
 
 One version per major change, newest first.
 
+## 1.57 · 2026-12-11 · Plan card section spacing
+- The plan card uses the split card's section system: a divider under the header and above Schedule, Payments and Delete, with 16px between blocks and 12px from each divider to its section
+- One line between payments instead of a double line
+- Delete plan has 12px of space from the note above it
+
 ## 1.56 · 2026-12-11 · Compact plan schedule
 - The Schedule on the plan card shows one line per payment: number (or Fee / Interest), a status dot with the due date, and the amount
 - A second line only shows when there's something to act on: "Overdue · ₱2,300.00 left" in red, or "₱700.00 paid · ₱2,300.00 left"; the number and amount stay on the date's line
