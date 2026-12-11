@@ -2,6 +2,13 @@
 
 One version per major change, newest first.
 
+## 1.56 · 2026-12-11 · Compact plan schedule
+- The Schedule on the plan card shows one line per payment: number (or Fee / Interest), a status dot with the due date, and the amount
+- A second line only shows when there's something to act on: "Overdue · ₱2,300.00 left" in red, or "₱700.00 paid · ₱2,300.00 left"; the number and amount stay on the date's line
+- A dot key under the list (Paid, Overdue, Due next, Upcoming) shows only the statuses in the plan
+- The Schedule heading shows what's left, e.g. "4 months · ₱8,300.00 left", or "all paid"
+- Amounts across the owner view no longer have gaps around the comma and point ("₱3,000.00" instead of "₱3 , 000 . 00")
+
 ## 1.55 · 2026-12-11 · Cards stay put when the keyboard opens
 - Tapping a field on any card (plan title, amounts, notes, names) no longer slides the whole screen up when the phone keyboard opens: the card keeps its place and the keyboard covers its bottom
 - If the keyboard would hide the field, only the card's own content scrolls to show it
