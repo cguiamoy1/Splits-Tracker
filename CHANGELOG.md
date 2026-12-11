@@ -2,6 +2,10 @@
 
 One version per major change, newest first.
 
+## 1.50 · 2026-12-11 · Organizers on split cards
+- Every split card ends with who organizes it: "Organized by you", "Organized by you and Olive", "Organized by you, Olive, and Hana", or "Organized by Ben" for a friend's split
+- Your co-organizers show only on your own splits
+
 ## 1.49 · 2026-12-11 · Split card totals and version number
 - Split cards show at most two money lines, totals per currency: "Owed to you ₱12,960.00 + THB 7,200.00" and "You owe ₱900.00" (open the split to see who owes what)
 - The You sheet shows the version number from this changelog (one number per major change)
