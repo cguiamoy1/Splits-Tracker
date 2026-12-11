@@ -2,6 +2,13 @@
 
 One version per major change, newest first.
 
+## 1.52 · 2026-12-11 · Additional fees on the plan card
+- Plan card shows "Additional fees: None", "₱300.00 flat fee" or "5% interest · ₱600.00"
+- When editing or creating a plan, tap the value for a small floating menu (None, Flat fee, Interest); the amount or rate goes in a blank beside it, with the ₱ or % centered in the blank
+- The fee section keeps the same height whichever option is picked, so the schedule never moves; the note under it says when it's due (and how much interest adds)
+- The plan title's dotted underline is only as long as the title, like the split card
+- The "trip total went up" note no longer shows while editing
+
 ## 1.51 · 2026-12-11 · Plan row details and start date
 - Plan rows use the plan card's wording: "4 months", then "Due every 25th of the month" (weekly: "Due every Friday")
 - Plan rows always show 4 detail lines: the fee line reads "₱300.00 fee", "5% interest · ₱1,800.00", or "No fees added"
