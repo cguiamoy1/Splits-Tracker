@@ -2,6 +2,12 @@
 
 One version per major change, newest first.
 
+## 1.60 · 2026-12-11 · In-app number keypad
+- On phones, number fields on your side (fee amounts and rates, payment and expense amounts, rates, shares) open the app's own keypad docked at the bottom of the card instead of the iPhone keyboard, so iOS's AutoFill bar no longer shows for them
+- The keypad bar says what you're typing (e.g. "Fee amount") with Done on the right; keys 1–9, 0, decimal point and delete; two decimal places at most
+- The card makes room above the keypad and scrolls the field into view; tapping outside or Done finishes, and totals and previews update as you type
+- Names, notes, the admin PIN, friends' pages and computers keep their normal keyboard
+
 ## 1.59 · 2026-12-11 · Plan details text size
 - Everything in the plan card's Plan details is 16px (amount paid, length, due day, "Additional fees:", Flat fee / Interest), so it matches the fee amount and interest rate fields, which stay 16px so iPhones don't zoom in when you tap them
 - Fix: the dotted line under the fee amount or interest rate is only as wide as what's typed, with the text on the left
